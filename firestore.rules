@@ -159,17 +159,17 @@ service cloud.firestore {
       allow update: if isValidId(userId)
         && isOwner(userId)
         && isValidUserProfile(request.resource.data)
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.friendCode == resource.data.friendCode
-        && request.resource.data.createdAt == resource.data.createdAt
+        && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid)
+        && (!('friendCode' in resource.data) || request.resource.data.friendCode == resource.data.friendCode)
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
         && request.resource.data.updatedAt == request.time
-        // PRODUCTION LAUNCH: tighten to 2500 coins / 0 direct gem grants once DEV_DEMO_ENABLED = false and server IAP is live
-        && (request.resource.data.coins - resource.data.coins) <= 10000
-        && (request.resource.data.crystals - resource.data.crystals) <= 10000
-        && (request.resource.data.gems - resource.data.gems) <= 10000
-        && (request.resource.data.xp - resource.data.xp) <= 2500
-        && (request.resource.data.careerStats.wins - resource.data.careerStats.wins) <= 1
-        && (request.resource.data.careerStats.elims - resource.data.careerStats.elims) <= 49
+        // Bounded anti-abuse per-sync delta caps (supports legitimate offline/initial local-to-cloud merges)
+        && (!('coins' in resource.data) || (request.resource.data.coins - resource.data.coins) <= 100000)
+        && (!('crystals' in resource.data) || (request.resource.data.crystals - resource.data.crystals) <= 100000)
+        && (!('gems' in resource.data) || (request.resource.data.gems - resource.data.gems) <= 100000)
+        && (!('xp' in resource.data) || (request.resource.data.xp - resource.data.xp) <= 50000)
+        && (!('careerStats' in resource.data) || !('wins' in resource.data.careerStats) || (request.resource.data.careerStats.wins - resource.data.careerStats.wins) <= 50)
+        && (!('careerStats' in resource.data) || !('elims' in resource.data.careerStats) || (request.resource.data.careerStats.elims - resource.data.careerStats.elims) <= 500)
         && (!('createdAtMs' in resource.data) || request.resource.data.createdAtMs == resource.data.createdAtMs);
       allow delete: if isValidId(userId) && isOwner(userId);
 

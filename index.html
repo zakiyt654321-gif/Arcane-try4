@@ -20,10 +20,11 @@
     <meta name="twitter:card" content="summary" />
     <meta property="og:site_name" content="Arcane Royale" />
     <link rel="manifest" href="./manifest.json" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/arcane/favicon-32.png" />
-    <link rel="apple-touch-icon" sizes="192x192" href="/assets/arcane/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/arcane/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="./assets/arcane/icon-192.png" />
     <script type="module" src="/src/firebase/cloudSync.ts"></script>
     <script type="module" src="/src/game/island25d.ts"></script>
+    <script type="module" src="/src/game/deploySync.ts"></script>
     <style>
       * {
         box-sizing: border-box;
@@ -6437,6 +6438,33 @@
                 </div>
               </div>
 
+              <!-- Live GitHub Pages Sync Status Badge -->
+              <div id="pages-sync-box" class="settings-tile span-2" style="border-color: rgba(56, 189, 248, 0.36); gap: 8px;">
+                <div class="settings-tile-head">
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span class="settings-tile-label">🌐 GitHub Pages Sync</span>
+                    <span id="pages-sync-badge" style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.35); color: #cbd5e1;">● Checking…</span>
+                  </div>
+                  <button type="button" id="btn-pages-sync-run" class="btn-lobby-sec" data-ar-click="runPagesSyncCheckUI" style="min-height: 28px; padding: 4px 10px; font-size: 11px; border-color: rgba(56, 189, 248, 0.5); color: #bae6fd;">↻ Check Sync</button>
+                </div>
+                <span id="pages-sync-meta" class="settings-tile-desc" style="font-size: 11px; color: #94a3b8;">Target: zakiyt654321-gif.github.io/Arcane-try4/ · Comparing AI Studio build stamp with live GitHub Pages.</span>
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
+                  <div style="display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.2);">
+                    <span style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8;">AI Studio Build</span>
+                    <span id="pages-sync-local-id" style="font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">AR-2026.11.29-SYNC1</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.2);">
+                    <span style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8;">GitHub Pages</span>
+                    <span id="pages-sync-live-id" style="font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; font-weight: 700; color: #cbd5e1; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Checking…</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.2);">
+                    <span style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8;">Live Assets</span>
+                    <span id="pages-sync-assets" style="font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; font-weight: 700; color: #cbd5e1; font-variant-numeric: tabular-nums;">Checking…</span>
+                  </div>
+                </div>
+                <div id="pages-sync-detail" style="font-size: 11px; line-height: 1.4; color: #cbd5e1; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 8px; padding: 6px 9px;">Tap Check Sync to compare live GitHub Pages against this AI Studio build.</div>
+              </div>
+
               <div class="settings-tile span-2">
                 <div class="settings-tile-head">
                   <span class="settings-tile-label">Save Backup Transfer</span>
@@ -9207,9 +9235,9 @@
           { key: 'props_nature_loot', type: 'img', path: './assets/Image/props_nature_loot.png' },
           { key: 'ground_runic', type: 'img', path: './assets/arcane/ground-runic.webp', fallbackPath: '/assets/arcane/ground-runic.webp' },
           { key: 'app_icon', type: 'img', path: './assets/arcane/icon-192.png', fallbackPath: '/assets/arcane/icon-192.png' },
-          { key: 'bgm_lobby', type: 'audio', path: '/assets/arcane/audio/lobby-theme.mp3' },
-          { key: 'bgm_combat', type: 'audio', path: '/assets/arcane/audio/arena-combat.mp3' },
-          { key: 'bgm_climax', type: 'audio', path: '/assets/arcane/audio/storm-climax.mp3' }
+          { key: 'bgm_lobby', type: 'audio', path: './assets/arcane/audio/lobby-theme.mp3' },
+          { key: 'bgm_combat', type: 'audio', path: './assets/arcane/audio/arena-combat.mp3' },
+          { key: 'bgm_climax', type: 'audio', path: './assets/arcane/audio/storm-climax.mp3' }
         ],
 
         _ensureBiomeTilePattern(tileKey) {
@@ -10030,92 +10058,317 @@
       }
 
       // ==========================================
-      // OBJECT POOLING (PROJECTILES, PARTICLES, NUMBERS)
+      // OBJECT POOLING (PROJECTILE CLASS + POOL, PARTICLES, NUMBERS)
       // ==========================================
       const MAX_PROJECTILES = 300;
       const MAX_PROJECTILE_TRAIL = 24;
-      const projectilePool = [];
-      for (let i = 0; i < MAX_PROJECTILES; i++) {
-        const trailPoints = [];
-        for (let t = 0; t < MAX_PROJECTILE_TRAIL; t++) trailPoints.push({ x: 0, y: 0 });
-        projectilePool.push({
-          active: false,
-          x: 0, y: 0,
-          vx: 0, vy: 0,
-          radius: 10,
-          damage: 0,
-          owner: null,
-          lifespan: 0,
-          type: 'NORMAL',
-          pierce: 0,
-          color: '#ffffff',
-          originX: 0,
-          originY: 0,
-          maxRange: 600,
-          width: 0,
-          height: 0,
-          isWave: false,
-          hitEntities: [],
-          trailPoints,
-          trailCount: 0,
-          lastTrailX: 0,
-          lastTrailY: 0
-        });
+
+      class Projectile {
+        constructor(maxTrailPoints = MAX_PROJECTILE_TRAIL) {
+          this.active = false;
+          this.x = 0;
+          this.y = 0;
+          this.z = 18;
+          this.vx = 0;
+          this.vy = 0;
+          this.radius = 10;
+          this.damage = 0;
+          this.owner = null;
+          this.lifespan = 0;
+          this.type = 'NORMAL';
+          this.pierce = 0;
+          this.color = '#ffffff';
+          this.originX = 0;
+          this.originY = 0;
+          this.maxRange = 600;
+          this.distanceTraveled = 0;
+          this.width = 0;
+          this.height = 0;
+          this.isWave = false;
+          this.hitEntities = [];
+          this.trailPoints = [];
+          for (let t = 0; t < maxTrailPoints; t++) this.trailPoints.push({ x: 0, y: 0 });
+          this.trailCount = 0;
+          this.lastTrailX = 0;
+          this.lastTrailY = 0;
+        }
+
+        init(x, y, angle, speed, damage, owner, type = 'NORMAL', pierce = 0, maxRange = 600, isWave = false) {
+          this.active = true;
+          this.x = x;
+          this.y = y;
+          this.z = 18;
+          this.originX = x;
+          this.originY = y;
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed;
+          this.damage = damage;
+          this.owner = owner;
+          this.lifespan = type === 'BOMB' ? ITEM_DEFS.BOMB.fuse : 2.5;
+          this.type = type;
+          this.pierce = pierce;
+          this.maxRange = maxRange;
+          this.distanceTraveled = 0;
+          this.isWave = Boolean(isWave);
+          this.hitEntities.length = 0;
+          this.trailCount = 1;
+          this.trailPoints[0].x = x;
+          this.trailPoints[0].y = y;
+          this.lastTrailX = x;
+          this.lastTrailY = y;
+
+          if (this.isWave) {
+            this.radius = 28;
+            this.width = 65;
+            this.height = 24;
+            this.color = '#38bdf8';
+          } else if (type === 'EMBER') {
+            this.radius = 16;
+            this.color = '#f97316';
+          } else if (type === 'AQUA') {
+            this.radius = 13;
+            this.color = '#38bdf8';
+          } else if (type === 'SHADOW') {
+            this.radius = 12;
+            this.color = '#c084fc';
+          } else if (type === 'MANA') {
+            this.radius = 7;
+            this.color = '#67e8f9';
+          } else if (type === 'BOMB') {
+            this.radius = 11;
+            this.color = ITEM_DEFS.BOMB.color;
+          } else {
+            this.radius = 14;
+            this.color = '#ffffff';
+          }
+          return this;
+        }
+
+        deactivate() {
+          this.active = false;
+          this.owner = null;
+          this.hitEntities.length = 0;
+        }
+
+        hasExceededRange() {
+          return this.maxRange > 0 && this.distanceTraveled >= this.maxRange;
+        }
+
+        isOutOfBounds(arenaWidth, arenaHeight) {
+          return this.x < 0 || this.x > arenaWidth || this.y < 0 || this.y > arenaHeight;
+        }
+
+        step(deltaTime, arenaWidth, arenaHeight) {
+          this.x += this.vx * (deltaTime * 60);
+          this.y += this.vy * (deltaTime * 60);
+          this.lifespan -= deltaTime;
+
+          if (this.trailCount < this.trailPoints.length && Math.hypot(this.x - this.lastTrailX, this.y - this.lastTrailY) >= 28) {
+            this.trailPoints[this.trailCount].x = this.x;
+            this.trailPoints[this.trailCount].y = this.y;
+            this.trailCount++;
+            this.lastTrailX = this.x;
+            this.lastTrailY = this.y;
+          }
+
+          this.distanceTraveled = Math.hypot(this.x - this.originX, this.y - this.originY);
+          // Champion Balance: Tidal Wave slightly tapers width at max range (1.0x -> 0.62x)
+          if (this.isWave && this.maxRange > 0) {
+            const waveTaper = Math.max(0.62, 1.0 - 0.38 * Math.min(1, this.distanceTraveled / this.maxRange));
+            this.radius = 28 * waveTaper;
+            this.width = 65 * waveTaper;
+          }
+
+          return this.lifespan <= 0 || this.hasExceededRange() || this.isOutOfBounds(arenaWidth, arenaHeight);
+        }
+
+        canHitFighter(fighter) {
+          if (!this.active || !fighter || !fighter.isAlive) return false;
+          if (fighter === this.owner) return false;
+          if (this.hitEntities.includes(fighter)) return false;
+          if ((fighter.isPlayer || fighter.isSquadMate) && this.owner && (this.owner.isPlayer || this.owner.isSquadMate)) {
+            return false;
+          }
+          return true;
+        }
+
+        checkFighterCollision(fighter, previousX, previousY) {
+          if (!this.canHitFighter(fighter)) return false;
+          const hitDist = this.isWave ? this.radius + fighter.radius + 25 : this.radius + fighter.radius + 10;
+          return distToSegment(fighter.x, fighter.y, previousX, previousY, this.x, this.y) < hitDist;
+        }
+
+        applyDamageToFighter(fighter, gameTime) {
+          this.hitEntities.push(fighter);
+          if (this.type === 'BOMB') {
+            // Impact plants the bomb at the fighter's current position; damage occurs when the fuse expires.
+            this.vx = 0;
+            this.vy = 0;
+            return true;
+          }
+
+          const trajPoints = [];
+          for (let tp = 0; tp < this.trailCount; tp++) {
+            trajPoints.push({ x: this.trailPoints[tp].x, y: this.trailPoints[tp].y });
+          }
+          trajPoints.push({ x: fighter.x, y: fighter.y });
+
+          fighter.takeDamage(this.damage, this.owner, true, 12, {
+            kind: 'PROJECTILE',
+            projectileType: this.type,
+            color: this.color,
+            originX: this.originX,
+            originY: this.originY,
+            hitX: fighter.x,
+            hitY: fighter.y,
+            vx: this.vx,
+            vy: this.vy,
+            points: trajPoints,
+            damage: this.damage
+          });
+
+          // Mana Bullet deliberately has no status-effect branch, but still triggers Elemental Priming/Reactions.
+          if (this.type === 'EMBER') {
+            fighter.effects.push({ type: 'BURN', duration: 3.0, tickTimer: 0, source: this.owner });
+          } else if (this.type === 'AQUA') {
+            fighter.effects.push({ type: 'SLOW', duration: 2.0 });
+          }
+          if (this.owner && (this.type === 'EMBER' || this.type === 'AQUA' || this.type === 'SHADOW' || this.type === 'TIDAL' || this.type === 'MANA')) {
+            applyElementalAbilityHit(fighter, this.owner, this.owner.element || ELEMENT_BY_CHAMPION[this.owner.charKey], this.damage, gameTime);
+          }
+
+          spawnParticles(fighter.x, fighter.y, 8, this.color, 4);
+          // Part F.4: 6 particles in a ring around target
+          for (let r = 0; r < 6; r++) {
+            const ringAngle = (r / 6) * Math.PI * 2;
+            spawnParticles(fighter.x + Math.cos(ringAngle) * 12, fighter.y + Math.sin(ringAngle) * 12, 1, this.color, 2.5);
+          }
+
+          if (this.pierce > 0) {
+            this.pierce--;
+            return false;
+          }
+          this.deactivate();
+          return true;
+        }
       }
 
-      function spawnProjectile(x, y, angle, speed, damage, owner, type, pierce = 0, maxRange = 600, isWave = false) {
-        for (let i = 0; i < projectilePool.length; i++) {
-          const p = projectilePool[i];
-          if (!p.active) {
-            p.active = true;
-            p.x = x;
-            p.y = y;
-            p.z = 18;
-            p.originX = x;
-            p.originY = y;
-            p.vx = Math.cos(angle) * speed;
-            p.vy = Math.sin(angle) * speed;
-            p.damage = damage;
-            p.owner = owner;
-            p.lifespan = type === 'BOMB' ? ITEM_DEFS.BOMB.fuse : 2.5;
-            p.type = type;
-            p.pierce = pierce;
-            p.maxRange = maxRange;
-            p.isWave = isWave;
-            p.hitEntities.length = 0;
-            p.trailCount = 1;
-            p.trailPoints[0].x = x;
-            p.trailPoints[0].y = y;
-            p.lastTrailX = x;
-            p.lastTrailY = y;
-            if (isWave) {
-              p.radius = 28;
-              p.width = 65;
-              p.height = 24;
-              p.color = '#38bdf8';
-            } else if (type === 'EMBER') {
-              p.radius = 16;
-              p.color = '#f97316';
-            } else if (type === 'AQUA') {
-              p.radius = 13;
-              p.color = '#38bdf8';
-            } else if (type === 'SHADOW') {
-              p.radius = 12;
-              p.color = '#c084fc';
-            } else if (type === 'MANA') {
-              p.radius = 7;
-              p.color = '#67e8f9';
-            } else if (type === 'BOMB') {
-              p.radius = 11;
-              p.color = ITEM_DEFS.BOMB.color;
-            } else {
-              p.radius = 14;
-              p.color = '#ffffff';
-            }
-            return p;
+      class ProjectilePool {
+        constructor(capacity = MAX_PROJECTILES, maxTrailPoints = MAX_PROJECTILE_TRAIL) {
+          this.capacity = capacity;
+          this.items = [];
+          for (let i = 0; i < capacity; i++) {
+            this.items.push(new Projectile(maxTrailPoints));
           }
         }
-        return null;
+
+        spawn(x, y, angle, speed, damage, owner, type = 'NORMAL', pierce = 0, maxRange = 600, isWave = false) {
+          for (let i = 0; i < this.items.length; i++) {
+            const p = this.items[i];
+            if (!p.active) {
+              return p.init(x, y, angle, speed, damage, owner, type, pierce, maxRange, isWave);
+            }
+          }
+          return null;
+        }
+
+        releaseAll() {
+          for (let i = 0; i < this.items.length; i++) {
+            this.items[i].deactivate();
+          }
+        }
+
+        getActiveCount() {
+          let active = 0;
+          for (let i = 0; i < this.items.length; i++) {
+            if (this.items[i].active) active++;
+          }
+          return active;
+        }
+
+        updateAll(deltaTime, gameTime, fighters) {
+          for (let i = 0; i < this.items.length; i++) {
+            const p = this.items[i];
+            if (!p.active) continue;
+
+            const previousProjectileX = p.x;
+            const previousProjectileY = p.y;
+            const expired = p.step(deltaTime, ARENA_WIDTH, ARENA_HEIGHT);
+
+            if (expired) {
+              if (p.type === 'BOMB') explodeArcaneBomb(p);
+              else p.deactivate();
+              continue;
+            }
+
+            let hitWall = false;
+            for (let k = 0; k < obstaclePool.length; k++) {
+              const obs = obstaclePool[k];
+              if (p.x > obs.x && p.x < obs.x + obs.w && p.y > obs.y && p.y < obs.y + obs.h) {
+                if ((p.z || 16) >= (obs.zHeight || 30)) continue; // Projectile flies over low obstacle!
+                if (p.type === 'BOMB') {
+                  // Stop at the obstacle, but never bypass the 0.65s fuse.
+                  p.vx = 0; p.vy = 0;
+                } else p.deactivate();
+                hitWall = true; spawnParticles(p.x, p.y, 4, p.color, 2); break;
+              }
+            }
+
+            // Projectiles collide with 2.5D Island Static Props (pillars, walls, obelisks, trees, boulders)
+            if (!hitWall && typeof islandStaticProps !== 'undefined') {
+              for (let k = 0; k < islandStaticProps.length; k++) {
+                const prop = islandStaticProps[k];
+                if ((p.z || 16) >= (prop.zHeight || 64)) continue;
+                const hitR = prop.collisionRadius + p.radius * 0.65;
+                if (Math.abs(p.x - prop.x) > hitR + 24 || Math.abs(p.y - prop.y) > hitR + 24) continue;
+                if (distToSegment(prop.x, prop.y, previousProjectileX, previousProjectileY, p.x, p.y) < hitR) {
+                  if (p.type === 'BOMB') {
+                    p.vx = 0; p.vy = 0;
+                  } else p.deactivate();
+                  hitWall = true;
+                  spawnParticles(p.x, p.y, 5, p.color, 2.5);
+                  break;
+                }
+              }
+            }
+
+            // Projectiles collide with Destructible Arena Props (Crystal Cover Pillars block shots until shattered)
+            if (!hitWall) {
+              for (let di = 0; di < MAX_DESTRUCTIBLES; di++) {
+                const prop = destructiblePropPool[di];
+                if (!prop.active) continue;
+                if (distToSegment(prop.x, prop.y, previousProjectileX, previousProjectileY, p.x, p.y) < prop.radius + p.radius + 4) {
+                  damageDestructibleProp(prop, p.damage || 22, p.owner, p.owner ? p.owner.element : null);
+                  if (p.type === 'BOMB') {
+                    p.vx = 0; p.vy = 0;
+                  } else if (prop.kind === 'CRYSTAL_PILLAR' || p.pierce <= 0) {
+                    p.deactivate();
+                  } else {
+                    p.pierce--;
+                  }
+                  hitWall = true;
+                  break;
+                }
+              }
+            }
+            if (hitWall) continue;
+
+            for (let j = 0; j < fighters.length; j++) {
+              const target = fighters[j];
+              if (p.checkFighterCollision(target, previousProjectileX, previousProjectileY)) {
+                const stopped = p.applyDamageToFighter(target, gameTime);
+                if (stopped) break;
+              }
+            }
+          }
+        }
+      }
+
+      const projectilePoolManager = new ProjectilePool(MAX_PROJECTILES, MAX_PROJECTILE_TRAIL);
+      const projectilePool = projectilePoolManager.items;
+
+      function spawnProjectile(x, y, angle, speed, damage, owner, type, pierce = 0, maxRange = 600, isWave = false) {
+        return projectilePoolManager.spawn(x, y, angle, speed, damage, owner, type, pierce, maxRange, isWave);
       }
 
       // Particle Pool
@@ -11329,9 +11582,84 @@
       }
 
       // ==========================================
-      // INPUT MANAGER (MOBILE TOUCH - FIX #8)
+      // VIRTUAL JOYSTICK MOVEMENT CONTROLLER & INPUT MANAGER
       // ==========================================
+      class VirtualJoystick {
+        constructor(maxRange = 45, deadzoneRatio = 0.10) {
+          this.active = false;
+          this.pointerId = null;
+          this.touchId = null;
+          this.centerX = 0;
+          this.centerY = 0;
+          this.maxRange = maxRange;
+          this.deadzoneRatio = deadzoneRatio;
+          this.knobX = 0;
+          this.knobY = 0;
+          this.x = 0;
+          this.y = 0;
+          this.magnitude = 0;
+          this.angle = 0;
+        }
+
+        syncBounds(zoneEl) {
+          if (!zoneEl) return;
+          const rect = zoneEl.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          this.centerX = rect.left + rect.width / 2;
+          this.centerY = rect.top + rect.height / 2;
+          this.maxRange = Math.max(28, rect.width * 0.35);
+        }
+
+        update(clientX, clientY, stickEl) {
+          let dx = clientX - this.centerX;
+          let dy = clientY - this.centerY;
+          let distance = Math.hypot(dx, dy);
+          const maxRange = this.maxRange || 45;
+          const deadzone = maxRange * this.deadzoneRatio;
+
+          if (distance > maxRange) {
+            const scale = maxRange / distance;
+            dx *= scale;
+            dy *= scale;
+            distance = maxRange;
+          }
+
+          this.knobX = dx;
+          this.knobY = dy;
+          if (stickEl) stickEl.style.transform = `translate(${dx}px, ${dy}px)`;
+
+          if (distance < deadzone || distance <= 1e-6) {
+            this.x = 0;
+            this.y = 0;
+            this.magnitude = 0;
+          } else {
+            // Smooth quadratic analog stick acceleration curve: pinpoint slow-aim + crisp full-tilt sprint
+            const remapped = Math.min(1, (distance - deadzone) / Math.max(1e-6, maxRange - deadzone));
+            const curved = remapped * remapped;
+            const dirX = dx / distance;
+            const dirY = dy / distance;
+            this.x = dirX * curved;
+            this.y = dirY * curved;
+            this.magnitude = curved;
+            this.angle = Math.atan2(dirY, dirX);
+          }
+        }
+
+        reset(stickEl) {
+          this.active = false;
+          this.pointerId = null;
+          this.touchId = null;
+          this.knobX = 0;
+          this.knobY = 0;
+          this.x = 0;
+          this.y = 0;
+          this.magnitude = 0;
+          if (stickEl) stickEl.style.transform = 'translate(0px, 0px)';
+        }
+      }
+
       const Input = {
+        joystick: new VirtualJoystick(45, 0.10),
         joystickActive: false,
         joystickPointerId: null,
         joystickTouchId: null,
@@ -11348,6 +11676,17 @@
         keys: new Set(),
         buttonPointerIds: {},
         buttonTouchIds: {},
+
+        syncJoystickMirror() {
+          this.joystickActive = this.joystick.active;
+          this.joystickPointerId = this.joystick.pointerId;
+          this.joystickTouchId = this.joystick.touchId;
+          this.joystickCenterX = this.joystick.centerX;
+          this.joystickCenterY = this.joystick.centerY;
+          this.joystickX = this.joystick.x;
+          this.joystickY = this.joystick.y;
+          this.maxRange = this.joystick.maxRange;
+        },
 
         setCancelZoneVisible(visible) {
           const cancelEl = document.getElementById('cancel-cast-zone');
@@ -11399,10 +11738,8 @@
           const zone = document.getElementById('joystick-zone');
           const stick = document.getElementById('joystick-stick');
           const updateCenter = () => {
-            const rect = zone.getBoundingClientRect();
-            this.joystickCenterX = rect.left + rect.width / 2;
-            this.joystickCenterY = rect.top + rect.height / 2;
-            this.maxRange = Math.max(28, rect.width * 0.35);
+            this.joystick.syncBounds(zone);
+            this.syncJoystickMirror();
           };
           window.addEventListener('resize', updateCenter);
           setTimeout(updateCenter, 0);
@@ -11416,64 +11753,62 @@
           };
 
           const clearJoystickState = () => {
-            this.joystickActive = false;
-            this.joystickPointerId = null;
-            this.joystickTouchId = null;
-            this.joystickX = 0;
-            this.joystickY = 0;
-            stick.style.transform = 'translate(0px, 0px)';
+            this.joystick.reset(stick);
+            this.syncJoystickMirror();
             this.syncMovement();
           };
 
-          // Strict Touch.identifier isolation for left-thumb joystick
+          // Strict Touch.identifier isolation for left-thumb virtual joystick
           zone.addEventListener('touchstart', event => {
             if (Game.state !== 'PLAYING' && Game.state !== 'DROPPING') return;
             event.preventDefault();
-            if (this.joystickActive) return;
+            if (this.joystick.active) return;
             const touch = event.changedTouches[0];
             if (!touch) return;
-            this.joystickActive = true;
-            this.joystickTouchId = touch.identifier;
+            this.joystick.active = true;
+            this.joystick.touchId = touch.identifier;
+            this.joystick.pointerId = null;
             updateCenter();
             this.handleJoystickMove(touch.clientX, touch.clientY, stick);
           }, { passive: false });
           zone.addEventListener('touchmove', event => {
-            if (!this.joystickActive || this.joystickTouchId === null) return;
-            const touch = findTouchById(event.changedTouches, this.joystickTouchId) || findTouchById(event.touches, this.joystickTouchId);
+            if (!this.joystick.active || this.joystick.touchId === null) return;
+            const touch = findTouchById(event.changedTouches, this.joystick.touchId) || findTouchById(event.touches, this.joystick.touchId);
             if (!touch) return;
             event.preventDefault();
             this.handleJoystickMove(touch.clientX, touch.clientY, stick);
           }, { passive: false });
           const releaseJoystickTouch = event => {
-            if (!this.joystickActive || this.joystickTouchId === null) return;
-            if (!findTouchById(event.changedTouches, this.joystickTouchId)) return;
+            if (!this.joystick.active || this.joystick.touchId === null) return;
+            if (!findTouchById(event.changedTouches, this.joystick.touchId)) return;
             clearJoystickState();
           };
           window.addEventListener('touchend', releaseJoystickTouch, { passive: true });
           window.addEventListener('touchcancel', releaseJoystickTouch, { passive: true });
 
-          // Non-touch pointer fallback (mouse/pen/Playwright testing)
+          // Non-touch pointer fallback (mouse/pen/desktop testing)
           zone.addEventListener('pointerdown', event => {
             if (event.pointerType === 'touch') return;
             if (Game.state !== 'PLAYING' && Game.state !== 'DROPPING') return;
             if (event.button !== undefined && event.button !== 0) return;
             event.preventDefault();
-            if (this.joystickActive) return;
-            this.joystickActive = true;
-            this.joystickPointerId = event.pointerId;
+            if (this.joystick.active) return;
+            this.joystick.active = true;
+            this.joystick.pointerId = event.pointerId;
+            this.joystick.touchId = null;
             try { zone.setPointerCapture(event.pointerId); } catch (error) { /* Capture is optional on older browsers. */ }
             updateCenter();
             this.handleJoystickMove(event.clientX, event.clientY, stick);
           });
           zone.addEventListener('pointermove', event => {
             if (event.pointerType === 'touch') return;
-            if (!this.joystickActive || event.pointerId !== this.joystickPointerId) return;
+            if (!this.joystick.active || event.pointerId !== this.joystick.pointerId) return;
             event.preventDefault();
             this.handleJoystickMove(event.clientX, event.clientY, stick);
           });
           const releaseJoystickPointer = event => {
             if (event.pointerType === 'touch') return;
-            if (!this.joystickActive || this.joystickPointerId === null || event.pointerId !== this.joystickPointerId) return;
+            if (!this.joystick.active || this.joystick.pointerId === null || event.pointerId !== this.joystick.pointerId) return;
             clearJoystickState();
           };
           window.addEventListener('pointerup', releaseJoystickPointer);
@@ -11701,6 +12036,9 @@
             this.syncMovement();
           });
           window.addEventListener('blur', () => this.reset());
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.reset();
+          });
         },
 
         bindButton(elementId, actionKey, callback) {
@@ -11798,33 +12136,14 @@
         },
 
         handleJoystickMove(clientX, clientY, stick) {
-          let dx = clientX - this.joystickCenterX;
-          let dy = clientY - this.joystickCenterY;
-          let distance = Math.hypot(dx, dy);
-          const maxRange = this.maxRange || 45;
-          const deadzone = maxRange * 0.10;
-          if (distance > maxRange) {
-            dx = dx / distance * maxRange;
-            dy = dy / distance * maxRange;
-            distance = maxRange;
-          }
-          stick.style.transform = `translate(${dx}px, ${dy}px)`;
-          if (distance < deadzone) {
-            this.joystickX = 0;
-            this.joystickY = 0;
-          } else {
-            // Smooth quadratic analog stick acceleration curve: pinpoint slow-aim + crisp full-tilt sprint
-            const remapped = Math.min(1, (distance - deadzone) / (maxRange - deadzone));
-            const curved = remapped * remapped;
-            this.joystickX = (dx / distance) * curved;
-            this.joystickY = (dy / distance) * curved;
-          }
+          this.joystick.update(clientX, clientY, stick);
+          this.syncJoystickMirror();
           this.syncMovement();
         },
 
         syncMovement() {
-          let x = this.joystickX;
-          let y = this.joystickY;
+          let x = this.joystick.x;
+          let y = this.joystick.y;
           if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
           if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
           if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) y -= 1;
@@ -11836,11 +12155,9 @@
         },
 
         reset() {
-          this.joystickActive = false;
-          this.joystickPointerId = null;
-          this.joystickTouchId = null;
-          this.joystickX = 0;
-          this.joystickY = 0;
+          const stick = document.getElementById('joystick-stick');
+          this.joystick.reset(stick);
+          this.syncJoystickMirror();
           this.keys.clear();
           this.isHoldingSword = false;
           this.isSuperSprintHeld = false;
@@ -11858,8 +12175,6 @@
           aimTouchId = null;
           this.setCancelZoneVisible(false);
           this.syncMovement();
-          const stick = document.getElementById('joystick-stick');
-          if (stick) stick.style.transform = 'translate(0px, 0px)';
           document.querySelectorAll('.action-btn.pressed').forEach(button => {
             button.classList.remove('pressed');
             button.setAttribute('aria-pressed', 'false');
@@ -14670,6 +14985,7 @@
           }
 
           // Top Line: Compact LVL badge pill + Subtle Role Badge (bots) + Name with dark outline
+          // Cached text metrics per entity (eliminates synchronous measureText() font shaping every frame!)
           const nameFontSize = Math.round(10 * plateScale);
           const lvlFontSize = Math.round(8.5 * plateScale);
           const roleFontSize = Math.round(7.5 * plateScale);
@@ -14677,15 +14993,24 @@
           const lvlText = `LVL ${this.level || 1}`;
           const roleText = (!this.isPlayer && this.archetypeRole) ? this.archetypeRole : '';
           const topLineY = barY - Math.round(6 * plateScale);
-
-          ctx.font = `800 ${lvlFontSize}px system-ui, sans-serif`;
-          const lvlW = ctx.measureText(lvlText).width + 8;
-          ctx.font = `800 ${roleFontSize}px system-ui, sans-serif`;
-          const roleW = roleText ? (ctx.measureText(roleText).width + 7) : 0;
-          ctx.font = `800 ${nameFontSize}px system-ui, sans-serif`;
-          const nameW = ctx.measureText(labelText).width;
           const gap = 3.5;
-          const totalW = lvlW + (roleW ? gap + roleW : 0) + gap + nameW;
+
+          const plateCacheKey = `${this.level || 1}|${plateScale}|${labelText}|${roleText}`;
+          let pc = this._plateCache;
+          if (!pc || pc.key !== plateCacheKey) {
+            ctx.font = `800 ${lvlFontSize}px system-ui, sans-serif`;
+            const lvlW = ctx.measureText(lvlText).width + 8;
+            ctx.font = `800 ${roleFontSize}px system-ui, sans-serif`;
+            const roleW = roleText ? (ctx.measureText(roleText).width + 7) : 0;
+            ctx.font = `800 ${nameFontSize}px system-ui, sans-serif`;
+            const nameW = ctx.measureText(labelText).width;
+            const totalW = lvlW + (roleW ? gap + roleW : 0) + gap + nameW;
+            pc = { key: plateCacheKey, lvlW, roleW, nameW, totalW };
+            this._plateCache = pc;
+          }
+          const lvlW = pc.lvlW;
+          const roleW = pc.roleW;
+          const totalW = pc.totalW;
           const startX = -totalW / 2;
 
           const pillH = Math.round(12 * plateScale);
@@ -15125,25 +15450,31 @@
           const h = window.innerHeight;
           ctx.save();
 
-          // Visibility-reducing fog / blizzard whiteout in northern snowstorm (or subtle storm haze)
+          // Visibility-reducing fog / blizzard whiteout in northern snowstorm (cached RadialGradient — zero per-frame allocation)
           if (mods.visibilityPenalty > 0) {
-            const cx = w / 2;
-            const cy = h / 2;
-            const clearRadius = Math.max(120, Math.min(w, h) * (0.48 - mods.visibilityPenalty * 0.36));
-            const outerRadius = Math.max(clearRadius + 80, Math.hypot(w, h) * 0.56);
-            const grad = ctx.createRadialGradient(cx, cy, clearRadius * 0.5, cx, cy, outerRadius);
-            if (cfg.kind === 'SNOWSTORM') {
-              grad.addColorStop(0, 'rgba(226, 240, 255, 0.05)');
-              grad.addColorStop(0.45, 'rgba(203, 225, 248, 0.38)');
-              grad.addColorStop(1, 'rgba(186, 214, 245, 0.84)');
-            } else if (cfg.kind === 'FOREST_RAIN') {
-              grad.addColorStop(0, 'rgba(10, 25, 47, 0.04)');
-              grad.addColorStop(1, 'rgba(8, 20, 38, 0.34)');
-            } else {
-              grad.addColorStop(0, 'rgba(20, 20, 32, 0.04)');
-              grad.addColorStop(1, `rgba(28, 25, 23, ${mods.visibilityPenalty * 0.65})`);
+            const penBucket = Math.round(mods.visibilityPenalty * 20);
+            const gradKey = `${cfg.kind}|${w}|${h}|${penBucket}`;
+            if (!this._cachedOverlayGrad || this._cachedOverlayGradKey !== gradKey) {
+              const cx = w / 2;
+              const cy = h / 2;
+              const clearRadius = Math.max(120, Math.min(w, h) * (0.48 - mods.visibilityPenalty * 0.36));
+              const outerRadius = Math.max(clearRadius + 80, Math.hypot(w, h) * 0.56);
+              const grad = ctx.createRadialGradient(cx, cy, clearRadius * 0.5, cx, cy, outerRadius);
+              if (cfg.kind === 'SNOWSTORM') {
+                grad.addColorStop(0, 'rgba(226, 240, 255, 0.05)');
+                grad.addColorStop(0.45, 'rgba(203, 225, 248, 0.38)');
+                grad.addColorStop(1, 'rgba(186, 214, 245, 0.84)');
+              } else if (cfg.kind === 'FOREST_RAIN') {
+                grad.addColorStop(0, 'rgba(10, 25, 47, 0.04)');
+                grad.addColorStop(1, 'rgba(8, 20, 38, 0.34)');
+              } else {
+                grad.addColorStop(0, 'rgba(20, 20, 32, 0.04)');
+                grad.addColorStop(1, `rgba(28, 25, 23, ${mods.visibilityPenalty * 0.65})`);
+              }
+              this._cachedOverlayGrad = grad;
+              this._cachedOverlayGradKey = gradKey;
             }
-            ctx.fillStyle = grad;
+            ctx.fillStyle = this._cachedOverlayGrad;
             ctx.fillRect(0, 0, w, h);
           }
 
@@ -15483,7 +15814,7 @@
           clearMapPing(true);
           toggleItemDetails(false);
 
-          for (let i = 0; i < MAX_PROJECTILES; i++) projectilePool[i].active = false;
+          projectilePoolManager.releaseAll();
           for (let i = 0; i < MAX_PARTICLES; i++) particlePool[i].active = false;
           for (let i = 0; i < MAX_TEXTS; i++) damageTextPool[i].active = false;
           for (let i = 0; i < MAX_LOOT; i++) lootPool[i].active = false;
@@ -15602,7 +15933,8 @@
 
           this.time += deltaTime;
 
-          for (let i = 0; i < particlePool.length; i++) {
+          const activeParticleLimit = Math.min(particlePool.length, getActiveParticlePoolLimit());
+          for (let i = 0; i < activeParticleLimit; i++) {
             const pt = particlePool[i];
             if (!pt.active) continue;
             pt.x += pt.vx * (deltaTime * 60);
@@ -15824,148 +16156,8 @@
             this.entities[i].update(deltaTime, this.time);
           }
 
-          // FIX #6: Zero heap allocation projectile update (no unshift/objects)
-          for (let i = 0; i < projectilePool.length; i++) {
-            const p = projectilePool[i];
-            if (!p.active) continue;
-
-            const previousProjectileX = p.x;
-            const previousProjectileY = p.y;
-            p.x += p.vx * (deltaTime * 60);
-            p.y += p.vy * (deltaTime * 60);
-            p.lifespan -= deltaTime;
-
-            if (p.trailCount < MAX_PROJECTILE_TRAIL && Math.hypot(p.x - p.lastTrailX, p.y - p.lastTrailY) >= 28) {
-              p.trailPoints[p.trailCount].x = p.x;
-              p.trailPoints[p.trailCount].y = p.y;
-              p.trailCount++;
-              p.lastTrailX = p.x;
-              p.lastTrailY = p.y;
-            }
-
-            const distTraveled = Math.hypot(p.x - p.originX, p.y - p.originY);
-            // Champion Balance: Tidal Wave slightly tapers width at max range (1.0x -> 0.62x)
-            if (p.isWave && p.maxRange > 0) {
-              const waveTaper = Math.max(0.62, 1.0 - 0.38 * Math.min(1, distTraveled / p.maxRange));
-              p.radius = 28 * waveTaper;
-              p.width = 65 * waveTaper;
-            }
-            if (p.lifespan <= 0 || distTraveled >= p.maxRange || p.x < 0 || p.x > ARENA_WIDTH || p.y < 0 || p.y > ARENA_HEIGHT) {
-              if (p.type === 'BOMB') explodeArcaneBomb(p);
-              else p.active = false;
-              continue;
-            }
-
-            let hitWall = false;
-            for (let k = 0; k < obstaclePool.length; k++) {
-              const obs = obstaclePool[k];
-              if (p.x > obs.x && p.x < obs.x + obs.w && p.y > obs.y && p.y < obs.y + obs.h) {
-                if ((p.z || 16) >= (obs.zHeight || 30)) continue; // Projectile flies over low obstacle!
-                if (p.type === 'BOMB') {
-                  // Stop at the obstacle, but never bypass the 0.65s fuse.
-                  p.vx = 0; p.vy = 0;
-                } else p.active = false;
-                hitWall = true; spawnParticles(p.x, p.y, 4, p.color, 2); break;
-              }
-            }
-            // Projectiles collide with 2.5D Island Static Props (pillars, walls, obelisks, trees, boulders)
-            if (!hitWall && typeof islandStaticProps !== 'undefined') {
-              for (let k = 0; k < islandStaticProps.length; k++) {
-                const prop = islandStaticProps[k];
-                if ((p.z || 16) >= (prop.zHeight || 64)) continue;
-                const hitR = prop.collisionRadius + p.radius * 0.65;
-                if (Math.abs(p.x - prop.x) > hitR + 24 || Math.abs(p.y - prop.y) > hitR + 24) continue;
-                if (distToSegment(prop.x, prop.y, previousProjectileX, previousProjectileY, p.x, p.y) < hitR) {
-                  if (p.type === 'BOMB') {
-                    p.vx = 0; p.vy = 0;
-                  } else p.active = false;
-                  hitWall = true;
-                  spawnParticles(p.x, p.y, 5, p.color, 2.5);
-                  break;
-                }
-              }
-            }
-            // Projectiles collide with Destructible Arena Props (Crystal Cover Pillars block shots until shattered)
-            if (!hitWall) {
-              for (let di = 0; di < MAX_DESTRUCTIBLES; di++) {
-                const prop = destructiblePropPool[di];
-                if (!prop.active) continue;
-                if (distToSegment(prop.x, prop.y, previousProjectileX, previousProjectileY, p.x, p.y) < prop.radius + p.radius + 4) {
-                  damageDestructibleProp(prop, p.damage || 22, p.owner, p.owner ? p.owner.element : null);
-                  if (p.type === 'BOMB') {
-                    p.vx = 0; p.vy = 0;
-                  } else if (prop.kind === 'CRYSTAL_PILLAR' || p.pierce <= 0) {
-                    p.active = false;
-                  } else {
-                    p.pierce--;
-                  }
-                  hitWall = true;
-                  break;
-                }
-              }
-            }
-            if (hitWall) continue;
-
-            for (let j = 0; j < this.entities.length; j++) {
-              const target = this.entities[j];
-              if (!target.isAlive || target === p.owner || p.hitEntities.includes(target)) continue;
-              if ((target.isPlayer || target.isSquadMate) && p.owner && (p.owner.isPlayer || p.owner.isSquadMate)) continue;
-
-              const hitDist = p.isWave ? p.radius + target.radius + 25 : p.radius + target.radius + 10;
-              if (distToSegment(target.x, target.y, previousProjectileX, previousProjectileY, p.x, p.y) < hitDist) {
-                p.hitEntities.push(target);
-                if (p.type === 'BOMB') {
-                  // Impact plants the bomb at the target's current position;
-                  // damage occurs only when the fuse expires in the update above.
-                  p.vx = 0; p.vy = 0;
-                  break;
-                }
-                const trajPoints = [];
-                for (let tp = 0; tp < p.trailCount; tp++) {
-                  trajPoints.push({ x: p.trailPoints[tp].x, y: p.trailPoints[tp].y });
-                }
-                trajPoints.push({ x: target.x, y: target.y });
-                target.takeDamage(p.damage, p.owner, true, 12, {
-                  kind: 'PROJECTILE',
-                  projectileType: p.type,
-                  color: p.color,
-                  originX: p.originX,
-                  originY: p.originY,
-                  hitX: target.x,
-                  hitY: target.y,
-                  vx: p.vx,
-                  vy: p.vy,
-                  points: trajPoints,
-                  damage: p.damage
-                });
-
-                // Mana Bullet deliberately has no status-effect branch, but still triggers Elemental Priming/Reactions.
-                if (p.type === 'EMBER') {
-                  target.effects.push({ type: 'BURN', duration: 3.0, tickTimer: 0, source: p.owner });
-                } else if (p.type === 'AQUA') {
-                  target.effects.push({ type: 'SLOW', duration: 2.0 });
-                }
-                if (p.owner && (p.type === 'EMBER' || p.type === 'AQUA' || p.type === 'SHADOW' || p.type === 'TIDAL' || p.type === 'MANA')) {
-                  applyElementalAbilityHit(target, p.owner, p.owner.element || ELEMENT_BY_CHAMPION[p.owner.charKey], p.damage, this.time);
-                }
-
-                spawnParticles(target.x, target.y, 8, p.color, 4);
-
-                // Part F.4: 6 particles in a ring around target
-                for (let r = 0; r < 6; r++) {
-                  const ringAngle = (r / 6) * Math.PI * 2;
-                  spawnParticles(target.x + Math.cos(ringAngle) * 12, target.y + Math.sin(ringAngle) * 12, 1, p.color, 2.5);
-                }
-
-                if (p.pierce > 0) {
-                  p.pierce--;
-                } else {
-                  p.active = false;
-                  break;
-                }
-              }
-            }
-          }
+          // Pooled Projectile update: range, obstacle/prop collision, fighter collision & damage
+          projectilePoolManager.updateAll(deltaTime, this.time, this.entities);
 
           for (let i = 0; i < MAX_LOOT; i++) {
             const loot = lootPool[i];
@@ -16587,11 +16779,22 @@
         pixelScale: 0.5,
         maxChunks: 28,
         chunks: new Map(),
+        _freeCanvases: [],
         lastTileVersion: -1,
         lastWorldReady: false,
         lastDecalCount: -1,
 
+        getEffectiveMaxChunks() {
+          const q = PlayerData.graphicsQuality || getDefaultGraphicsQuality();
+          if (q === 'low') return 16;
+          if (q === 'medium') return 22;
+          return 28;
+        },
+
         invalidate() {
+          for (const canvas of this.chunks.values()) {
+            if (this._freeCanvases.length < 24) this._freeCanvases.push(canvas);
+          }
           this.chunks.clear();
           this.lastTileVersion = typeof AssetLoader !== 'undefined' ? (AssetLoader.tileVersion || 0) : 0;
           this.lastWorldReady = Boolean(ISLAND_WORLD_DATA);
@@ -16623,12 +16826,14 @@
           const wy2 = wy + size;
           const pxSize = Math.round(size * this.pixelScale);
 
-          const off = document.createElement('canvas');
-          off.width = pxSize;
-          off.height = pxSize;
+          // Recycle evicted offscreen chunk canvases to eliminate GPU texture churn on 4 GB Android devices
+          let off = this._freeCanvases.length > 0 ? this._freeCanvases.pop() : document.createElement('canvas');
+          if (off.width !== pxSize || off.height !== pxSize) {
+            off.width = pxSize;
+            off.height = pxSize;
+          }
           const tctx = off.getContext('2d', { alpha: false });
-          tctx.scale(this.pixelScale, this.pixelScale);
-          tctx.translate(-wx, -wy);
+          tctx.setTransform(this.pixelScale, 0, 0, this.pixelScale, -wx * this.pixelScale, -wy * this.pixelScale);
 
           // Reuse pre-created boot-cached CanvasPatterns from pre-scaled 256x256 biome tiles
           const fallbackColors = BIOME_FALLBACK_COLORS;
@@ -16848,9 +17053,14 @@
             }
           }
 
-          if (this.chunks.size >= this.maxChunks) {
+          const maxC = this.getEffectiveMaxChunks();
+          while (this.chunks.size >= maxC) {
             const oldestKey = this.chunks.keys().next().value;
+            const evicted = this.chunks.get(oldestKey);
             this.chunks.delete(oldestKey);
+            if (evicted && this._freeCanvases.length < 24) {
+              this._freeCanvases.push(evicted);
+            }
           }
           this.chunks.set(key, off);
           return off;
@@ -17850,55 +18060,64 @@
           const scale = mapView.scale;
 
           const mapImage = AssetLoader.getMap();
-          if (mapImage) {
-            CTX.imageSmoothingEnabled = true;
-            CTX.imageSmoothingQuality = 'high';
-            CTX.drawImage(mapImage, mapX, mapY, mapSize, mapSize);
-          } else {
-            // Render the 4 structured 2.5D island biomes cleanly on the minimap
-            CTX.fillStyle = '#1b4965'; // Tidal Ruins South/SE
-            CTX.fillRect(mapX, mapY, mapSize, mapSize);
-            CTX.fillStyle = '#244d38'; // Whispering Grove W/NW
-            CTX.fillRect(mapX, mapY, mapSize * 0.52, mapSize * 0.56);
-            CTX.fillStyle = '#2e1a24'; // Obsidian Forge E/NE
-            CTX.fillRect(mapX + mapSize * 0.5, mapY, mapSize * 0.5, mapSize * 0.52);
-            // Arcane Citadel center medallion
-            CTX.fillStyle = '#9c8d72';
-            CTX.beginPath();
-            CTX.arc(mapX + mapSize * 0.5, mapY + mapSize * 0.5, mapSize * 0.21, 0, Math.PI * 2);
-            CTX.fill();
-            CTX.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-            CTX.lineWidth = isMapExpanded ? 2 : 1.2;
-            CTX.stroke();
-            // Pathways & Tidal glowing channels
-            if (ISLAND_WORLD_DATA && Array.isArray(ISLAND_WORLD_DATA.paths)) {
-              CTX.lineCap = 'round';
-              for (let i = 0; i < ISLAND_WORLD_DATA.paths.length; i++) {
-                const seg = ISLAND_WORLD_DATA.paths[i];
-                CTX.strokeStyle = seg.kind === 'tidal_channel'
-                  ? 'rgba(56, 189, 248, 0.7)'
-                  : (seg.kind === 'magma_vein' ? 'rgba(249, 115, 22, 0.7)' : 'rgba(203, 196, 178, 0.5)');
-                CTX.lineWidth = Math.max(1.2, seg.width * scale);
-                CTX.beginPath();
-                CTX.moveTo(mapX + seg.x1 * scale, mapY + seg.y1 * scale);
-                CTX.lineTo(mapX + seg.x2 * scale, mapY + seg.y2 * scale);
-                CTX.stroke();
+          // Pre-rendered static minimap backdrop cache (eliminates 50+ path/grid strokes per frame)
+          const backdropKey = `${mapImage ? 1 : 0}|${ISLAND_WORLD_DATA ? ISLAND_WORLD_DATA.paths.length : 0}`;
+          if (!renderCanvas._minimapBackdrop || renderCanvas._minimapBackdropKey !== backdropKey) {
+            const bSize = 192;
+            const bCanvas = renderCanvas._minimapBackdrop || document.createElement('canvas');
+            bCanvas.width = bSize;
+            bCanvas.height = bSize;
+            const bctx = bCanvas.getContext('2d', { alpha: false });
+            const bScale = bSize / ARENA_WIDTH;
+            if (mapImage) {
+              bctx.imageSmoothingEnabled = true;
+              bctx.drawImage(mapImage, 0, 0, bSize, bSize);
+            } else {
+              bctx.fillStyle = '#1b4965'; // Tidal Ruins South/SE
+              bctx.fillRect(0, 0, bSize, bSize);
+              bctx.fillStyle = '#244d38'; // Whispering Grove W/NW
+              bctx.fillRect(0, 0, bSize * 0.52, bSize * 0.56);
+              bctx.fillStyle = '#2e1a24'; // Obsidian Forge E/NE
+              bctx.fillRect(bSize * 0.5, 0, bSize * 0.5, bSize * 0.52);
+              // Arcane Citadel center medallion
+              bctx.fillStyle = '#9c8d72';
+              bctx.beginPath();
+              bctx.arc(bSize * 0.5, bSize * 0.5, bSize * 0.21, 0, Math.PI * 2);
+              bctx.fill();
+              bctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+              bctx.lineWidth = 1.6;
+              bctx.stroke();
+              if (ISLAND_WORLD_DATA && Array.isArray(ISLAND_WORLD_DATA.paths)) {
+                bctx.lineCap = 'round';
+                for (let i = 0; i < ISLAND_WORLD_DATA.paths.length; i++) {
+                  const seg = ISLAND_WORLD_DATA.paths[i];
+                  bctx.strokeStyle = seg.kind === 'tidal_channel'
+                    ? 'rgba(56, 189, 248, 0.7)'
+                    : (seg.kind === 'magma_vein' ? 'rgba(249, 115, 22, 0.7)' : 'rgba(203, 196, 178, 0.5)');
+                  bctx.lineWidth = Math.max(1.2, seg.width * bScale);
+                  bctx.beginPath();
+                  bctx.moveTo(seg.x1 * bScale, seg.y1 * bScale);
+                  bctx.lineTo(seg.x2 * bScale, seg.y2 * bScale);
+                  bctx.stroke();
+                }
               }
             }
+            // Baked subtle 3x3 coordinate grid
+            bctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            bctx.lineWidth = 0.8;
+            bctx.beginPath();
+            const bStep = bSize / 3;
+            for (let s = 1; s < 3; s++) {
+              bctx.moveTo(s * bStep, 0);
+              bctx.lineTo(s * bStep, bSize);
+              bctx.moveTo(0, s * bStep);
+              bctx.lineTo(bSize, s * bStep);
+            }
+            bctx.stroke();
+            renderCanvas._minimapBackdrop = bCanvas;
+            renderCanvas._minimapBackdropKey = backdropKey;
           }
-
-          // Subtle coordinate grid
-          CTX.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-          CTX.lineWidth = 0.5;
-          CTX.beginPath();
-          const step = mapSize / 3;
-          for (let s = 1; s < 3; s++) {
-            CTX.moveTo(mapX + s * step, mapY);
-            CTX.lineTo(mapX + s * step, mapY + mapSize);
-            CTX.moveTo(mapX, mapY + s * step);
-            CTX.lineTo(mapX + mapSize, mapY + s * step);
-          }
-          CTX.stroke();
+          CTX.drawImage(renderCanvas._minimapBackdrop, mapX, mapY, mapSize, mapSize);
 
           // Purple shading is OUTSIDE safe zone; dashed white ring previews NEXT safe zone during SAFE countdowns.
           if (Game.storm && Game.state !== 'DROPPING') {
@@ -20025,8 +20244,9 @@
             btn.setAttribute('aria-selected', String(active));
           }
         }
-        if (target === 'data' && typeof runFirebaseDiagnosticsUI === 'function') {
-          runFirebaseDiagnosticsUI(true);
+        if (target === 'data') {
+          if (typeof runFirebaseDiagnosticsUI === 'function') runFirebaseDiagnosticsUI(true);
+          if (typeof runPagesSyncCheckUI === 'function') runPagesSyncCheckUI(true);
         }
       }
 
@@ -20073,7 +20293,7 @@
           const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
           try {
-            const resp = await fetch(`/?_ar_ping=${Date.now()}`, {
+            const resp = await fetch(`./?_ar_ping=${Date.now()}`, {
               method: 'HEAD',
               cache: 'no-store',
               signal: ctrl ? ctrl.signal : undefined
@@ -20689,6 +20909,8 @@
       function setGraphicsQuality(q) {
         if (!['low', 'medium', 'high'].includes(q)) return;
         PlayerData.graphicsQuality = q;
+        const cap = getActiveParticlePoolLimit();
+        for (let i = cap; i < particlePool.length; i++) particlePool[i].active = false;
         PlayerData.save();
         updateQualityButtonsUI();
         DeviceOptimizer.apply(true);
@@ -21753,6 +21975,112 @@
           copied ? '📋 Copied database.rules.json! Paste in Firebase Console → Realtime Database → Rules.' : '⚠️ Clipboard blocked — retry copy.',
           copied ? '#fbbf24' : '#f87171'
         );
+      }
+
+      const AR_BUILD_STAMP = 'AR-2026.11.29-SYNC1';
+      const AR_PAGES_TARGET_URL = 'https://zakiyt654321-gif.github.io/Arcane-try4/';
+      let _pagesSyncInFlight = false;
+
+      function applyPagesSyncBadgeTone(el, status) {
+        if (!el) return;
+        if (status === 'in-sync') {
+          el.style.background = 'rgba(16, 185, 129, 0.18)';
+          el.style.borderColor = 'rgba(52, 211, 153, 0.55)';
+          el.style.color = '#6ee7b7';
+        } else if (status === 'out-of-sync') {
+          el.style.background = 'rgba(245, 158, 11, 0.18)';
+          el.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+          el.style.color = '#fde68a';
+        } else if (status === 'asset-missing' || status === 'unreachable') {
+          el.style.background = 'rgba(239, 68, 68, 0.18)';
+          el.style.borderColor = 'rgba(248, 113, 113, 0.55)';
+          el.style.color = '#fca5a5';
+        } else {
+          el.style.background = 'rgba(15, 23, 42, 0.8)';
+          el.style.borderColor = 'rgba(148, 163, 184, 0.35)';
+          el.style.color = '#cbd5e1';
+        }
+      }
+
+      async function runPagesSyncCheckUI(silent = false) {
+        if (_pagesSyncInFlight) return;
+        const btn = document.getElementById('btn-pages-sync-run');
+        const badge = document.getElementById('pages-sync-badge');
+        const localEl = document.getElementById('pages-sync-local-id');
+        const liveEl = document.getElementById('pages-sync-live-id');
+        const assetsEl = document.getElementById('pages-sync-assets');
+        const detailEl = document.getElementById('pages-sync-detail');
+
+        _pagesSyncInFlight = true;
+        if (localEl) localEl.textContent = AR_BUILD_STAMP;
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Checking…';
+        }
+        if (badge) {
+          badge.textContent = '● Checking…';
+          applyPagesSyncBadgeTone(badge, 'checking');
+        }
+        if (detailEl) detailEl.textContent = `Probing ${AR_PAGES_TARGET_URL} …`;
+
+        try {
+          let result = null;
+          if (window.__AR_DEPLOY_SYNC__ && typeof window.__AR_DEPLOY_SYNC__.runLivePagesSyncCheck === 'function') {
+            result = await window.__AR_DEPLOY_SYNC__.runLivePagesSyncCheck(AR_PAGES_TARGET_URL);
+          } else {
+            const probeRes = await fetch(`${AR_PAGES_TARGET_URL}sync-version.json?t=${Date.now()}`, { cache: 'no-store' });
+            const manifest = probeRes.ok ? await probeRes.json().catch(() => null) : null;
+            const liveId = manifest && manifest.buildId ? String(manifest.buildId) : 'Pre-stamp build';
+            const inSync = probeRes.ok && liveId === AR_BUILD_STAMP;
+            result = {
+              status: inSync ? 'in-sync' : 'out-of-sync',
+              badgeText: inSync ? 'In Sync' : 'Out of Sync',
+              localBuildId: AR_BUILD_STAMP,
+              liveBuildId: liveId,
+              assetsChecked: 0,
+              assetsOk: 0,
+              detail: inSync
+                ? `GitHub Pages matches AI Studio (${AR_BUILD_STAMP}).`
+                : `Live GitHub Pages is behind AI Studio. Push your latest changes to main so deploy.yml publishes ${AR_BUILD_STAMP}.`
+            };
+          }
+
+          if (localEl) localEl.textContent = result.localBuildId || AR_BUILD_STAMP;
+          if (liveEl) liveEl.textContent = result.liveBuildId || 'Unknown';
+          if (assetsEl) {
+            assetsEl.textContent = result.assetsChecked > 0
+              ? `${result.assetsOk}/${result.assetsChecked} OK`
+              : (result.status === 'unreachable' ? '0/4 Offline' : 'Pending');
+            assetsEl.style.color = result.assetsChecked > 0 && result.assetsOk === result.assetsChecked
+              ? '#6ee7b7'
+              : (result.status === 'unreachable' || result.status === 'asset-missing' ? '#fca5a5' : '#fde68a');
+          }
+          if (badge) {
+            const prefix = result.status === 'in-sync' ? '✓ ' : (result.status === 'out-of-sync' ? '▲ ' : '✕ ');
+            badge.textContent = `${prefix}${result.badgeText}`;
+            applyPagesSyncBadgeTone(badge, result.status);
+          }
+          if (detailEl) detailEl.textContent = result.detail;
+
+          if (!silent) {
+            const tone = result.status === 'in-sync' ? '#34d399' : (result.status === 'out-of-sync' ? '#fbbf24' : '#f87171');
+            showToast(`🌐 GitHub Pages: ${result.badgeText}`, tone);
+          }
+        } catch (err) {
+          if (badge) {
+            badge.textContent = '✕ Unreachable';
+            applyPagesSyncBadgeTone(badge, 'unreachable');
+          }
+          if (liveEl) liveEl.textContent = 'Offline / N/A';
+          if (assetsEl) assetsEl.textContent = '0/4 Offline';
+          if (detailEl) detailEl.textContent = `Could not reach ${AR_PAGES_TARGET_URL}. Check connection or GitHub Pages settings.`;
+        } finally {
+          _pagesSyncInFlight = false;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '↻ Check Sync';
+          }
+        }
       }
 
       function setLobbyNavActive(tab) {
@@ -23248,6 +23576,7 @@
         resumeGame: () => resumeGame(),
         retryOnlineConnection: () => retryOnlineConnection(),
         runFirebaseDiagnosticsUI: () => runFirebaseDiagnosticsUI(false),
+        runPagesSyncCheckUI: () => runPagesSyncCheckUI(false),
         saveHudEditorLayout: () => saveHudEditorLayout(),
         selectFighter: (arg) => selectFighter(arg),
         selectRandomDrop: () => selectRandomDrop(),

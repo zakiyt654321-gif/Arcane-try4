@@ -1,0 +1,78 @@
+name: Deploy Game
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Build Vite bundle
+        run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_DATABASE_URL: ${{ secrets.VITE_FIREBASE_DATABASE_URL }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+
+      - name: Create .nojekyll and audit dist assets
+        run: |
+          touch ./dist/.nojekyll
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const requiredRoot = ["index.html", "google13f3d000d1f9c862.html", "sync-version.json", ".nojekyll"];
+            for (const f of requiredRoot) {
+              const p = path.join("dist", f);
+              if (!fs.existsSync(p)) { console.error("Missing dist root file:", p); process.exit(1); }
+            }
+            const manifest = JSON.parse(fs.readFileSync(path.join("dist", "sync-version.json"), "utf8"));
+            if (!manifest.buildId || !Array.isArray(manifest.requiredAssets) || manifest.requiredAssets.length < 12) {
+              console.error("Invalid sync-version.json manifest");
+              process.exit(1);
+            }
+            for (const img of manifest.requiredAssets) {
+              const p = path.join("dist", "assets", "Image", img);
+              if (!fs.existsSync(p)) { console.error("Missing dist image asset:", p); process.exit(1); }
+            }
+            console.log("Audit passed: buildId=" + manifest.buildId + ", assets=" + manifest.requiredAssets.length);
+          '
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

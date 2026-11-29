@@ -1,4 +1,4 @@
-import { authService } from '../authService.js';
+import { authService, isExpectedUserAuthError } from '../authService.js';
 import { socialService } from '../socialService.js';
 import { squadMultiplayer } from '../squadMultiplayer.js';
 import {
@@ -97,9 +97,14 @@ authService.subscribe((state: Record<string, unknown>) => {
       statusLabel: state.statusLabel || null,
     };
     if (state.lastAuthErrorCode || state.lastAuthError) {
-      payload.errorCode = state.lastAuthErrorCode || 'auth/unknown';
+      const errCode = String(state.lastAuthErrorCode || 'auth/unknown');
+      payload.errorCode = errCode;
       payload.error = state.lastAuthError || null;
-      console.error('[CloudSync] Auth state changed (error detected):', payload);
+      if (isExpectedUserAuthError(errCode)) {
+        console.warn('[CloudSync] Auth state changed (user action required):', payload);
+      } else {
+        console.error('[CloudSync] Auth state changed (error detected):', payload);
+      }
     } else {
       console.info('[CloudSync] Auth state changed:', payload);
     }
@@ -390,13 +395,19 @@ document.addEventListener('ar:cloud:request', async (ev: Event) => {
 
   if (isAuthAction && result) {
     if (result.ok === false) {
-      console.error(`[CloudSync] Auth action "${detail.action}" failed:`, {
-        code: result.code || 'auth/unknown',
+      const errCode = String(result.code || 'auth/unknown');
+      const errDetails = {
+        code: errCode,
         error: result.error || 'Authentication failed',
         hostname: typeof window !== 'undefined' && window.location ? window.location.hostname : 'unknown',
         authDomain: FIREBASE_CONFIG.authDomain,
         projectId: FIREBASE_CONFIG.projectId,
-      });
+      };
+      if (isExpectedUserAuthError(errCode)) {
+        console.warn(`[CloudSync] Auth action "${detail.action}" failed:`, errDetails);
+      } else {
+        console.error(`[CloudSync] Auth action "${detail.action}" failed:`, errDetails);
+      }
     } else if (detail.action !== 'init') {
       const nextState = (result.state as Record<string, unknown> | undefined) || authService.getState();
       console.info(`[CloudSync] Auth action "${detail.action}" succeeded:`, {

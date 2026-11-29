@@ -1,0 +1,21 @@
+{
+  "app": "Arcane Royale",
+  "buildId": "AR-2026.11.29-SYNC1",
+  "builtAt": "2026-11-29T13:05:00Z",
+  "targetPagesUrl": "https://zakiyt654321-gif.github.io/Arcane-try4/",
+  "verificationFile": "google13f3d000d1f9c862.html",
+  "requiredAssets": [
+    "Beserker_Portrait.png",
+    "Beserker_Sprite.png",
+    "Tidecaller_Portrait.png",
+    "Tidecaller_Sprite.png",
+    "Shadow_Portrait.png",
+    "Shadow_Sprite.png",
+    "tile_citadel.png",
+    "tile_grove.png",
+    "tile_obsidian.png",
+    "tile_tidal.png",
+    "props_structures.png",
+    "props_nature_loot.png"
+  ]
+}

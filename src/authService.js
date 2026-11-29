@@ -95,6 +95,207 @@ export function sanitizeUnlockedChampions(raw) {
   return unique.slice(0, 5);
 }
 
+const FRIEND_CODE_RE = /^ARC-[A-HJ-NP-Z2-9]{4}$/;
+const ALLOWED_AUTH_PROVIDERS = new Set(['password', 'google', 'anonymous']);
+const ALLOWED_STAT_KEYS = new Set(['PWR', 'FOC', 'AGI', 'VIT', 'maxHealth', 'movementSpeed', 'attackPower']);
+export const ALLOWED_USER_PROFILE_KEYS = Object.freeze([
+  'uid',
+  'displayName',
+  'displayNameLower',
+  'friendCode',
+  'authProvider',
+  'isPublic',
+  'level',
+  'xp',
+  'coins',
+  'crystals',
+  'gems',
+  'unlockedChampions',
+  'selectedChampion',
+  'unlockedRunes',
+  'equippedRune',
+  'unlockedTrails',
+  'equippedTrail',
+  'statTiers',
+  'careerStats',
+  'hudLayouts',
+  'createdAtMs',
+  'updatedAtMs',
+]);
+
+const EXPECTED_USER_AUTH_ERROR_CODES = new Set([
+  'auth/invalid-credential',
+  'auth/invalid-login-credentials',
+  'auth/wrong-password',
+  'auth/user-not-found',
+  'auth/invalid-email',
+  'auth/weak-password',
+  'auth/email-already-in-use',
+  'auth/credential-already-in-use',
+  'auth/popup-closed-by-user',
+  'auth/cancelled-popup-request',
+  'auth/invalid-display-name',
+  'auth/password-mismatch',
+  'auth/too-many-requests',
+]);
+
+export function isExpectedUserAuthError(code) {
+  return EXPECTED_USER_AUTH_ERROR_CODES.has(String(code || '').toLowerCase());
+}
+
+function clampInt(val, min, max, fallback = min) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+export function sanitizeDisplayName(raw, uid = '') {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_]/g, '')
+    .slice(0, 12);
+  const check = validateChampionName(cleaned);
+  if (check.valid) return check.cleaned;
+  const suffix = String(uid || '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(-4)
+    .toUpperCase()
+    .padEnd(4, 'X');
+  return `Arcane_${suffix}`;
+}
+
+export function sanitizeStatTiers(raw) {
+  const out = {};
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const key of Object.keys(raw)) {
+      if (!ALLOWED_STAT_KEYS.has(key)) continue;
+      out[key] = clampInt(raw[key], 0, 25, 0);
+    }
+  }
+  if (Object.keys(out).length === 0) {
+    return { maxHealth: 0, movementSpeed: 0, attackPower: 0 };
+  }
+  return out;
+}
+
+function sanitizeStringList(raw, maxLen, fallback = []) {
+  if (!Array.isArray(raw)) return [...fallback];
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim().slice(0, 32);
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+    if (out.length >= maxLen) break;
+  }
+  return out.length > 0 ? out : [...fallback];
+}
+
+function sanitizeHudLayouts(raw, fallbackPortrait = null, fallbackLandscape = null) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const portrait =
+    src.portrait && typeof src.portrait === 'object' && !Array.isArray(src.portrait)
+      ? src.portrait
+      : fallbackPortrait && typeof fallbackPortrait === 'object' && !Array.isArray(fallbackPortrait)
+        ? fallbackPortrait
+        : null;
+  const landscape =
+    src.landscape && typeof src.landscape === 'object' && !Array.isArray(src.landscape)
+      ? src.landscape
+      : fallbackLandscape && typeof fallbackLandscape === 'object' && !Array.isArray(fallbackLandscape)
+        ? fallbackLandscape
+        : null;
+  return { portrait, landscape };
+}
+
+export function sanitizeUserProfileForFirestore(profile, uid, fallbackProvider = 'password') {
+  const src = profile && typeof profile === 'object' ? profile : {};
+  const safeUid = String(uid || src.uid || '').trim();
+  const safeName = sanitizeDisplayName(src.displayName || src.playerName, safeUid);
+  const rawCode = String(src.friendCode || '').trim().toUpperCase();
+  const safeFriendCode = FRIEND_CODE_RE.test(rawCode) ? rawCode : generateFriendCode();
+  const rawProvider = String(src.authProvider || fallbackProvider || 'password');
+  const safeProvider = ALLOWED_AUTH_PROVIDERS.has(rawProvider) ? rawProvider : 'password';
+  const now = Date.now();
+  const createdAtMs = clampInt(src.createdAtMs ?? now, 0, Number.MAX_SAFE_INTEGER, now);
+  const updatedAtMs = clampInt(src.updatedAtMs ?? now, 0, Number.MAX_SAFE_INTEGER, now);
+  const rawStats = src.careerStats && typeof src.careerStats === 'object' ? src.careerStats : {};
+  const equippedRune =
+    typeof src.equippedRune === 'string' && src.equippedRune.trim()
+      ? src.equippedRune.trim().slice(0, 32)
+      : null;
+  const equippedTrail =
+    typeof src.equippedTrail === 'string' && src.equippedTrail.trim()
+      ? src.equippedTrail.trim().slice(0, 32)
+      : 'DEFAULT';
+
+  return {
+    uid: safeUid,
+    displayName: safeName,
+    displayNameLower: safeName.toLowerCase(),
+    friendCode: safeFriendCode,
+    authProvider: safeProvider,
+    isPublic: src.isPublic !== false,
+    level: clampInt(src.level, 1, 100, 1),
+    xp: clampInt(src.xp, 0, 10000000, 0),
+    coins: clampInt(src.coins ?? src.gold, 0, 999999999, 0),
+    crystals: clampInt(src.crystals ?? src.astralCrystals, 0, 999999999, 0),
+    gems: clampInt(src.gems, 0, 999999999, 0),
+    unlockedChampions: sanitizeUnlockedChampions(src.unlockedChampions || src.unlockedFighters),
+    selectedChampion: sanitizeChampionId(src.selectedChampion || src.selectedFighter),
+    unlockedRunes: sanitizeStringList(src.unlockedRunes, 12, []),
+    equippedRune,
+    unlockedTrails: sanitizeStringList(src.unlockedTrails, 12, ['DEFAULT']),
+    equippedTrail,
+    statTiers: sanitizeStatTiers(src.statTiers),
+    careerStats: {
+      wins: clampInt(rawStats.wins ?? src.wins, 0, 1000000, 0),
+      elims: clampInt(rawStats.elims ?? src.eliminations, 0, 5000000, 0),
+      matches: clampInt(rawStats.matches ?? src.matches, 0, 1000000, 0),
+      damageDealt: clampInt(rawStats.damageDealt, 0, 999999999, 0),
+      revives: clampInt(rawStats.revives, 0, 1000000, 0),
+      top10: clampInt(rawStats.top10, 0, 1000000, 0),
+    },
+    hudLayouts: sanitizeHudLayouts(src.hudLayouts, src.hudLayoutPortrait, src.hudLayoutLandscape),
+    createdAtMs,
+    updatedAtMs,
+  };
+}
+
+function hasCleanFirestoreUserSchema(remote) {
+  if (!remote || typeof remote !== 'object') return false;
+  const allowedWithTimestamps = new Set([...ALLOWED_USER_PROFILE_KEYS, 'createdAt', 'updatedAt']);
+  const requiredKeys = [
+    'uid',
+    'displayName',
+    'displayNameLower',
+    'friendCode',
+    'authProvider',
+    'isPublic',
+    'level',
+    'xp',
+    'coins',
+    'crystals',
+    'gems',
+    'unlockedChampions',
+    'selectedChampion',
+    'careerStats',
+    'createdAt',
+    'updatedAt',
+  ];
+  for (const key of Object.keys(remote)) {
+    if (!allowedWithTimestamps.has(key)) return false;
+  }
+  for (const req of requiredKeys) {
+    if (!(req in remote)) return false;
+  }
+  if (!validateChampionName(remote.displayName).valid) return false;
+  if (!FRIEND_CODE_RE.test(String(remote.friendCode || ''))) return false;
+  return true;
+}
+
 export function mergeProfileConflict(localProfile, remoteProfile) {
   if (!remoteProfile || typeof remoteProfile !== 'object') return { ...localProfile };
   if (!localProfile || typeof localProfile !== 'object') return { ...remoteProfile };
@@ -111,7 +312,6 @@ export function mergeProfileConflict(localProfile, remoteProfile) {
   const lt = localProfile.statTiers || {};
   const rt = remoteProfile.statTiers || {};
   const mergedStatTiers = {};
-  const allowedStatKeys = new Set(['PWR', 'FOC', 'AGI', 'VIT', 'maxHealth', 'movementSpeed', 'attackPower']);
   const allStatKeys = new Set([...Object.keys(lt), ...Object.keys(rt)]);
   if (allStatKeys.size === 0) {
     allStatKeys.add('maxHealth');
@@ -119,31 +319,43 @@ export function mergeProfileConflict(localProfile, remoteProfile) {
     allStatKeys.add('attackPower');
   }
   for (const k of allStatKeys) {
-    if (!allowedStatKeys.has(k)) continue;
-    mergedStatTiers[k] = Math.max(0, Math.min(25, Math.floor(Math.max(Number(lt[k]) || 0, Number(rt[k]) || 0))));
+    if (!ALLOWED_STAT_KEYS.has(k)) continue;
+    mergedStatTiers[k] = clampInt(Math.max(Number(lt[k]) || 0, Number(rt[k]) || 0), 0, 25, 0);
   }
 
-  const localLevel = Number(localProfile.level) || 1;
-  const remoteLevel = Number(remoteProfile.level) || 1;
+  const localLevel = clampInt(localProfile.level, 1, 100, 1);
+  const remoteLevel = clampInt(remoteProfile.level, 1, 100, 1);
   const mergedLevel = Math.max(localLevel, remoteLevel);
   const mergedXp =
     localLevel === remoteLevel
-      ? Math.max(Number(localProfile.xp) || 0, Number(remoteProfile.xp) || 0)
+      ? clampInt(Math.max(Number(localProfile.xp) || 0, Number(remoteProfile.xp) || 0), 0, 10000000, 0)
       : remoteLevel > localLevel
-        ? Number(remoteProfile.xp) || 0
-        : Number(localProfile.xp) || 0;
+        ? clampInt(remoteProfile.xp, 0, 10000000, 0)
+        : clampInt(localProfile.xp, 0, 10000000, 0);
+
+  const uid = remoteProfile.uid || localProfile.uid || '';
+  const preferredName = preferRemote ? remoteProfile.displayName : localProfile.displayName;
+  const fallbackName = preferRemote ? localProfile.displayName : remoteProfile.displayName;
+  const safeName = validateChampionName(preferredName).valid
+    ? validateChampionName(preferredName).cleaned
+    : sanitizeDisplayName(fallbackName || preferredName, uid);
+  const rawFriendCode = String(remoteProfile.friendCode || localProfile.friendCode || '').trim().toUpperCase();
+  const safeFriendCode = FRIEND_CODE_RE.test(rawFriendCode) ? rawFriendCode : generateFriendCode();
 
   return {
-    ...(preferRemote ? localProfile : remoteProfile),
-    ...(preferRemote ? remoteProfile : localProfile),
-    displayName: (preferRemote ? remoteProfile.displayName : localProfile.displayName) || localProfile.displayName || 'ArcaneHero',
-    displayNameLower: String((preferRemote ? remoteProfile.displayName : localProfile.displayName) || 'arcanehero').toLowerCase(),
-    friendCode: remoteProfile.friendCode || localProfile.friendCode || generateFriendCode(),
+    ...(uid ? { uid } : {}),
+    displayName: safeName,
+    displayNameLower: safeName.toLowerCase(),
+    friendCode: safeFriendCode,
+    authProvider: ALLOWED_AUTH_PROVIDERS.has(String(remoteProfile.authProvider || localProfile.authProvider || ''))
+      ? String(remoteProfile.authProvider || localProfile.authProvider)
+      : 'password',
+    isPublic: (preferRemote ? remoteProfile.isPublic : localProfile.isPublic) !== false,
     level: mergedLevel,
     xp: mergedXp,
-    coins: Math.max(Number(localProfile.coins) || 0, Number(remoteProfile.coins) || 0),
-    crystals: Math.max(Number(localProfile.crystals) || 0, Number(remoteProfile.crystals) || 0),
-    gems: Math.max(Number(localProfile.gems) || 0, Number(remoteProfile.gems) || 0),
+    coins: clampInt(Math.max(Number(localProfile.coins) || 0, Number(remoteProfile.coins) || 0), 0, 999999999, 0),
+    crystals: clampInt(Math.max(Number(localProfile.crystals) || 0, Number(remoteProfile.crystals) || 0), 0, 999999999, 0),
+    gems: clampInt(Math.max(Number(localProfile.gems) || 0, Number(remoteProfile.gems) || 0), 0, 999999999, 0),
     unlockedChampions: Array.from(
       new Set([
         ...sanitizeUnlockedChampions(localProfile.unlockedChampions),
@@ -151,23 +363,29 @@ export function mergeProfileConflict(localProfile, remoteProfile) {
       ])
     ).slice(0, 5),
     selectedChampion: sanitizeChampionId(preferRemote ? remoteProfile.selectedChampion : localProfile.selectedChampion),
-    unlockedRunes: Array.from(new Set([...(localProfile.unlockedRunes || []), ...(remoteProfile.unlockedRunes || [])])).slice(0, 12),
+    unlockedRunes: sanitizeStringList([...(localProfile.unlockedRunes || []), ...(remoteProfile.unlockedRunes || [])], 12, []),
     equippedRune: (preferRemote ? remoteProfile.equippedRune : localProfile.equippedRune) ?? localProfile.equippedRune ?? null,
-    unlockedTrails: Array.from(new Set([...(localProfile.unlockedTrails || ['DEFAULT']), ...(remoteProfile.unlockedTrails || ['DEFAULT'])])).slice(0, 12),
-    equippedTrail: (preferRemote ? remoteProfile.equippedTrail : localProfile.equippedTrail) || 'DEFAULT',
+    unlockedTrails: sanitizeStringList([...(localProfile.unlockedTrails || ['DEFAULT']), ...(remoteProfile.unlockedTrails || ['DEFAULT'])], 12, ['DEFAULT']),
+    equippedTrail: String((preferRemote ? remoteProfile.equippedTrail : localProfile.equippedTrail) || 'DEFAULT').slice(0, 32),
     statTiers: mergedStatTiers,
     careerStats: {
-      wins: Math.max(Number(lc.wins) || 0, Number(rc.wins) || 0),
-      elims: Math.max(Number(lc.elims) || 0, Number(rc.elims) || 0),
-      matches: Math.max(Number(lc.matches) || 0, Number(rc.matches) || 0),
-      damageDealt: Math.max(Number(lc.damageDealt) || 0, Number(rc.damageDealt) || 0),
-      revives: Math.max(Number(lc.revives) || 0, Number(rc.revives) || 0),
-      top10: Math.max(Number(lc.top10) || 0, Number(rc.top10) || 0),
+      wins: clampInt(Math.max(Number(lc.wins) || 0, Number(rc.wins) || 0), 0, 1000000, 0),
+      elims: clampInt(Math.max(Number(lc.elims) || 0, Number(rc.elims) || 0), 0, 5000000, 0),
+      matches: clampInt(Math.max(Number(lc.matches) || 0, Number(rc.matches) || 0), 0, 1000000, 0),
+      damageDealt: clampInt(Math.max(Number(lc.damageDealt) || 0, Number(rc.damageDealt) || 0), 0, 999999999, 0),
+      revives: clampInt(Math.max(Number(lc.revives) || 0, Number(rc.revives) || 0), 0, 1000000, 0),
+      top10: clampInt(Math.max(Number(lc.top10) || 0, Number(rc.top10) || 0), 0, 1000000, 0),
     },
     hudLayouts: {
       portrait: (preferRemote ? remoteProfile.hudLayouts?.portrait : localProfile.hudLayouts?.portrait) || localProfile.hudLayouts?.portrait || remoteProfile.hudLayouts?.portrait || null,
       landscape: (preferRemote ? remoteProfile.hudLayouts?.landscape : localProfile.hudLayouts?.landscape) || localProfile.hudLayouts?.landscape || remoteProfile.hudLayouts?.landscape || null,
     },
+    createdAtMs: clampInt(
+      remoteProfile.createdAtMs ?? localProfile.createdAtMs ?? Date.now(),
+      0,
+      Number.MAX_SAFE_INTEGER,
+      Date.now()
+    ),
     updatedAtMs: Math.max(localUpdated, remoteUpdated, Date.now()),
   };
 }
@@ -211,45 +429,21 @@ function createSimChannel() {
 }
 
 function buildDefaultUserDoc(uid, displayName, authProvider, friendCode, seedLocal = {}) {
-  const safeName = validateChampionName(displayName).cleaned || `Arcane_${uid.slice(-4).toUpperCase()}`;
   const now = Date.now();
-  return {
+  return sanitizeUserProfileForFirestore(
+    {
+      ...seedLocal,
+      uid,
+      displayName,
+      friendCode,
+      authProvider,
+      isPublic: true,
+      createdAtMs: now,
+      updatedAtMs: now,
+    },
     uid,
-    displayName: safeName,
-    displayNameLower: safeName.toLowerCase(),
-    friendCode,
-    authProvider,
-    isPublic: true,
-    createdAtMs: now,
-    updatedAtMs: now,
-    level: Math.max(1, Math.min(100, Math.floor(Number(seedLocal.level) || 1))),
-    xp: Math.max(0, Math.floor(Number(seedLocal.xp) || 0)),
-    coins: Math.max(0, Math.floor(Number(seedLocal.coins ?? seedLocal.gold) || 0)),
-    crystals: Math.max(0, Math.floor(Number(seedLocal.crystals ?? seedLocal.astralCrystals) || 0)),
-    gems: Math.max(0, Math.floor(Number(seedLocal.gems) || 0)),
-    unlockedChampions: sanitizeUnlockedChampions(seedLocal.unlockedChampions || seedLocal.unlockedFighters),
-    selectedChampion: sanitizeChampionId(seedLocal.selectedChampion || seedLocal.selectedFighter),
-    unlockedRunes: Array.isArray(seedLocal.unlockedRunes) ? seedLocal.unlockedRunes.slice(0, 12) : [],
-    equippedRune: seedLocal.equippedRune || null,
-    unlockedTrails: Array.isArray(seedLocal.unlockedTrails) ? seedLocal.unlockedTrails.slice(0, 12) : ['DEFAULT'],
-    equippedTrail: seedLocal.equippedTrail || 'DEFAULT',
-    statTiers:
-      seedLocal.statTiers && typeof seedLocal.statTiers === 'object' && Object.keys(seedLocal.statTiers).length > 0
-        ? seedLocal.statTiers
-        : { maxHealth: 0, movementSpeed: 0, attackPower: 0 },
-    careerStats: {
-      wins: Math.max(0, Math.floor(Number(seedLocal.careerStats?.wins ?? seedLocal.wins) || 0)),
-      elims: Math.max(0, Math.floor(Number(seedLocal.careerStats?.elims ?? seedLocal.eliminations) || 0)),
-      matches: Math.max(0, Math.floor(Number(seedLocal.careerStats?.matches ?? seedLocal.matches) || 0)),
-      damageDealt: Math.max(0, Math.floor(Number(seedLocal.careerStats?.damageDealt) || 0)),
-      revives: Math.max(0, Math.floor(Number(seedLocal.careerStats?.revives) || 0)),
-      top10: Math.max(0, Math.floor(Number(seedLocal.careerStats?.top10) || 0)),
-    },
-    hudLayouts: {
-      portrait: seedLocal.hudLayouts?.portrait || seedLocal.hudLayoutPortrait || null,
-      landscape: seedLocal.hudLayouts?.landscape || seedLocal.hudLayoutLandscape || null,
-    },
-  };
+    authProvider
+  );
 }
 
 export function formatFriendlyAuthError(err) {
@@ -270,7 +464,7 @@ export function formatFriendlyAuthError(err) {
     return 'That email is already linked to an Arcane account. Switch to Sign In or tap Forgot Password.';
   }
   if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
-    return "Incorrect email or password — or switch to Create Account if you haven't registered yet.";
+    return "Incorrect email or password — or if you signed up with Google, tap Continue with Google (or switch to Create Account).";
   }
   if (code === 'auth/user-not-found') {
     return 'No Arcane account found with that email. Switch to Create Account to register.';
@@ -342,14 +536,19 @@ function logAuthError(context, err) {
     typeof window !== 'undefined' && window.location ? window.location.hostname : 'unknown';
   const inIframe =
     typeof window !== 'undefined' ? window.top !== window.self : false;
-  console.error(`[FirebaseAuth] ${context} failed:`, {
+  const details = {
     code,
     message,
     hostname,
     authDomain: FIREBASE_CONFIG.authDomain,
     projectId: FIREBASE_CONFIG.projectId,
     inIframe,
-  });
+  };
+  if (isExpectedUserAuthError(code)) {
+    console.warn(`[FirebaseAuth] ${context} rejected:`, details);
+  } else {
+    console.error(`[FirebaseAuth] ${context} failed:`, details);
+  }
   return code;
 }
 
@@ -702,10 +901,14 @@ class AuthServiceImpl {
           // Non-blocking: continue creating users/{uid}
         }
 
-        const finalDoc = claimedCode !== docData.friendCode ? { ...docData, friendCode: claimedCode } : docData;
+        const finalDoc = sanitizeUserProfileForFirestore(
+          claimedCode !== docData.friendCode ? { ...docData, friendCode: claimedCode } : docData,
+          uid,
+          docData.authProvider
+        );
         if (this.user?.uid === uid) {
           this.profile = mergeProfileConflict(this.profile || finalDoc, finalDoc);
-          this.profile.friendCode = claimedCode;
+          this.profile.friendCode = finalDoc.friendCode;
           this._persistCloudCache(this.profile);
         }
 
@@ -725,8 +928,12 @@ class AuthServiceImpl {
             this._emit();
           }
         }
-      } catch {
-        // Never block or break an active signed-in session if background write retries later
+      } catch (bgErr) {
+        console.warn('[FirebaseAuth] Background profile creation deferred:', {
+          code: bgErr?.code || 'bg-persist-deferred',
+          message: bgErr instanceof Error ? bgErr.message : String(bgErr),
+          uid,
+        });
       } finally {
         if (this._bgPersistPromises.get(uid) === task) {
           this._bgPersistPromises.delete(uid);
@@ -822,7 +1029,7 @@ class AuthServiceImpl {
       return this.profile;
     } catch (err) {
       try {
-        handleFirestoreError(err, OperationType.WRITE, userPath);
+        handleFirestoreError(err, OperationType.GET, userPath);
       } catch {
         // Keep login non-blocking even if Firestore rules need publishing; surface clear message in diagnostics
         const code = this._claimSandboxFriendCode(uid, fallbackName);
@@ -885,11 +1092,14 @@ class AuthServiceImpl {
         return { ok: true, state: this.getState() };
       } catch (err) {
         const code = logAuthError('signInWithEmail', err);
-        this.lastAuthErrorCode = code;
-        this.lastAuthError = formatFriendlyAuthError(err);
-        this._emit();
+        const friendly = formatFriendlyAuthError(err);
+        if (!this.user) {
+          this.lastAuthErrorCode = code;
+          this.lastAuthError = friendly;
+          this._emit();
+        }
         if (!shouldFallbackToSandbox(err)) {
-          return { ok: false, code, error: this.lastAuthError };
+          return { ok: false, code, error: friendly };
         }
         this.sandboxAuth = true;
       }
@@ -943,11 +1153,14 @@ class AuthServiceImpl {
       } catch (err) {
         this._pendingAuthSeed = null;
         const code = logAuthError('createAccount', err);
-        this.lastAuthErrorCode = code;
-        this.lastAuthError = formatFriendlyAuthError(err);
-        this._emit();
+        const friendly = formatFriendlyAuthError(err);
+        if (!this.user) {
+          this.lastAuthErrorCode = code;
+          this.lastAuthError = friendly;
+          this._emit();
+        }
         if (!shouldFallbackToSandbox(err)) {
-          return { ok: false, code, error: this.lastAuthError };
+          return { ok: false, code, error: friendly };
         }
         this.sandboxAuth = true;
       }
@@ -1047,8 +1260,11 @@ class AuthServiceImpl {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       try {
+        this._pendingAuthSeed = { preferredName: null, seedLocal, isNewAccount: false };
         const cred = await signInWithPopup(auth, provider);
         this.sandboxAuth = false;
+        this.lastAuthError = null;
+        this.lastAuthErrorCode = null;
         this.user = {
           uid: cred.user.uid,
           email: cred.user.email || null,
@@ -1060,6 +1276,7 @@ class AuthServiceImpl {
         this._emit();
         return { ok: true, state: this.getState() };
       } catch (popupErr) {
+        this._pendingAuthSeed = null;
         const popupCode = logAuthError('signInWithGoogle(popup)', popupErr);
         if (shouldFallbackToRedirect(popupErr) && typeof window !== 'undefined' && window.top === window.self) {
           try {
@@ -1068,17 +1285,23 @@ class AuthServiceImpl {
             return { ok: true, redirecting: true };
           } catch (redirErr) {
             const redirCode = logAuthError('signInWithGoogle(redirect)', redirErr);
-            this.lastAuthErrorCode = redirCode;
-            this.lastAuthError = formatFriendlyAuthError(redirErr);
-            this._emit();
-            return { ok: false, code: redirCode, error: this.lastAuthError };
+            const friendlyRedir = formatFriendlyAuthError(redirErr);
+            if (!this.user) {
+              this.lastAuthErrorCode = redirCode;
+              this.lastAuthError = friendlyRedir;
+              this._emit();
+            }
+            return { ok: false, code: redirCode, error: friendlyRedir };
           }
         }
         if (!shouldFallbackToSandbox(popupErr)) {
-          this.lastAuthErrorCode = popupCode;
-          this.lastAuthError = formatFriendlyAuthError(popupErr);
-          this._emit();
-          return { ok: false, code: popupCode, error: this.lastAuthError };
+          const friendlyPopup = formatFriendlyAuthError(popupErr);
+          if (!this.user) {
+            this.lastAuthErrorCode = popupCode;
+            this.lastAuthError = friendlyPopup;
+            this._emit();
+          }
+          return { ok: false, code: popupCode, error: friendlyPopup };
         }
       }
     }
@@ -1143,26 +1366,31 @@ class AuthServiceImpl {
           providerId: 'password',
         };
         if (this.profile) {
-          this.profile = {
-            ...this.profile,
-            displayName,
-            displayNameLower: displayName.toLowerCase(),
-            authProvider: 'password',
-            updatedAtMs: Date.now(),
-          };
+          const cleanUpgraded = sanitizeUserProfileForFirestore(
+            {
+              ...this.profile,
+              displayName,
+              displayNameLower: displayName.toLowerCase(),
+              authProvider: 'password',
+              updatedAtMs: Date.now(),
+            },
+            linked.user.uid,
+            'password'
+          );
+          this.profile = cleanUpgraded;
           this._persistCloudCache(this.profile);
           if (db) {
             const userRef = doc(db, 'users', linked.user.uid);
             await withAuthTimeout(
               updateDoc(userRef, {
-                displayName,
-                displayNameLower: displayName.toLowerCase(),
+                displayName: cleanUpgraded.displayName,
+                displayNameLower: cleanUpgraded.displayNameLower,
                 authProvider: 'password',
-                updatedAtMs: Date.now(),
+                updatedAtMs: cleanUpgraded.updatedAtMs,
                 updatedAt: serverTimestamp(),
               }).catch(() =>
                 setDoc(userRef, {
-                  ...this.profile,
+                  ...cleanUpgraded,
                   createdAt: serverTimestamp(),
                   updatedAt: serverTimestamp(),
                 })
@@ -1223,55 +1451,92 @@ class AuthServiceImpl {
     if (this._bgPersistPromises.has(uid)) {
       await this._bgPersistPromises.get(uid).catch(() => null);
     }
-    const friendCode = this.profile?.friendCode || this._claimSandboxFriendCode(uid, localData.displayName || localData.playerName || 'ArcaneHero');
+    const provider =
+      this.profile?.authProvider ||
+      (this.user.isAnonymous ? 'anonymous' : this.user.providerId === 'google' ? 'google' : 'password');
+    const friendCode =
+      this.profile?.friendCode ||
+      this._claimSandboxFriendCode(uid, localData.displayName || localData.playerName || 'ArcaneHero');
     const localNorm = buildDefaultUserDoc(
       uid,
       localData.displayName || localData.playerName || this.profile?.displayName || 'ArcaneHero',
-      this.profile?.authProvider || (this.user.isAnonymous ? 'anonymous' : 'password'),
+      provider,
       friendCode,
       localData
     );
-    const merged = mergeProfileConflict(localNorm, this.profile);
+    const merged = sanitizeUserProfileForFirestore(
+      mergeProfileConflict(localNorm, this.profile),
+      uid,
+      provider
+    );
     merged.updatedAtMs = Date.now();
     this.profile = merged;
 
     const { db, auth } = getFirebaseServices();
     if (db && auth?.currentUser && !this.sandboxAuth) {
       const ref = doc(db, 'users', uid);
+      let opType = OperationType.GET;
       try {
         const snap = await getDoc(ref);
         if (!snap.exists()) {
+          opType = OperationType.CREATE;
           await setDoc(ref, {
             ...merged,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+          this.lastSyncedAt = Date.now();
+          this._persistCloudCache(merged);
           this._emit();
-          return { ok: true, action: 'created', profile: merged };
+          return { ok: true, action: 'created', profile: merged, lastSyncedAt: this.lastSyncedAt };
         }
-        const remote = snap.data();
-        const finalMerged = mergeProfileConflict(merged, remote);
+        const remote = snap.data() || {};
+        const finalMerged = sanitizeUserProfileForFirestore(
+          mergeProfileConflict(merged, remote),
+          uid,
+          remote.authProvider || provider
+        );
+        // Always preserve immutable remote identity/creation metadata when present
+        if (FRIEND_CODE_RE.test(String(remote.friendCode || ''))) {
+          finalMerged.friendCode = remote.friendCode;
+        }
+        if (typeof remote.createdAtMs === 'number' && Number.isFinite(remote.createdAtMs) && remote.createdAtMs >= 0) {
+          finalMerged.createdAtMs = Math.floor(remote.createdAtMs);
+        }
+        finalMerged.updatedAtMs = Date.now();
         this.profile = finalMerged;
-        await updateDoc(ref, {
-          displayName: finalMerged.displayName,
-          displayNameLower: finalMerged.displayNameLower,
-          level: finalMerged.level,
-          xp: finalMerged.xp,
-          coins: finalMerged.coins,
-          crystals: finalMerged.crystals,
-          gems: finalMerged.gems,
-          unlockedChampions: finalMerged.unlockedChampions,
-          selectedChampion: finalMerged.selectedChampion,
-          unlockedRunes: finalMerged.unlockedRunes,
-          equippedRune: finalMerged.equippedRune,
-          unlockedTrails: finalMerged.unlockedTrails,
-          equippedTrail: finalMerged.equippedTrail,
-          statTiers: finalMerged.statTiers,
-          careerStats: finalMerged.careerStats,
-          hudLayouts: finalMerged.hudLayouts,
-          isPublic: true,
-          updatedAt: serverTimestamp(),
-        });
+        opType = OperationType.UPDATE;
+
+        if (hasCleanFirestoreUserSchema(remote)) {
+          await updateDoc(ref, {
+            displayName: finalMerged.displayName,
+            displayNameLower: finalMerged.displayNameLower,
+            level: finalMerged.level,
+            xp: finalMerged.xp,
+            coins: finalMerged.coins,
+            crystals: finalMerged.crystals,
+            gems: finalMerged.gems,
+            unlockedChampions: finalMerged.unlockedChampions,
+            selectedChampion: finalMerged.selectedChampion,
+            unlockedRunes: finalMerged.unlockedRunes,
+            equippedRune: finalMerged.equippedRune,
+            unlockedTrails: finalMerged.unlockedTrails,
+            equippedTrail: finalMerged.equippedTrail,
+            statTiers: finalMerged.statTiers,
+            careerStats: finalMerged.careerStats,
+            hudLayouts: finalMerged.hudLayouts,
+            isPublic: true,
+            updatedAtMs: finalMerged.updatedAtMs,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          // Repair legacy/extra-key documents cleanly into strict schema while preserving createdAt
+          await setDoc(ref, {
+            ...finalMerged,
+            createdAt: remote.createdAt || serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
         this.lastSyncedAt = Date.now();
         this._persistCloudCache(finalMerged);
         this._emit();
@@ -1279,7 +1544,7 @@ class AuthServiceImpl {
       } catch (err) {
         this._persistCloudCache(merged);
         try {
-          handleFirestoreError(err, OperationType.WRITE, `users/${uid}`);
+          handleFirestoreError(err, opType, `users/${uid}`);
         } catch {
           // Persist locally so gameplay is never interrupted, without flipping sandboxAuth
         }
