@@ -78,8 +78,9 @@ service cloud.firestore {
         && (!('top10' in stats) || (stats.top10 is int && stats.top10 >= 0 && stats.top10 <= 1000000));
     }
 
-    function isValidOptionalList(data, key, maxLen) {
-      return !(key in data) || (data[key] is list && data[key].size() <= maxLen);
+    function isValidOptionalStringList(data, key, maxLen) {
+      return !(key in data)
+        || (data[key] is list && data[key].size() <= maxLen && (data[key].size() == 0 || (data[key][0] is string && data[key][0].size() <= 32)));
     }
 
     function isValidOptionalMap(data, key, maxKeys) {
@@ -132,9 +133,9 @@ service cloud.firestore {
         && data.gems is int && data.gems >= 0 && data.gems <= 999999999
         && isValidUnlockedChampions(data.unlockedChampions)
         && isValidChampion(data.selectedChampion)
-        && isValidOptionalList(data, 'unlockedRunes', 12)
+        && isValidOptionalStringList(data, 'unlockedRunes', 12)
         && isValidOptionalStringOrNull(data, 'equippedRune', 32)
-        && isValidOptionalList(data, 'unlockedTrails', 12)
+        && isValidOptionalStringList(data, 'unlockedTrails', 12)
         && isValidOptionalStringOrNull(data, 'equippedTrail', 32)
         && (!('statTiers' in data) || isValidStatTiers(data.statTiers))
         && isValidCareerStats(data.careerStats)
@@ -145,37 +146,63 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isStandardUserProfileUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'displayNameLower', 'authProvider', 'isPublic',
+          'level', 'xp', 'coins', 'crystals', 'gems',
+          'unlockedChampions', 'selectedChampion', 'unlockedRunes', 'equippedRune',
+          'unlockedTrails', 'equippedTrail', 'statTiers', 'careerStats', 'hudLayouts',
+          'updatedAtMs', 'updatedAt'
+        ])
+        && incoming().uid == existing().uid
+        && incoming().friendCode == existing().friendCode
+        && incoming().createdAt == existing().createdAt
+        && (!('createdAtMs' in existing()) || incoming().createdAtMs == existing().createdAtMs)
+        && incoming().updatedAt == request.time;
+    }
+
+    function isLegacyUserSchemaRepair() {
+      return (
+          !existing().keys().hasOnly([
+            'uid', 'displayName', 'displayNameLower', 'friendCode', 'authProvider',
+            'isPublic', 'level', 'xp', 'coins', 'crystals', 'gems',
+            'unlockedChampions', 'selectedChampion', 'unlockedRunes', 'equippedRune',
+            'unlockedTrails', 'equippedTrail', 'statTiers', 'careerStats', 'hudLayouts',
+            'createdAtMs', 'updatedAtMs', 'createdAt', 'updatedAt'
+          ])
+          || !('uid' in existing()) || existing().uid != request.auth.uid
+          || !('friendCode' in existing()) || !isValidFriendCode(existing().friendCode)
+          || !('createdAt' in existing()) || !(existing().createdAt is timestamp)
+          || !('createdAtMs' in existing()) || !(existing().createdAtMs is int)
+        )
+        && (!('friendCode' in existing()) || !isValidFriendCode(existing().friendCode) || incoming().friendCode == existing().friendCode)
+        && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt)
+        && (!('createdAtMs' in existing()) || !(existing().createdAtMs is int) || incoming().createdAtMs == existing().createdAtMs)
+        && incoming().updatedAt == request.time;
+    }
+
     // ==========================================
     // COLLECTION: /users/{userId}
     // ==========================================
     match /users/{userId} {
-      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || resource.data.isPublic == true);
-      allow list: if isSignedIn() && resource.data.isPublic == true && request.query.limit <= 50;
-      allow create: if isValidId(userId)
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || existing().isPublic == true);
+      allow list: if isSignedIn() && existing().isPublic == true && request.query.limit <= 50;
+      allow create: if isSignedIn()
+        && isValidId(userId)
         && isOwner(userId)
-        && isValidUserProfile(request.resource.data)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
-      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
         && isOwner(userId)
-        && isValidUserProfile(request.resource.data)
-        && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid)
-        && (!('friendCode' in resource.data) || request.resource.data.friendCode == resource.data.friendCode)
-        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
-        && request.resource.data.updatedAt == request.time
-        // Bounded anti-abuse per-sync delta caps (supports legitimate offline/initial local-to-cloud merges)
-        && (!('coins' in resource.data) || (request.resource.data.coins - resource.data.coins) <= 100000)
-        && (!('crystals' in resource.data) || (request.resource.data.crystals - resource.data.crystals) <= 100000)
-        && (!('gems' in resource.data) || (request.resource.data.gems - resource.data.gems) <= 100000)
-        && (!('xp' in resource.data) || (request.resource.data.xp - resource.data.xp) <= 50000)
-        && (!('careerStats' in resource.data) || !('wins' in resource.data.careerStats) || (request.resource.data.careerStats.wins - resource.data.careerStats.wins) <= 50)
-        && (!('careerStats' in resource.data) || !('elims' in resource.data.careerStats) || (request.resource.data.careerStats.elims - resource.data.careerStats.elims) <= 500)
-        && (!('createdAtMs' in resource.data) || request.resource.data.createdAtMs == resource.data.createdAtMs);
-      allow delete: if isValidId(userId) && isOwner(userId);
+        && isValidUserProfile(incoming())
+        && (isStandardUserProfileUpdate() || isLegacyUserSchemaRepair());
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
 
       // Mutual Friends Subcollection
       match /friends/{friendUid} {
-        allow get, list: if isValidId(userId) && isOwner(userId);
+        allow get, list: if isSignedIn() && isValidId(userId) && isOwner(userId);
         allow create: if isSignedIn()
           && isValidId(userId)
           && isValidId(friendUid)
@@ -200,7 +227,7 @@ service cloud.firestore {
           && isValidId(userId)
           && isValidId(fromUid)
           && (request.auth.uid == userId || request.auth.uid == fromUid);
-        allow list: if isValidId(userId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
         allow create: if isSignedIn()
           && isValidId(userId)
           && isValidId(fromUid)

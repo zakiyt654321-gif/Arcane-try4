@@ -264,7 +264,16 @@ export function sanitizeUserProfileForFirestore(profile, uid, fallbackProvider =
   };
 }
 
-function hasCleanFirestoreUserSchema(remote) {
+function isFirestoreTimestamp(val) {
+  return Boolean(
+    val &&
+      typeof val === 'object' &&
+      (typeof val.toMillis === 'function' ||
+        (typeof val.seconds === 'number' && typeof val.nanoseconds === 'number'))
+  );
+}
+
+function hasCleanFirestoreUserSchema(remote, expectedUid = '') {
   if (!remote || typeof remote !== 'object') return false;
   const allowedWithTimestamps = new Set([...ALLOWED_USER_PROFILE_KEYS, 'createdAt', 'updatedAt']);
   const requiredKeys = [
@@ -291,8 +300,12 @@ function hasCleanFirestoreUserSchema(remote) {
   for (const req of requiredKeys) {
     if (!(req in remote)) return false;
   }
+  if (expectedUid && remote.uid !== expectedUid) return false;
   if (!validateChampionName(remote.displayName).valid) return false;
   if (!FRIEND_CODE_RE.test(String(remote.friendCode || ''))) return false;
+  if (!ALLOWED_AUTH_PROVIDERS.has(String(remote.authProvider || ''))) return false;
+  if (!isFirestoreTimestamp(remote.createdAt)) return false;
+  if ('createdAtMs' in remote && (!Number.isInteger(remote.createdAtMs) || remote.createdAtMs < 0)) return false;
   return true;
 }
 
@@ -1507,10 +1520,11 @@ class AuthServiceImpl {
         this.profile = finalMerged;
         opType = OperationType.UPDATE;
 
-        if (hasCleanFirestoreUserSchema(remote)) {
+        if (hasCleanFirestoreUserSchema(remote, uid)) {
           await updateDoc(ref, {
             displayName: finalMerged.displayName,
             displayNameLower: finalMerged.displayNameLower,
+            authProvider: finalMerged.authProvider,
             level: finalMerged.level,
             xp: finalMerged.xp,
             coins: finalMerged.coins,
@@ -1530,10 +1544,10 @@ class AuthServiceImpl {
             updatedAt: serverTimestamp(),
           });
         } else {
-          // Repair legacy/extra-key documents cleanly into strict schema while preserving createdAt
+          // Repair legacy/extra-key documents cleanly into strict schema while preserving valid createdAt
           await setDoc(ref, {
             ...finalMerged,
-            createdAt: remote.createdAt || serverTimestamp(),
+            createdAt: isFirestoreTimestamp(remote.createdAt) ? remote.createdAt : serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
         }
