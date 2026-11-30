@@ -25,6 +25,7 @@
     <script type="module" src="/src/firebase/cloudSync.ts"></script>
     <script type="module" src="/src/game/island25d.ts"></script>
     <script type="module" src="/src/game/deploySync.ts"></script>
+    <script type="module" src="/src/game/navMesh.ts"></script>
     <style>
       * {
         box-sizing: border-box;
@@ -7509,6 +7510,78 @@
         return { x: Math.cos(finalAngle), y: Math.sin(finalAngle) };
       }
 
+      // ==========================================
+      // QUADTREE NAVMESH & FRAME-BUDGETED A* PATHFINDING
+      // ==========================================
+      let AR_NAVMESH = null;
+      let AR_NAVMESH_BUILT_WITH_ISLAND = false;
+      let navAStarUsedThisFrame = 0;
+      const NAV_MAX_ASTAR_PER_FRAME = 4;
+
+      function syncNavMeshDynamicObstacles() {
+        if (!AR_NAVMESH || typeof destructiblePropPool === 'undefined') return;
+        AR_NAVMESH.syncDynamicObstacles(destructiblePropPool);
+      }
+
+      function initArenaNavMesh(forceRebuild = false) {
+        const navMod = window.__AR_NAVMESH__;
+        if (!navMod || typeof ARENA_WIDTH === 'undefined' || typeof obstaclePool === 'undefined') return false;
+        const hasIslandProps = typeof islandStaticProps !== 'undefined' && islandStaticProps.length > 0;
+        if (!forceRebuild && AR_NAVMESH && AR_NAVMESH_BUILT_WITH_ISLAND === hasIslandProps) {
+          return true;
+        }
+        AR_NAVMESH = navMod.buildNavMesh({
+          worldWidth: ARENA_WIDTH,
+          worldHeight: ARENA_HEIGHT,
+          agentRadius: 22,
+          minCellSize: 64,
+          maxCellSize: 625,
+          minPortalWidth: 18,
+          rectObstacles: obstaclePool,
+          circleObstacles: hasIslandProps ? islandStaticProps : [],
+          waterRects: typeof WATER_LAYOUT !== 'undefined' ? WATER_LAYOUT : [],
+          bridgeRects: typeof BRIDGE_LAYOUT !== 'undefined' ? BRIDGE_LAYOUT : []
+        });
+        AR_NAVMESH_BUILT_WITH_ISLAND = hasIslandProps;
+        window.__AR_ACTIVE_NAVMESH__ = AR_NAVMESH;
+        syncNavMeshDynamicObstacles();
+        return true;
+      }
+
+      window.addEventListener('ar:navmesh-ready', () => {
+        initArenaNavMesh(false);
+      });
+
+      function navigateBotToward(entity, targetX, targetY, gameTime, extraBiasX = 0, extraBiasY = 0) {
+        if (!AR_NAVMESH && window.__AR_NAVMESH__) {
+          initArenaNavMesh(false);
+        }
+        if (!AR_NAVMESH || !window.__AR_NAVMESH__) {
+          const dx = targetX - entity.x;
+          const dy = targetY - entity.y;
+          const dist = Math.hypot(dx, dy);
+          const bx = dist > 0.01 ? dx / dist : 0;
+          const by = dist > 0.01 ? dy / dist : 0;
+          return applyThreeFeelerSteering(entity, bx + extraBiasX, by + extraBiasY);
+        }
+        if (!entity.navAgent) {
+          entity.navAgent = window.__AR_NAVMESH__.createBotNavAgent();
+        }
+        const onScreen = isEntityInCameraView(entity, 140);
+        const step = AR_NAVMESH.stepBotAgent(entity.navAgent, entity.x, entity.y, targetX, targetY, gameTime, {
+          repathInterval: onScreen ? 0.42 : 0.95,
+          goalShiftThreshold: 96,
+          waypointReachRadius: 36,
+          canReplan: navAStarUsedThisFrame < NAV_MAX_ASTAR_PER_FRAME,
+          maxExpansions: onScreen ? 900 : 500
+        });
+        if (step.replanned) navAStarUsedThisFrame++;
+        const biasScale = step.usedPath ? 0.25 : 0.72;
+        const steerX = step.moveX + extraBiasX * biasScale;
+        const steerY = step.moveY + extraBiasY * biasScale;
+        return applyThreeFeelerSteering(entity, steerX, steerY);
+      }
+
       function isEntityInCameraView(entity, margin = 120) {
         if (!entity) return false;
         const zoom = Camera.getZoom();
@@ -10442,6 +10515,9 @@
         if (typeof drawDropMap === 'function') {
           try { drawDropMap(); } catch (_) {}
         }
+        if (typeof initArenaNavMesh === 'function') {
+          initArenaNavMesh(true);
+        }
         return true;
       }
 
@@ -11146,6 +11222,7 @@
         if (!barrel || !barrel.active) return;
         barrel.active = false;
         barrel.chainFuse = -1;
+        syncNavMeshDynamicObstacles();
         const bx = barrel.x;
         const by = barrel.y;
         const blastRadius = 145;
@@ -11217,6 +11294,7 @@
             detonateEmberBarrel(prop, attacker);
           } else if (prop.kind === 'CRYSTAL_PILLAR') {
             prop.active = false;
+            syncNavMeshDynamicObstacles();
             if (visible) {
               spawnParticles(prop.x, prop.y, 16, '#7dd3fc', 5.4, 0.04);
               spawnDamageText(prop.x, prop.y - 22, '💎 COVER SHATTERED', '#7dd3fc', false);
@@ -11226,6 +11304,7 @@
           } else {
             // Arcane Crate breaks -> drops HP & MP restoration orbs
             prop.active = false;
+            syncNavMeshDynamicObstacles();
             if (visible) {
               spawnParticles(prop.x, prop.y, 12, '#f59e0b', 4.5, 0.045);
             }
@@ -13309,6 +13388,9 @@
           this.jumpPadVx = 0;
           this.jumpPadVy = 0;
           this.jumpPadTimer = 0;
+          this.navAgent = null;
+          this.navWanderX = NaN;
+          this.navWanderY = NaN;
 
           this.moveContinuity = 0;
           this.sprintActive = false;
@@ -14374,6 +14456,12 @@
             this.aiMoveY = steered.y;
           };
 
+          const applyNavToTarget = (tx, ty, bx = 0, by = 0) => {
+            const steered = navigateBotToward(this, tx, ty, gameTime, bx, by);
+            this.aiMoveX = steered.x;
+            this.aiMoveY = steered.y;
+          };
+
           // Channeling an item: cancel only if immediately cornered or storm-critical
           if (this.itemChannel) {
             if (cornered || stormEscapeOverride) {
@@ -14387,11 +14475,11 @@
             }
           }
 
-          // Mandatory Storm Escape Override: sprint toward safe zone whenever storm closes or within 90px of border
+          // Mandatory Storm Escape Override: A* route toward safe zone whenever storm closes or within 90px of border
           if (stormEscapeOverride) {
             this.state = 'STORM_ESCAPE';
             this.pendingTelegraph = null;
-            applyMoveWithFeelers(Math.cos(centerAngle), Math.sin(centerAngle));
+            applyNavToTarget(Game.storm.currentCenterX, Game.storm.currentCenterY);
             this.aiSuperSprint = this.stamina > 12;
             if (this.inventory.HASTE > 0 && this.hasteTimer <= 0) useInventoryItem('HASTE', this);
             return;
@@ -14413,10 +14501,12 @@
               }
             }
             const awayAngle = threat ? Math.atan2(this.y - threat.y, this.x - threat.x) : centerAngle;
-            applyMoveWithFeelers(
-              Math.cos(awayAngle) * 0.78 + Math.cos(centerAngle) * 0.22,
-              Math.sin(awayAngle) * 0.78 + Math.sin(centerAngle) * 0.22
-            );
+            const retDx = Math.cos(awayAngle) * 0.78 + Math.cos(centerAngle) * 0.22;
+            const retDy = Math.sin(awayAngle) * 0.78 + Math.sin(centerAngle) * 0.22;
+            const retLen = Math.hypot(retDx, retDy) || 1;
+            const retTargetX = Math.max(80, Math.min(ARENA_WIDTH - 80, this.x + (retDx / retLen) * 320));
+            const retTargetY = Math.max(80, Math.min(ARENA_HEIGHT - 80, this.y + (retDy / retLen) * 320));
+            applyNavToTarget(retTargetX, retTargetY);
             this.aiSuperSprint = this.stamina > 12;
             if (this.inventory.SHIELD > 0 && this.shield < 20) useInventoryItem('SHIELD', this);
             if (this.inventory.HASTE > 0 && this.hasteTimer <= 0) useInventoryItem('HASTE', this);
@@ -14470,10 +14560,9 @@
             }
           }
           if (bestLoot && (!closestEnemy || closestDist > 190 || (!canSecureKill && bestLootDistance < 135))) {
-            const angle = Math.atan2(bestLoot.y - this.y, bestLoot.x - this.x);
             this.aiLootTarget = bestLoot;
             this.state = 'LOOT';
-            applyMoveWithFeelers(Math.cos(angle), Math.sin(angle));
+            applyNavToTarget(bestLoot.x, bestLoot.y);
             this.aiSuperSprint = bestLootDistance > 260 && this.stamina > 30;
             return;
           }
@@ -14486,9 +14575,8 @@
             } else if (hpRatio > 0.45 && (!closestEnemy || closestDist > 420)) {
               const pDist = Math.hypot(this.pingTarget.x - this.x, this.pingTarget.y - this.y);
               if (pDist > 120) {
-                const pAngle = Math.atan2(this.pingTarget.y - this.y, this.pingTarget.x - this.x);
                 this.state = 'PING_ALERT';
-                applyMoveWithFeelers(Math.cos(pAngle), Math.sin(pAngle));
+                applyNavToTarget(this.pingTarget.x, this.pingTarget.y);
                 this.aiSuperSprint = pDist > 450 && this.stamina > 30;
                 return;
               } else {
@@ -14499,15 +14587,22 @@
 
           if (!closestEnemy) {
             this.state = 'WANDER';
-            if (this.wanderTimer > 2.0) {
+            const needNewWander =
+              !Number.isFinite(this.navWanderX) ||
+              this.wanderTimer > 2.6 ||
+              Math.hypot(this.navWanderX - this.x, this.navWanderY - this.y) < 95;
+            if (needNewWander) {
               this.wanderAngle += (Math.random() - 0.5) * 1.4;
               this.wanderTimer = 0;
+              const safeBias = Game.storm.phase >= 2 ? 0.62 : 0.45;
+              const wx = Math.cos(centerAngle) * safeBias + Math.cos(this.wanderAngle) * (1 - safeBias);
+              const wy = Math.sin(centerAngle) * safeBias + Math.sin(this.wanderAngle) * (1 - safeBias);
+              const wLen = Math.hypot(wx, wy) || 1;
+              const hopDist = 420 + Math.random() * 280;
+              this.navWanderX = Math.max(120, Math.min(ARENA_WIDTH - 120, this.x + (wx / wLen) * hopDist));
+              this.navWanderY = Math.max(120, Math.min(ARENA_HEIGHT - 120, this.y + (wy / wLen) * hopDist));
             }
-            const safeBias = Game.storm.phase >= 2 ? 0.62 : 0.45;
-            applyMoveWithFeelers(
-              Math.cos(centerAngle) * safeBias + Math.cos(this.wanderAngle) * (1 - safeBias),
-              Math.sin(centerAngle) * safeBias + Math.sin(this.wanderAngle) * (1 - safeBias)
-            );
+            applyNavToTarget(this.navWanderX, this.navWanderY);
             return;
           }
 
@@ -14580,6 +14675,10 @@
 
           let steerX = 0;
           let steerY = 0;
+          let navGoalX = null;
+          let navGoalY = null;
+          let navBiasX = 0;
+          let navBiasY = 0;
           const directAngle = Math.atan2(closestEnemy.y - this.y, closestEnemy.x - this.x);
           const spellAimAngle = computeAimAngle(this.data.spellSpeed || 12);
           const bulletAimAngle = computeAimAngle(16);
@@ -14603,9 +14702,11 @@
             steerY = Math.sin(this.wanderAngle) * 0.55 + Math.sin(centerAngle) * 0.45;
           } else if (this.state === 'CHASE') {
             const weave = role === 'BRAWLER' ? Math.sin(gameTime * 4.0 + this.idSeed) * 0.384 : this.strafeDir * 0.28;
-            const approachAngle = directAngle + weave;
-            steerX = Math.cos(approachAngle);
-            steerY = Math.sin(approachAngle);
+            const perpChase = directAngle + (Math.PI / 2);
+            navGoalX = closestEnemy.x;
+            navGoalY = closestEnemy.y;
+            navBiasX = Math.cos(perpChase) * Math.sin(weave) * 0.55;
+            navBiasY = Math.sin(perpChase) * Math.sin(weave) * 0.55;
             this.aiSuperSprint = closestDist > 240 && this.stamina > 24;
             if (this.inventory.HASTE > 0 && closestDist > 300 && this.hasteTimer <= 0) useInventoryItem('HASTE', this);
             // BRAWLER saves Dash strictly as gap-closer (6-8s cap)
@@ -14615,8 +14716,13 @@
             }
           } else if (this.state === 'FLEE') {
             const awayAngle = directAngle + Math.PI;
-            steerX = Math.cos(awayAngle) * 0.76 + Math.cos(centerAngle) * 0.24;
-            steerY = Math.sin(awayAngle) * 0.76 + Math.sin(centerAngle) * 0.24;
+            const fleeDx = Math.cos(awayAngle) * 0.76 + Math.cos(centerAngle) * 0.24;
+            const fleeDy = Math.sin(awayAngle) * 0.76 + Math.sin(centerAngle) * 0.24;
+            const fleeLen = Math.hypot(fleeDx, fleeDy) || 1;
+            navGoalX = Math.max(80, Math.min(ARENA_WIDTH - 80, this.x + (fleeDx / fleeLen) * 340));
+            navGoalY = Math.max(80, Math.min(ARENA_HEIGHT - 80, this.y + (fleeDy / fleeLen) * 340));
+            steerX = fleeDx;
+            steerY = fleeDy;
             this.aiSuperSprint = this.stamina > 16;
             if (this.inventory.HASTE > 0 && this.hasteTimer <= 0) useInventoryItem('HASTE', this);
             if (this.mana >= COMBAT_BALANCE.dash.mana && gameTime >= this.nextDashTry && closestDist < 175) {
@@ -14630,15 +14736,23 @@
             this.aiAimLock = Math.max(this.aiAimLock, 0.14);
 
             const perpAngle = directAngle + (Math.PI / 2) * this.strafeDir;
+            const coverBlocked = !!(AR_NAVMESH && !AR_NAVMESH.hasLineOfSight(this.x, this.y, closestEnemy.x, closestEnemy.y, false));
 
             // Distinct Champion Archetype Movement & Positioning
             if (role === 'BRAWLER') {
               // The Berserker (BRAWLER): closes to 45-110px with +/-22deg zig-zag weaves, opens melee with Crimson Cleave
               if (closestDist > 110) {
                 const zig = Math.sin(gameTime * 4.4 + this.idSeed) * 0.384; // +/-22deg
-                steerX = Math.cos(directAngle + zig);
-                steerY = Math.sin(directAngle + zig);
-                if (closestDist > 160 && closestDist < 290 && this.mana >= COMBAT_BALANCE.dash.mana && gameTime >= this.nextDashTry) {
+                if (coverBlocked) {
+                  navGoalX = closestEnemy.x;
+                  navGoalY = closestEnemy.y;
+                  navBiasX = Math.cos(perpAngle) * Math.sin(zig) * 0.45;
+                  navBiasY = Math.sin(perpAngle) * Math.sin(zig) * 0.45;
+                } else {
+                  steerX = Math.cos(directAngle + zig);
+                  steerY = Math.sin(directAngle + zig);
+                }
+                if (!coverBlocked && closestDist > 160 && closestDist < 290 && this.mana >= COMBAT_BALANCE.dash.mana && gameTime >= this.nextDashTry) {
                   this.nextDashTry = gameTime + 6.0 + Math.random() * 2.0;
                   this.useDash(gameTime, directAngle);
                 }
@@ -14661,9 +14775,16 @@
               } else if (closestDist < 210) {
                 steerX = -Math.cos(directAngle) * 0.48 + Math.cos(perpAngle) * 0.82;
                 steerY = -Math.sin(directAngle) * 0.48 + Math.sin(perpAngle) * 0.82;
-              } else if (closestDist > 340) {
-                steerX = Math.cos(directAngle) * 0.75 + Math.cos(perpAngle) * 0.38;
-                steerY = Math.sin(directAngle) * 0.75 + Math.sin(perpAngle) * 0.38;
+              } else if (closestDist > 340 || coverBlocked) {
+                if (coverBlocked) {
+                  navGoalX = closestEnemy.x;
+                  navGoalY = closestEnemy.y;
+                  navBiasX = Math.cos(perpAngle) * 0.4;
+                  navBiasY = Math.sin(perpAngle) * 0.4;
+                } else {
+                  steerX = Math.cos(directAngle) * 0.75 + Math.cos(perpAngle) * 0.38;
+                  steerY = Math.sin(directAngle) * 0.75 + Math.sin(perpAngle) * 0.38;
+                }
               } else {
                 steerX = Math.cos(perpAngle) * 0.92;
                 steerY = Math.sin(perpAngle) * 0.92;
@@ -14684,9 +14805,13 @@
                 }
               }
               if (ambushBush) {
-                const ba = Math.atan2(ambushBush.y - this.y, ambushBush.x - this.x);
-                steerX = Math.cos(ba);
-                steerY = Math.sin(ba);
+                navGoalX = ambushBush.x;
+                navGoalY = ambushBush.y;
+              } else if (coverBlocked && closestDist > 150) {
+                navGoalX = closestEnemy.x;
+                navGoalY = closestEnemy.y;
+                navBiasX = Math.cos(perpAngle) * 0.5;
+                navBiasY = Math.sin(perpAngle) * 0.5;
               } else if (closestDist > 230) {
                 steerX = Math.cos(directAngle + orbitOffset * 0.45);
                 steerY = Math.sin(directAngle + orbitOffset * 0.45);
@@ -14744,6 +14869,9 @@
             }
           }
 
+          let dodgeSepX = 0;
+          let dodgeSepY = 0;
+
           // Defensive Dash to dodge incoming projectiles (strictly capped to once every 6-8s)
           for (let i = 0; i < projectilePool.length; i++) {
             const projectile = projectilePool[i];
@@ -14753,8 +14881,8 @@
             const distance = Math.hypot(dxp, dyp);
             if (distance < 138 && (dxp * projectile.vx + dyp * projectile.vy) > 0) {
               const dodgeAngle = Math.atan2(projectile.vy, projectile.vx) + (Math.PI / 2) * this.strafeDir;
-              steerX += Math.cos(dodgeAngle) * 1.05;
-              steerY += Math.sin(dodgeAngle) * 1.05;
+              dodgeSepX += Math.cos(dodgeAngle) * 1.05;
+              dodgeSepY += Math.sin(dodgeAngle) * 1.05;
               if (this.mana >= COMBAT_BALANCE.dash.mana && gameTime >= this.nextDashTry && Math.random() < profile.dodgeChance) {
                 this.nextDashTry = gameTime + 6.0 + Math.random() * 2.0;
                 this.useDash(gameTime, dodgeAngle);
@@ -14772,12 +14900,16 @@
             const distance = Math.hypot(dx, dy);
             if (distance < 62 && distance > 0.001) {
               const push = (62 - distance) / 62;
-              steerX += (dx / distance) * push * 1.25;
-              steerY += (dy / distance) * push * 1.25;
+              dodgeSepX += (dx / distance) * push * 1.25;
+              dodgeSepY += (dy / distance) * push * 1.25;
             }
           }
 
-          applyMoveWithFeelers(steerX, steerY);
+          if (navGoalX !== null && navGoalY !== null) {
+            applyNavToTarget(navGoalX, navGoalY, navBiasX + dodgeSepX, navBiasY + dodgeSepY);
+          } else {
+            applyMoveWithFeelers(steerX + dodgeSepX, steerY + dodgeSepY);
+          }
         }
 
         drawBody(ctx) {
@@ -15833,6 +15965,8 @@
           spawnArenaDestructibles();
           spawnFrostPatches();
           spawnGeothermVents();
+          initArenaNavMesh(false);
+          syncNavMeshDynamicObstacles();
 
           for (let i = 0; i < LOOT_SPAWN_COUNT; i++) {
             let type;
@@ -15932,6 +16066,7 @@
           if (this.state !== "PLAYING" && this.state !== "DROPPING") return;
 
           this.time += deltaTime;
+          navAStarUsedThisFrame = 0;
 
           const activeParticleLimit = Math.min(particlePool.length, getActiveParticlePoolLimit());
           for (let i = 0; i < activeParticleLimit; i++) {
