@@ -26,6 +26,8 @@
     <script type="module" src="/src/game/island25d.ts"></script>
     <script type="module" src="/src/game/deploySync.ts"></script>
     <script type="module" src="/src/game/navMesh.ts"></script>
+    <script type="module" src="/src/game/matchPerfEngine.ts"></script>
+    <script type="module" src="/src/game/floatingDamageText.ts"></script>
     <style>
       * {
         box-sizing: border-box;
@@ -2107,9 +2109,74 @@
       html[data-graphics-quality="low"] .kill-feed-item,
       html[data-graphics-quality="low"] #joystick-zone,
       html[data-graphics-quality="low"] #btn-quick-use,
-      html[data-graphics-quality="low"] #cancel-cast-zone {
+      html[data-graphics-quality="low"] #cancel-cast-zone,
+      body.in-match #hud-container,
+      body.in-match #hud-container *,
+      body[data-state="playing"] #hud-container,
+      body[data-state="playing"] #hud-container *,
+      body[data-state="dropping"] #hud-container,
+      body[data-state="dropping"] #hud-container * {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
+      }
+      /* Mobile Chrome GPU Lock: zero backdrop-filter & zero heavy multi-layer box-shadow during active matches */
+      body.in-match .hud-stats-card,
+      body.in-match .storm-badge,
+      body.in-match .weather-badge,
+      body.in-match .hud-status-pill,
+      body.in-match .hud-tool,
+      body.in-match .kill-feed-item,
+      body.in-match .waypoint-hud,
+      body.in-match #quick-comms-wheel,
+      body.in-match .comm-wheel-btn,
+      body.in-match .inventory-slot,
+      body.in-match #btn-quick-use-expand,
+      body.in-match #cancel-cast-zone,
+      body.in-match #squad-hud-panel,
+      body.in-match #match-ping-pill,
+      body[data-state="playing"] .hud-stats-card,
+      body[data-state="playing"] .storm-badge,
+      body[data-state="playing"] .weather-badge,
+      body[data-state="playing"] .hud-status-pill,
+      body[data-state="playing"] .hud-tool,
+      body[data-state="playing"] .kill-feed-item,
+      body[data-state="playing"] .waypoint-hud,
+      body[data-state="playing"] #quick-comms-wheel,
+      body[data-state="playing"] .comm-wheel-btn,
+      body[data-state="playing"] .inventory-slot,
+      body[data-state="playing"] #btn-quick-use-expand,
+      body[data-state="playing"] #cancel-cast-zone,
+      body[data-state="playing"] #squad-hud-panel,
+      body[data-state="playing"] #match-ping-pill {
+        background: rgba(8, 12, 24, 0.84) !important;
+        box-shadow: none !important;
+      }
+      body.in-match #joystick-zone,
+      body[data-state="playing"] #joystick-zone {
+        background: rgba(8, 12, 24, 0.52) !important;
+        box-shadow: none !important;
+      }
+      body.in-match .action-btn,
+      body.in-match #btn-quick-use,
+      body[data-state="playing"] .action-btn,
+      body[data-state="playing"] #btn-quick-use {
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38) !important;
+      }
+      #fps-counter {
+        display: inline-flex !important;
+        align-items: center;
+        padding: 3px 7px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(8, 12, 24, 0.84);
+        font-size: 10px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+        color: #4ade80;
+        white-space: nowrap;
+        align-self: center;
+        margin-right: 2px;
       }
       .bar-track { height: 7px; border: 0; background: rgba(255,255,255,0.1); }
       #hp-bar-fill { background: linear-gradient(90deg, #ff596c, #ff8c88); }
@@ -2618,7 +2685,7 @@
         #hud-center-top { position: absolute; top: var(--safe-top); left: 50%; transform: translateX(-50%); }
         .alive-badge { display: none; }
         .hud-tool { min-width: 58px; padding: 4px 6px !important; }
-        #fps-counter { display: none; }
+        #fps-counter { font-size: 9px; padding: 2px 6px; }
         .shop-tabs { border-radius: 12px; }
       }
       @media (max-width: 520px) and (orientation: portrait) {
@@ -2742,7 +2809,8 @@
         font-size: 9.5px;
       }
       html[data-device-profile="mobile-portrait"] #fps-counter {
-        display: none;
+        font-size: 9px;
+        padding: 2px 6px;
       }
       html[data-device-profile="mobile-portrait"] .hud-tools-col {
         min-width: auto;
@@ -2905,7 +2973,8 @@
         height: 5px;
       }
       html[data-device-profile="mobile-landscape"] #fps-counter {
-        display: none;
+        font-size: 9px;
+        padding: 2px 6px;
       }
       html[data-device-profile="mobile-landscape"] .hud-tools-col {
         min-width: auto;
@@ -5640,7 +5709,7 @@
               <button type="button" id="btn-pause" class="interactive hud-tool" data-ar-click="togglePause" aria-label="Pause game">⏸</button>
             </div>
             <div class="hud-map-actions">
-              <div id="fps-counter" style="font-size: 10px; font-weight: 700; color: #64748b; align-self: center; margin-right: 2px;">60 FPS</div>
+              <div id="fps-counter" role="status" aria-label="Live frame rate and frame time">60 FPS · 9ms</div>
               <button type="button" id="btn-zoom-toggle" class="interactive hud-tool" data-ar-click="toggleZoom" style="background: rgba(30,41,59,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 3px 8px; font-size: 10px; color: #cbd5e1; font-weight: 700; cursor: pointer; white-space: nowrap;">🔍 Auto</button>
               <button type="button" id="btn-expand-map" class="interactive hud-tool" data-ar-click="toggleMapExpand" aria-expanded="false" aria-label="Expand island map" style="background: rgba(30,41,59,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 3px 8px; font-size: 10px; color: #cbd5e1; font-weight: 700; cursor: pointer; white-space: nowrap;">🗺️ Map</button>
               <button type="button" id="btn-ping" class="interactive hud-tool" data-ar-click="pingAtAim" aria-label="Place waypoint ahead" title="Ping ahead">📍 Ping</button>
@@ -9324,7 +9393,11 @@
           }
           if (this._patternCtx && typeof this._patternCtx.createPattern === 'function') {
             try {
-              this.biomeTilePatterns[tileKey] = this._patternCtx.createPattern(canvas, 'repeat');
+              const pat = this._patternCtx.createPattern(canvas, 'repeat');
+              if (pat && canvas.width > 0 && canvas.height > 0 && canvas.height < canvas.width && typeof pat.setTransform === 'function' && typeof DOMMatrix === 'function') {
+                pat.setTransform(new DOMMatrix().scale(1, canvas.width / canvas.height));
+              }
+              this.biomeTilePatterns[tileKey] = pat;
             } catch (_) {
               this.biomeTilePatterns[tileKey] = null;
             }
@@ -9360,14 +9433,17 @@
             }
             this.proceduralPropsBuilt = true;
           }
-          // Pre-scale loaded 1024x1024 biome floor tiles ONCE at boot to 256x256 offscreen canvases + cached CanvasPatterns
+          // Pre-scale & pre-squash loaded 1024x1024 biome floor tiles ONCE at boot to 256x184 offscreen canvases + cached CanvasPatterns
           const tileKeys = ['tile_citadel', 'tile_grove', 'tile_obsidian', 'tile_tidal'];
           const tileSize = mod.BIOME_TILE_CACHE_SIZE || 256;
+          const perfMod = window.__AR_MATCH_PERF__;
           for (let i = 0; i < tileKeys.length; i++) {
             const tk = tileKeys[i];
             const img = this.images[tk];
             if (img && img.complete && img.naturalWidth > 0 && !img._arTileScaled) {
-              const scaled = mod.createPrescaledTileCanvas ? mod.createPrescaledTileCanvas(img, tileSize) : null;
+              const scaled = (perfMod && perfMod.createSquashedBiomeTileCanvas)
+                ? perfMod.createSquashedBiomeTileCanvas(img, 256, 184)
+                : (mod.createPrescaledTileCanvas ? mod.createPrescaledTileCanvas(img, tileSize) : null);
               this.biomeTileCanvases[tk] = scaled || img;
               this._ensureBiomeTilePattern(tk);
               img._arTileScaled = true;
@@ -10022,9 +10098,22 @@
       // ENGINE CONSTANTS & SETUP
       // ==========================================
       const CANVAS = document.getElementById('gameCanvas');
-      const CTX = CANVAS.getContext('2d', { alpha: false });
+      const CTX = CANVAS.getContext('2d', { alpha: false, desynchronized: true }) || CANVAS.getContext('2d', { alpha: false });
       const ARENA_WIDTH = 20000;
       const ARENA_HEIGHT = 20000;
+      let dynamicResolutionScale = 1.0;
+      let _adaptiveResGuard = null;
+
+      function getAdaptiveResGuard() {
+        if (!_adaptiveResGuard && window.__AR_MATCH_PERF__ && window.__AR_MATCH_PERF__.AdaptiveResolutionGuard) {
+          _adaptiveResGuard = new window.__AR_MATCH_PERF__.AdaptiveResolutionGuard({
+            slowFrameThresholdMs: 26,
+            sustainSeconds: 2.0,
+            degradedScale: 0.85
+          });
+        }
+        return _adaptiveResGuard;
+      }
 
       function getDprCapForQuality(quality) {
         const q = quality || PlayerData.graphicsQuality || getDefaultGraphicsQuality();
@@ -10033,17 +10122,27 @@
         return 1.5;
       }
 
+      function applyCanvasQualityHints() {
+        const q = PlayerData.graphicsQuality || getDefaultGraphicsQuality();
+        const smooth = q !== 'low';
+        CTX.imageSmoothingEnabled = smooth;
+      }
+
       function resizeCanvas() {
-        const dprCap = getDprCapForQuality(PlayerData.graphicsQuality);
-        const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, dprCap));
+        const q = PlayerData.graphicsQuality || getDefaultGraphicsQuality();
+        const dprCap = getDprCapForQuality(q);
+        const dpr = q === 'low' ? 1.0 : Math.max(1, Math.min(window.devicePixelRatio || 1, dprCap));
+        const resScale = Math.max(0.75, Math.min(1.0, dynamicResolutionScale || 1.0));
+        const effectiveScale = dpr * resScale;
         const width = window.innerWidth;
         const height = window.innerHeight;
-        CANVAS.width = Math.round(width * dpr);
-        CANVAS.height = Math.round(height * dpr);
+        CANVAS.width = Math.max(1, Math.round(width * effectiveScale));
+        CANVAS.height = Math.max(1, Math.round(height * effectiveScale));
         CANVAS.style.width = width + 'px';
         CANVAS.style.height = height + 'px';
         CTX.setTransform(1, 0, 0, 1, 0, 0);
-        CTX.scale(dpr, dpr);
+        CTX.scale(effectiveScale, effectiveScale);
+        applyCanvasQualityHints();
       }
       function handleViewportResize() {
         if (typeof DeviceOptimizer !== 'undefined') DeviceOptimizer.apply(true);
@@ -10375,8 +10474,9 @@
             }
 
             let hitWall = false;
-            for (let k = 0; k < obstaclePool.length; k++) {
-              const obs = obstaclePool[k];
+            const projObsCandidates = queryObstacleSpatial3x3(p.x, p.y, _projObsScratch);
+            for (let k = 0; k < projObsCandidates.length; k++) {
+              const obs = projObsCandidates[k];
               if (p.x > obs.x && p.x < obs.x + obs.w && p.y > obs.y && p.y < obs.y + obs.h) {
                 if ((p.z || 16) >= (obs.zHeight || 30)) continue; // Projectile flies over low obstacle!
                 if (p.type === 'BOMB') {
@@ -10387,10 +10487,11 @@
               }
             }
 
-            // Projectiles collide with 2.5D Island Static Props (pillars, walls, obelisks, trees, boulders)
-            if (!hitWall && typeof islandStaticProps !== 'undefined') {
-              for (let k = 0; k < islandStaticProps.length; k++) {
-                const prop = islandStaticProps[k];
+            // Projectiles collide ONLY against 3x3 spatial hash neighborhood of 2.5D Island Static Props
+            if (!hitWall) {
+              const projStaticCandidates = queryStaticPropSpatial3x3(p.x, p.y, _projStaticScratch);
+              for (let k = 0; k < projStaticCandidates.length; k++) {
+                const prop = projStaticCandidates[k];
                 if ((p.z || 16) >= (prop.zHeight || 64)) continue;
                 const hitR = prop.collisionRadius + p.radius * 0.65;
                 if (Math.abs(p.x - prop.x) > hitR + 24 || Math.abs(p.y - prop.y) > hitR + 24) continue;
@@ -10405,10 +10506,11 @@
               }
             }
 
-            // Projectiles collide with Destructible Arena Props (Crystal Cover Pillars block shots until shattered)
+            // Projectiles collide ONLY against 3x3 spatial hash neighborhood of Destructible Arena Props
             if (!hitWall) {
-              for (let di = 0; di < MAX_DESTRUCTIBLES; di++) {
-                const prop = destructiblePropPool[di];
+              const projDestrCandidates = queryDestructibleSpatial3x3(p.x, p.y, _projDestrScratch);
+              for (let di = 0; di < projDestrCandidates.length; di++) {
+                const prop = projDestrCandidates[di];
                 if (!prop.active) continue;
                 if (distToSegment(prop.x, prop.y, previousProjectileX, previousProjectileY, p.x, p.y) < prop.radius + p.radius + 4) {
                   damageDestructibleProp(prop, p.damage || 22, p.owner, p.owner ? p.owner.element : null);
@@ -10499,30 +10601,143 @@
         return 'TIDAL';
       }
 
-      function initIsland25DWorld() {
-        const mod = window.__AR_ISLAND_25D__;
-        if (!mod) return false;
-        if (!ISLAND_WORLD_DATA) {
-          ISLAND_WORLD_DATA = mod.generateIsland25DWorld(ARENA_WIDTH, ARENA_HEIGHT, ISLAND_WORLD_SEED);
-          islandStaticProps = ISLAND_WORLD_DATA.staticProps || [];
+      // Fixed-Cell Spatial Hash Grids (320u cells, 3x3 neighborhood collision & frustum queries, zero GC)
+      let obstacleSpatialHash = null;
+      let staticPropSpatialHash = null;
+      let destructibleSpatialHash = null;
+      let _spatialHashInitialized = false;
+      const _obsScratch = [];
+      const _staticScratch = [];
+      const _destrScratch = [];
+      const _projObsScratch = [];
+      const _projStaticScratch = [];
+      const _projDestrScratch = [];
+      const _frustumStaticScratch = [];
+
+      // Pre-baked 512x512 Radial Fog Vignettes (zero per-frame createRadialGradient or destination-out)
+      const _fogVignetteCache = { VISION: null, SNOWSTORM: null, FOREST_RAIN: null, DUST: null };
+      function getPrebakedFogVignette(kind = 'VISION') {
+        if (_fogVignetteCache[kind]) return _fogVignetteCache[kind];
+        const perfMod = window.__AR_MATCH_PERF__;
+        if (perfMod && perfMod.bakeRadialFogVignetteCanvas) {
+          _fogVignetteCache[kind] = perfMod.bakeRadialFogVignetteCanvas(kind, 512);
+          return _fogVignetteCache[kind];
         }
-        if (typeof AssetLoader !== 'undefined' && AssetLoader.processIsland25DAssets) {
-          AssetLoader.processIsland25DAssets();
+        return null;
+      }
+
+      function rebuildStaticSpatialHashes() {
+        const perfMod = window.__AR_MATCH_PERF__;
+        if (!perfMod || !perfMod.SpatialHashGrid) return false;
+        const cellSize = perfMod.SPATIAL_HASH_CELL_SIZE || 320;
+        if (!obstacleSpatialHash) obstacleSpatialHash = new perfMod.SpatialHashGrid(cellSize);
+        if (!staticPropSpatialHash) staticPropSpatialHash = new perfMod.SpatialHashGrid(cellSize);
+        obstacleSpatialHash.clear();
+        if (typeof obstaclePool !== 'undefined') {
+          for (let i = 0; i < obstaclePool.length; i++) {
+            const obs = obstaclePool[i];
+            obstacleSpatialHash.insertRect(obs, obs.x, obs.y, obs.w, obs.h);
+          }
         }
-        if (typeof TerrainCache !== 'undefined' && TerrainCache.invalidate) {
-          TerrainCache.invalidate();
+        staticPropSpatialHash.clear();
+        if (typeof islandStaticProps !== 'undefined') {
+          for (let i = 0; i < islandStaticProps.length; i++) {
+            const sp = islandStaticProps[i];
+            staticPropSpatialHash.insertCircle(sp, sp.x, sp.y, sp.collisionRadius || 32);
+          }
         }
-        if (typeof drawDropMap === 'function') {
-          try { drawDropMap(); } catch (_) {}
+        _spatialHashInitialized = true;
+        return true;
+      }
+
+      function rebuildDestructibleSpatialHash() {
+        const perfMod = window.__AR_MATCH_PERF__;
+        if (!perfMod || !perfMod.SpatialHashGrid) return false;
+        if (!destructibleSpatialHash) {
+          destructibleSpatialHash = new perfMod.SpatialHashGrid(perfMod.SPATIAL_HASH_CELL_SIZE || 320);
         }
-        if (typeof initArenaNavMesh === 'function') {
-          initArenaNavMesh(true);
+        destructibleSpatialHash.clear();
+        if (typeof destructiblePropPool !== 'undefined') {
+          for (let i = 0; i < destructiblePropPool.length; i++) {
+            const prop = destructiblePropPool[i];
+            if (prop && prop.active) {
+              destructibleSpatialHash.insertCircle(prop, prop.x, prop.y, prop.radius || 28);
+            }
+          }
         }
         return true;
       }
 
+      function queryObstacleSpatial3x3(x, y, outBuf) {
+        if (obstacleSpatialHash && _spatialHashInitialized) {
+          obstacleSpatialHash.query3x3(x, y, outBuf);
+          return outBuf;
+        }
+        return obstaclePool;
+      }
+
+      function queryStaticPropSpatial3x3(x, y, outBuf) {
+        if (staticPropSpatialHash && _spatialHashInitialized) {
+          staticPropSpatialHash.query3x3(x, y, outBuf);
+          return outBuf;
+        }
+        return typeof islandStaticProps !== 'undefined' ? islandStaticProps : outBuf;
+      }
+
+      function queryDestructibleSpatial3x3(x, y, outBuf) {
+        if (destructibleSpatialHash) {
+          destructibleSpatialHash.query3x3(x, y, outBuf);
+          return outBuf;
+        }
+        return typeof destructiblePropPool !== 'undefined' ? destructiblePropPool : outBuf;
+      }
+
+      let _islandWorldIniting = false;
+      function initIsland25DWorld() {
+        if (_islandWorldIniting) return Boolean(ISLAND_WORLD_DATA);
+        const mod = window.__AR_ISLAND_25D__;
+        if (!mod) return false;
+        _islandWorldIniting = true;
+        try {
+          let worldCreated = false;
+          if (!ISLAND_WORLD_DATA) {
+            ISLAND_WORLD_DATA = mod.generateIsland25DWorld(ARENA_WIDTH, ARENA_HEIGHT, ISLAND_WORLD_SEED);
+            islandStaticProps = ISLAND_WORLD_DATA.staticProps || [];
+            worldCreated = true;
+          }
+          const prevTileVer = typeof AssetLoader !== 'undefined' ? (AssetLoader.tileVersion || 0) : 0;
+          if (typeof AssetLoader !== 'undefined' && AssetLoader.processIsland25DAssets) {
+            AssetLoader.processIsland25DAssets();
+          }
+          const nextTileVer = typeof AssetLoader !== 'undefined' ? (AssetLoader.tileVersion || 0) : 0;
+          if (worldCreated || !_spatialHashInitialized) {
+            rebuildStaticSpatialHashes();
+          }
+          if (worldCreated || nextTileVer !== prevTileVer) {
+            if (typeof TerrainCache !== 'undefined' && TerrainCache.invalidate) {
+              TerrainCache.invalidate();
+            }
+            if (typeof drawDropMap === 'function') {
+              try { drawDropMap(); } catch (_) {}
+            }
+          }
+          if (worldCreated && typeof initArenaNavMesh === 'function') {
+            initArenaNavMesh(true);
+          }
+          getPrebakedFogVignette('VISION');
+          return true;
+        } finally {
+          _islandWorldIniting = false;
+        }
+      }
+
       window.addEventListener('ar:island25d-ready', () => {
         initIsland25DWorld();
+      });
+      window.addEventListener('ar:match-perf-ready', () => {
+        rebuildStaticSpatialHashes();
+        rebuildDestructibleSpatialHash();
+        getPrebakedFogVignette('VISION');
       });
 
       function drawDirectionalShadow(ctx, x, y, z = 0, radius = 20, isPlayer = false) {
@@ -10705,14 +10920,15 @@
           }
         }
 
-        // Step 5: Axis-separated obstacle & solid destructible sliding + WALL SLAM detection
+        // Step 5: Axis-separated obstacle & solid destructible sliding via 3x3 Spatial Hash Grid + WALL SLAM detection
         let slideX = rx;
         let slideY = prevY;
         let wallImpact = false;
         let impactNx = 0;
         let impactNy = 0;
-        for (let i = 0; i < obstaclePool.length; i++) {
-          const obs = obstaclePool[i];
+        const nearObstacles = queryObstacleSpatial3x3(rx, ry, _obsScratch);
+        for (let i = 0; i < nearObstacles.length; i++) {
+          const obs = nearObstacles[i];
           if (z >= (obs.zHeight || 30)) continue;
           if (overlapsObstacleCircle(slideX, slideY, r, obs)) {
             wallImpact = true;
@@ -10721,8 +10937,8 @@
           }
         }
         slideY = ry;
-        for (let i = 0; i < obstaclePool.length; i++) {
-          const obs = obstaclePool[i];
+        for (let i = 0; i < nearObstacles.length; i++) {
+          const obs = nearObstacles[i];
           if (z >= (obs.zHeight || 30)) continue;
           if (overlapsObstacleCircle(slideX, slideY, r, obs)) {
             wallImpact = true;
@@ -10733,15 +10949,17 @@
         rx = slideX;
         ry = slideY;
 
-        // Collide against active solid destructible props (Crystal Cover Pillars, Crates, Barrels)
+        // Collide against active solid destructible props ONLY in 3x3 spatial hash neighborhood
         if (typeof destructiblePropPool !== 'undefined' && z < 36) {
-          for (let i = 0; i < destructiblePropPool.length; i++) {
-            const prop = destructiblePropPool[i];
+          const nearDestr = queryDestructibleSpatial3x3(rx, ry, _destrScratch);
+          for (let i = 0; i < nearDestr.length; i++) {
+            const prop = nearDestr[i];
             if (!prop.active) continue;
             const pdx = rx - prop.x;
             const pdy = ry - prop.y;
-            const pdist = Math.hypot(pdx, pdy);
             const minD = r + prop.radius;
+            if (Math.abs(pdx) > minD || Math.abs(pdy) > minD) continue;
+            const pdist = Math.hypot(pdx, pdy);
             if (pdist < minD) {
               const nx = pdist > 0.001 ? (pdx / pdist) : 1;
               const ny = pdist > 0.001 ? (pdy / pdist) : 0;
@@ -10757,32 +10975,31 @@
           }
         }
 
-        // Collide against 2.5D Island Static Props (Pillars, Walls, Obelisks, Trees, Boulders) in true world coordinates
-        if (typeof islandStaticProps !== 'undefined' && islandStaticProps.length > 0) {
-          for (let i = 0; i < islandStaticProps.length; i++) {
-            const prop = islandStaticProps[i];
-            if (z >= (prop.zHeight || 64)) continue;
-            const pdx = rx - prop.x;
-            const pdy = ry - prop.y;
-            const minD = r + prop.collisionRadius;
-            if (Math.abs(pdx) > minD || Math.abs(pdy) > minD) continue;
-            const pdist = Math.hypot(pdx, pdy);
-            if (pdist < minD) {
-              const nx = pdist > 0.001 ? (pdx / pdist) : 1;
-              const ny = pdist > 0.001 ? (pdy / pdist) : 0;
-              rx = prop.x + nx * (minD + 0.5);
-              ry = prop.y + ny * (minD + 0.5);
-              wallImpact = true;
-              impactNx = nx;
-              impactNy = ny;
-            }
+        // Collide against 2.5D Island Static Props ONLY in 3x3 spatial hash neighborhood
+        const nearStaticProps = queryStaticPropSpatial3x3(rx, ry, _staticScratch);
+        for (let i = 0; i < nearStaticProps.length; i++) {
+          const prop = nearStaticProps[i];
+          if (z >= (prop.zHeight || 64)) continue;
+          const pdx = rx - prop.x;
+          const pdy = ry - prop.y;
+          const minD = r + prop.collisionRadius;
+          if (Math.abs(pdx) > minD || Math.abs(pdy) > minD) continue;
+          const pdist = Math.hypot(pdx, pdy);
+          if (pdist < minD) {
+            const nx = pdist > 0.001 ? (pdx / pdist) : 1;
+            const ny = pdist > 0.001 ? (pdy / pdist) : 0;
+            rx = prop.x + nx * (minD + 0.5);
+            ry = prop.y + ny * (minD + 0.5);
+            wallImpact = true;
+            impactNx = nx;
+            impactNy = ny;
           }
         }
 
-        // Step 6: Post-dash / post-teleport unstuck pass (nearest-edge eject prevents trapping inside obstacles)
+        // Step 6: Post-dash / post-teleport unstuck pass (3x3 spatial neighborhood)
         for (let pass = 0; pass < 2; pass++) {
-          for (let i = 0; i < obstaclePool.length; i++) {
-            const obs = obstaclePool[i];
+          for (let i = 0; i < nearObstacles.length; i++) {
+            const obs = nearObstacles[i];
             if (z >= (obs.zHeight || 30)) continue;
             const testX = Math.max(obs.x, Math.min(rx, obs.x + obs.w));
             const testY = Math.max(obs.y, Math.min(ry, obs.y + obs.h));
@@ -11216,6 +11433,7 @@
           prop.chainFuse = -1;
           prop.chainAttacker = null;
         }
+        rebuildDestructibleSpatialHash();
       }
 
       function detonateEmberBarrel(barrel, attacker) {
@@ -11628,13 +11846,15 @@
         }
       }
 
-      // Damage Numbers Pool
-      const MAX_TEXTS = 36;
-      const damageTextPool = [];
+      // Color-Coded Floating Damage Numbers & Combat Callout Pool (Zero-GC Ring Buffer)
+      const MAX_TEXTS = 64;
+      let _floatingDamagePool = null;
+      const _fallbackDamageTextPool = [];
       for (let i = 0; i < MAX_TEXTS; i++) {
-        damageTextPool.push({
+        _fallbackDamageTextPool.push({
           active: false,
           x: 0, y: 0,
+          offsetX: 0, offsetY: -72,
           text: '',
           color: '#ffffff',
           alpha: 1.0,
@@ -11643,9 +11863,53 @@
         });
       }
 
-      function spawnDamageText(x, y, text, color = '#ffedd5', callout = false) {
-        for (let i = 0; i < damageTextPool.length; i++) {
-          const dt = damageTextPool[i];
+      function getFloatingDamagePool() {
+        if (!_floatingDamagePool && window.__AR_DAMAGE_TEXT__ && window.__AR_DAMAGE_TEXT__.createFloatingDamageTextPool) {
+          _floatingDamagePool = window.__AR_DAMAGE_TEXT__.createFloatingDamageTextPool(MAX_TEXTS);
+          window.__AR_DAMAGE_TEXT__.livePool = _floatingDamagePool;
+        }
+        return _floatingDamagePool;
+      }
+
+      const damageTextPool = _fallbackDamageTextPool;
+
+      function clearFloatingDamageTexts() {
+        const pool = getFloatingDamagePool();
+        if (pool) pool.clear();
+        for (let i = 0; i < _fallbackDamageTextPool.length; i++) _fallbackDamageTextPool[i].active = false;
+      }
+
+      function spawnEnemyDamageText(entity, rawDamage, opts = null) {
+        if (!entity || rawDamage <= 0) return;
+        const pool = getFloatingDamagePool();
+        if (pool) {
+          pool.spawnEnemyDamage(entity.x, entity.y, rawDamage, {
+            targetId: entity.entityId !== undefined ? entity.entityId : -1,
+            targetMaxHp: entity.maxHp || 100,
+            targetZ: entity.z || 0,
+            headClearancePx: (DeviceOptimizer.current && DeviceOptimizer.current.isCompact) ? -76 : -70,
+            isCritical: Boolean(opts && opts.isCritical),
+            isHeavySpecial: Boolean(opts && opts.isHeavySpecial),
+            reducedMotion: Boolean(PlayerData.reducedMotion)
+          });
+          return;
+        }
+        spawnDamageText(entity.x, entity.y - 42, String(Math.max(1, Math.round(rawDamage))), rawDamage >= 50 ? '#ff3b5c' : (rawDamage >= 30 ? '#fb923c' : (rawDamage >= 15 ? '#fde047' : '#f1f5f9')), false);
+      }
+
+      function spawnDamageText(x, y, text, color = '#ffedd5', callout = false, kind = null, targetId = -1) {
+        const pool = getFloatingDamagePool();
+        if (pool) {
+          pool.spawnText(x, y, String(text), {
+            kind: kind || (callout ? 'CALLOUT' : 'INFO'),
+            color,
+            callout: Boolean(callout),
+            targetId
+          });
+          return;
+        }
+        for (let i = 0; i < _fallbackDamageTextPool.length; i++) {
+          const dt = _fallbackDamageTextPool[i];
           if (!dt.active) {
             dt.active = true;
             dt.x = callout ? x : x + (Math.random() * 20 - 10);
@@ -11657,6 +11921,48 @@
             dt.callout = callout;
             return;
           }
+        }
+      }
+
+      function stepFloatingDamageTexts(deltaTime, reducedMotion) {
+        const pool = getFloatingDamagePool();
+        if (pool) {
+          pool.step(deltaTime, Boolean(reducedMotion));
+        }
+        for (let i = 0; i < _fallbackDamageTextPool.length; i++) {
+          const dt = _fallbackDamageTextPool[i];
+          if (!dt.active) continue;
+          dt.y += dt.vy * (deltaTime * 60);
+          dt.alpha -= (dt.callout ? 0.012 : 0.025) * (deltaTime * 60);
+          if (dt.alpha <= 0) dt.active = false;
+        }
+      }
+
+      const _damageCullRect = { left: 0, right: 0, top: 0, bottom: 0 };
+      function renderFloatingDamageTexts(ctx, invPitch, viewLeft, viewRight, viewTop, viewBottom) {
+        const pool = getFloatingDamagePool();
+        if (pool) {
+          _damageCullRect.left = viewLeft;
+          _damageCullRect.right = viewRight;
+          _damageCullRect.top = viewTop;
+          _damageCullRect.bottom = viewBottom;
+          pool.renderToCanvas2D(ctx, invPitch, _damageCullRect);
+          return;
+        }
+        ctx.textAlign = 'center';
+        for (let i = 0; i < _fallbackDamageTextPool.length; i++) {
+          const dt = _fallbackDamageTextPool[i];
+          if (!dt.active || dt.x < viewLeft || dt.x > viewRight || dt.y < viewTop || dt.y > viewBottom) continue;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, dt.alpha);
+          ctx.lineJoin = 'round';
+          ctx.font = dt.callout ? '900 15px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif';
+          ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+          ctx.lineWidth = dt.callout ? 4 : 3;
+          ctx.strokeText(dt.text, dt.x, dt.y);
+          ctx.fillStyle = dt.color;
+          ctx.fillText(dt.text, dt.x, dt.y);
+          ctx.restore();
         }
       }
 
@@ -13282,8 +13588,12 @@
       // ==========================================
       // ENTITY CLASS
       // ==========================================
+      let _nextEntityId = 1;
+      let _nextBotIndex = 0;
       class Entity {
         constructor(x, y, isPlayer, charKey, options = null) {
+          this.entityId = _nextEntityId++;
+          this.botIndex = isPlayer ? -1 : (_nextBotIndex++);
           this.x = x;
           this.y = y;
           this.radius = 20;
@@ -13293,6 +13603,9 @@
           this.despawned = false;
           this.charKey = charKey;
           this.data = CHARACTER_DATA[charKey];
+          this._plateCanvas = null;
+          this._plateCtx = null;
+          this._plateKey = '';
           this.name = isPlayer
             ? (PlayerData.playerName || 'Player')
             : (options && options.name ? options.name : this.data.name);
@@ -13623,16 +13936,17 @@
                 }
               }
             } else {
-              // Tick on-screen bots at full 60Hz; throttle distant off-screen bots (>140px outside view) to 15Hz
-              if (isPointWithinCameraCull(this.x, this.y, VIEWPORT_CULL_MARGIN)) {
+              // Nearby bots (<= 750u) run full 60Hz AI; distant bots (> 750u) stagger across 4-frame buckets with dt * 4
+              const refX = (Game.player && Game.player.isAlive) ? Game.player.x : Camera.x;
+              const refY = (Game.player && Game.player.isAlive) ? Game.player.y : Camera.y;
+              const dxRef = this.x - refX;
+              const dyRef = this.y - refY;
+              const isDistantBot = (dxRef * dxRef + dyRef * dyRef) > (750 * 750);
+              if (!isDistantBot) {
                 this.aiTickAccum = 0;
                 this.updateBotAI(deltaTime, gameTime);
-              } else {
-                this.aiTickAccum = (this.aiTickAccum || 0) + deltaTime;
-                if (this.aiTickAccum >= DISTANT_BOT_AI_STEP) {
-                  this.updateBotAI(this.aiTickAccum, gameTime);
-                  this.aiTickAccum = 0;
-                }
+              } else if (((this.botIndex & 3) === ((Game.frameTick || 0) & 3))) {
+                this.updateBotAI(deltaTime * 4, gameTime);
               }
               moveX = this.aiMoveX || 0;
               moveY = this.aiMoveY || 0;
@@ -13808,7 +14122,9 @@
 
           if (onScreen) {
             spawnParticles(this.x, this.y, 6, absorbed > 0 ? '#22d3ee' : '#ef4444', 4);
-            if (absorbed > 0) spawnDamageText(this.x, this.y - 12, `⬡ ${Math.round(absorbed)}`, '#67e8f9');
+            if (absorbed > 0) {
+              spawnDamageText(this.x, this.y, `⬡ ${Math.round(absorbed)}`, '#67e8f9', false, 'SHIELD', this.entityId);
+            }
           }
 
           // Parabolic knockback arc + 2D velocity impulse on heavy hits (enables WALL SLAM!)
@@ -13832,6 +14148,9 @@
           }
           if (onScreen && !PlayerData.reducedMotion && incoming >= 40 && (this.isPlayer || (source && source.isPlayer))) Camera.zoomPunch = 0.04;
 
+          const isCritOrHeavy = Boolean(
+            hitMeta && (hitMeta.kind === 'REACTION' || hitMeta.kind === 'WALL_SLAM' || hitMeta.isCritical)
+          );
           if (this.isPlayer && triggerShake) {
             const srcX = (hitMeta && Number.isFinite(hitMeta.originX)) ? hitMeta.originX : (source ? source.x : this.x);
             const srcY = (hitMeta && Number.isFinite(hitMeta.originY)) ? hitMeta.originY : (source ? source.y : this.y);
@@ -13849,16 +14168,22 @@
             triggerScreenFlash();
             AudioEngine.sfxHit();
             haptic([20]);
-            if (hpDamage > 0) spawnDamageText(this.x, this.y, Math.round(hpDamage).toString(), '#fca5a5');
+            if (hpDamage > 0) spawnDamageText(this.x, this.y, `-${Math.round(hpDamage)}`, '#fca5a5', false, 'PLAYER_DAMAGE', this.entityId);
           } else if (source && source.isPlayer) {
             if (incoming >= 25 && !PlayerData.reducedMotion) {
               const strikeAngle = Math.atan2(this.y - source.y, this.x - source.x);
               Camera.kickDirectional(strikeAngle, Math.min(4.0, 2.4 + incoming * 0.035), 0.11);
             }
-            spawnDamageText(this.x, this.y, `💥 ${Math.round(incoming)}`, '#fef08a');
+            spawnEnemyDamageText(this, incoming, {
+              isCritical: isCritOrHeavy && incoming >= 36,
+              isHeavySpecial: isCritOrHeavy
+            });
             AudioEngine.sfxHit();
-          } else if (onScreen && hpDamage > 0) {
-            spawnDamageText(this.x, this.y, Math.round(hpDamage).toString(), '#fca5a5');
+          } else if (onScreen && incoming > 0) {
+            spawnEnemyDamageText(this, incoming, {
+              isCritical: isCritOrHeavy && incoming >= 40,
+              isHeavySpecial: isCritOrHeavy
+            });
           }
 
           if (source) source.damageDealt += incoming;
@@ -15049,168 +15374,198 @@
           ctx.restore();
         }
 
-        drawOverheadPlate(ctx) {
-          if (this.despawned || !this.isAlive) return;
-          const rx = Math.round(this.x);
-          const ry = Math.round(this.y - (this.z || 0) * INV_CAMERA_PITCH);
+        _ensureOverheadPlateCanvas() {
+          const isMobileCompact = Boolean(DeviceOptimizer.current && DeviceOptimizer.current.isCompact);
+          const isBounty = Game.bountyLeader === this;
+          const isPinged = Boolean(!this.isPlayer && this.pingTarget && Game.time < this.pingTarget.expiresAt);
+          const primedEl = (this.primedElement && Game.time < this.primedUntil) ? this.primedElement : null;
+          const antiHeal = Game.time < (this.antiHealUntil || 0);
+          const labelText = this.isPlayer ? 'YOU' : this.name;
+          const roleText = (!this.isPlayer && this.archetypeRole) ? this.archetypeRole : '';
 
-          ctx.save();
-          ctx.translate(rx, ry);
-          ctx.scale(1.0, INV_CAMERA_PITCH);
+          const hpQ = Math.round(Math.max(0, this.hp));
+          const maxHpQ = Math.max(1, Math.round(this.maxHp));
+          const shQ = Math.round(Math.max(0, this.shield || 0));
+          const trQ = Math.round(Math.max(0, this.damageTrailHp || this.hp));
+          const flags = (this.isPlayer ? 1 : 0) | (isBounty ? 2 : 0) | (isPinged ? 4 : 0) | (antiHeal ? 8 : 0) | (isMobileCompact ? 16 : 0);
+          const cacheKey = `${hpQ}/${maxHpQ}|${shQ}|${trQ}|${this.level || 1}|${this.charKey}|${primedEl || ''}|${flags}|${labelText}|${roleText}`;
 
-          // Crisp, mobile-readable Overhead Combat Plate (LVL pill + Name + HP bar + Elemental Primer Icon)
-          const isMobileCompact = DeviceOptimizer.current && DeviceOptimizer.current.isCompact;
-          const plateScale = isMobileCompact ? 1.16 : 1.0;
+          if (this._plateCanvas && this._plateKey === cacheKey) {
+            return this._plateCanvas;
+          }
+
+          const cw = 216;
+          const ch = 58;
+          if (!this._plateCanvas) {
+            const c = document.createElement('canvas');
+            c.width = cw;
+            c.height = ch;
+            this._plateCanvas = c;
+            this._plateCtx = c.getContext('2d');
+          }
+          const pctx = this._plateCtx;
+          if (!pctx) return null;
+
+          this._plateKey = cacheKey;
+          pctx.clearRect(0, 0, cw, ch);
+          pctx.save();
+          // Anchor bottom-center of nameplate bar at (cw/2, ch - 8)
+          const cx = cw * 0.5;
+          const plateScale = isMobileCompact ? 1.14 : 1.0;
           const barW = Math.round(54 * plateScale);
           const barH = Math.round(6 * plateScale);
-          const barX = -Math.round(barW / 2);
-          const barY = (AssetLoader.getSprite(this.charKey) ? -45 : -this.radius - 14) - (isMobileCompact ? 4 : 0);
+          const barX = Math.round(cx - barW / 2);
+          const barY = ch - 10 - barH;
 
           // HP Bar track
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
-          ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
+          pctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+          pctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
 
           // White trailing damage-flash bar
-          const trailPct = Math.max(0, Math.min(1, (this.damageTrailHp || this.hp) / this.maxHp));
-          const hpPercent = Math.max(0, Math.min(1, this.hp / this.maxHp));
+          const trailPct = Math.max(0, Math.min(1, trQ / maxHpQ));
+          const hpPercent = Math.max(0, Math.min(1, hpQ / maxHpQ));
           if (trailPct > hpPercent + 0.005) {
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(barX, barY, barW * trailPct, barH);
+            pctx.fillStyle = '#ffffff';
+            pctx.fillRect(barX, barY, barW * trailPct, barH);
           }
 
           // Live HP fill
-          ctx.fillStyle = this.isPlayer
+          pctx.fillStyle = this.isPlayer
             ? '#22c55e'
             : (this.charKey === 'BERSERKER' ? '#ef4444' : (this.charKey === 'TIDECALLER' ? '#38bdf8' : '#c084fc'));
-          ctx.fillRect(barX, barY, barW * hpPercent, barH);
+          pctx.fillRect(barX, barY, barW * hpPercent, barH);
 
           // Shield sliver overlay
-          if (this.shield > 0) {
-            const shieldPct = Math.min(1, this.shield / this.maxHp);
-            ctx.fillStyle = '#67e8f9';
-            ctx.fillRect(barX, barY, barW * shieldPct, Math.max(2, Math.floor(barH * 0.45)));
+          if (shQ > 0) {
+            const shieldPct = Math.min(1, shQ / maxHpQ);
+            pctx.fillStyle = '#67e8f9';
+            pctx.fillRect(barX, barY, barW * shieldPct, Math.max(2, Math.floor(barH * 0.45)));
           }
 
-          ctx.strokeStyle = Game.time < (this.antiHealUntil || 0) ? '#c084fc' : 'rgba(255, 255, 255, 0.24)';
-          ctx.lineWidth = Game.time < (this.antiHealUntil || 0) ? 1.5 : 1;
-          ctx.strokeRect(barX - 0.5, barY - 0.5, barW + 1, barH + 1);
+          pctx.strokeStyle = antiHeal ? '#c084fc' : 'rgba(255, 255, 255, 0.24)';
+          pctx.lineWidth = antiHeal ? 1.5 : 1;
+          pctx.strokeRect(barX - 0.5, barY - 0.5, barW + 1, barH + 1);
 
           // Tiny crisp elemental primer badge beside HP bar
-          if (this.primedElement && Game.time < this.primedUntil) {
-            const elMeta = ELEMENT_META[this.primedElement];
+          if (primedEl) {
+            const elMeta = ELEMENT_META[primedEl];
             if (elMeta) {
               const bx = barX + barW + 9;
               const by = barY + barH / 2;
-              ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
-              ctx.strokeStyle = elMeta.color;
-              ctx.lineWidth = 1.4;
-              ctx.beginPath();
-              ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
-              ctx.font = '800 9px system-ui, sans-serif';
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText(elMeta.icon, bx, by + 0.5);
-              ctx.textBaseline = 'alphabetic';
+              pctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+              pctx.strokeStyle = elMeta.color;
+              pctx.lineWidth = 1.4;
+              pctx.beginPath();
+              pctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+              pctx.fill();
+              pctx.stroke();
+              pctx.font = '800 9px system-ui, sans-serif';
+              pctx.textAlign = 'center';
+              pctx.textBaseline = 'middle';
+              pctx.fillText(elMeta.icon, bx, by + 0.5);
             }
           }
 
           // Top Line: Compact LVL badge pill + Subtle Role Badge (bots) + Name with dark outline
-          // Cached text metrics per entity (eliminates synchronous measureText() font shaping every frame!)
           const nameFontSize = Math.round(10 * plateScale);
           const lvlFontSize = Math.round(8.5 * plateScale);
           const roleFontSize = Math.round(7.5 * plateScale);
-          const labelText = this.isPlayer ? 'YOU' : this.name;
           const lvlText = `LVL ${this.level || 1}`;
-          const roleText = (!this.isPlayer && this.archetypeRole) ? this.archetypeRole : '';
           const topLineY = barY - Math.round(6 * plateScale);
           const gap = 3.5;
 
-          const plateCacheKey = `${this.level || 1}|${plateScale}|${labelText}|${roleText}`;
+          const plateMetricKey = `${this.level || 1}|${plateScale}|${labelText}|${roleText}`;
           let pc = this._plateCache;
-          if (!pc || pc.key !== plateCacheKey) {
-            ctx.font = `800 ${lvlFontSize}px system-ui, sans-serif`;
-            const lvlW = ctx.measureText(lvlText).width + 8;
-            ctx.font = `800 ${roleFontSize}px system-ui, sans-serif`;
-            const roleW = roleText ? (ctx.measureText(roleText).width + 7) : 0;
-            ctx.font = `800 ${nameFontSize}px system-ui, sans-serif`;
-            const nameW = ctx.measureText(labelText).width;
+          if (!pc || pc.key !== plateMetricKey) {
+            pctx.font = `800 ${lvlFontSize}px system-ui, sans-serif`;
+            const lvlW = pctx.measureText(lvlText).width + 8;
+            pctx.font = `800 ${roleFontSize}px system-ui, sans-serif`;
+            const roleW = roleText ? (pctx.measureText(roleText).width + 7) : 0;
+            pctx.font = `800 ${nameFontSize}px system-ui, sans-serif`;
+            const nameW = pctx.measureText(labelText).width;
             const totalW = lvlW + (roleW ? gap + roleW : 0) + gap + nameW;
-            pc = { key: plateCacheKey, lvlW, roleW, nameW, totalW };
+            pc = { key: plateMetricKey, lvlW, roleW, nameW, totalW };
             this._plateCache = pc;
           }
-          const lvlW = pc.lvlW;
-          const roleW = pc.roleW;
-          const totalW = pc.totalW;
-          const startX = -totalW / 2;
-
+          const startX = Math.round(cx - pc.totalW / 2);
           const pillH = Math.round(12 * plateScale);
           const pillY = topLineY - pillH + 3;
-          ctx.fillStyle = this.isPlayer ? 'rgba(245, 158, 11, 0.92)' : 'rgba(15, 23, 42, 0.92)';
-          ctx.strokeStyle = this.isPlayer ? '#fef08a' : (this.charKey === 'BERSERKER' ? '#fb923c' : (this.charKey === 'TIDECALLER' ? '#38bdf8' : '#c084fc'));
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          if (typeof ctx.roundRect === 'function') {
-            ctx.roundRect(startX, pillY, lvlW, pillH, 4);
-          } else {
-            ctx.rect(startX, pillY, lvlW, pillH);
-          }
-          ctx.fill();
-          ctx.stroke();
 
-          ctx.font = `900 ${lvlFontSize}px system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = this.isPlayer ? '#0f172a' : '#f8fafc';
-          ctx.fillText(lvlText, startX + lvlW / 2, pillY + pillH / 2 + 0.5);
+          pctx.fillStyle = this.isPlayer ? 'rgba(245, 158, 11, 0.92)' : 'rgba(15, 23, 42, 0.92)';
+          pctx.strokeStyle = this.isPlayer ? '#fef08a' : (this.charKey === 'BERSERKER' ? '#fb923c' : (this.charKey === 'TIDECALLER' ? '#38bdf8' : '#c084fc'));
+          pctx.lineWidth = 1.2;
+          pctx.beginPath();
+          if (typeof pctx.roundRect === 'function') pctx.roundRect(startX, pillY, pc.lvlW, pillH, 4);
+          else pctx.rect(startX, pillY, pc.lvlW, pillH);
+          pctx.fill();
+          pctx.stroke();
 
-          let nameX = startX + lvlW + gap;
+          pctx.font = `900 ${lvlFontSize}px system-ui, sans-serif`;
+          pctx.textAlign = 'center';
+          pctx.textBaseline = 'middle';
+          pctx.fillStyle = this.isPlayer ? '#0f172a' : '#f8fafc';
+          pctx.fillText(lvlText, startX + pc.lvlW / 2, pillY + pillH / 2 + 0.5);
+
+          let nameX = startX + pc.lvlW + gap;
           if (roleText && this.archetypeMeta) {
-            const roleX = startX + lvlW + gap;
-            ctx.fillStyle = this.archetypeMeta.bg;
-            ctx.strokeStyle = this.archetypeMeta.color;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            if (typeof ctx.roundRect === 'function') {
-              ctx.roundRect(roleX, pillY + 0.5, roleW, pillH - 1, 3.5);
-            } else {
-              ctx.rect(roleX, pillY + 0.5, roleW, pillH - 1);
-            }
-            ctx.fill();
-            ctx.stroke();
-            ctx.font = `800 ${roleFontSize}px system-ui, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = this.archetypeMeta.color;
-            ctx.fillText(roleText, roleX + roleW / 2, pillY + pillH / 2 + 0.5);
-            nameX = roleX + roleW + gap;
+            const roleX = startX + pc.lvlW + gap;
+            pctx.fillStyle = this.archetypeMeta.bg;
+            pctx.strokeStyle = this.archetypeMeta.color;
+            pctx.lineWidth = 1;
+            pctx.beginPath();
+            if (typeof pctx.roundRect === 'function') pctx.roundRect(roleX, pillY + 0.5, pc.roleW, pillH - 1, 3.5);
+            else pctx.rect(roleX, pillY + 0.5, pc.roleW, pillH - 1);
+            pctx.fill();
+            pctx.stroke();
+            pctx.font = `800 ${roleFontSize}px system-ui, sans-serif`;
+            pctx.textAlign = 'center';
+            pctx.textBaseline = 'middle';
+            pctx.fillStyle = this.archetypeMeta.color;
+            pctx.fillText(roleText, roleX + pc.roleW / 2, pillY + pillH / 2 + 0.5);
+            nameX = roleX + pc.roleW + gap;
           }
 
-          ctx.font = `800 ${nameFontSize}px system-ui, sans-serif`;
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.lineJoin = 'round';
-          ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
-          ctx.lineWidth = 3;
-          ctx.strokeText(labelText, nameX, pillY + pillH / 2 + 0.5);
-          ctx.fillStyle = this.isPlayer ? '#fde047' : '#ffffff';
-          ctx.fillText(labelText, nameX, pillY + pillH / 2 + 0.5);
-          ctx.textBaseline = 'alphabetic';
+          pctx.font = `800 ${nameFontSize}px system-ui, sans-serif`;
+          pctx.textAlign = 'left';
+          pctx.textBaseline = 'middle';
+          pctx.lineJoin = 'round';
+          pctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
+          pctx.lineWidth = 3;
+          pctx.strokeText(labelText, nameX, pillY + pillH / 2 + 0.5);
+          pctx.fillStyle = this.isPlayer ? '#fde047' : '#ffffff';
+          pctx.fillText(labelText, nameX, pillY + pillH / 2 + 0.5);
 
-          // Bounty Leader golden crown badge (3+ elims)
-          if (Game.bountyLeader === this) {
-            ctx.font = `900 ${Math.round(12 * plateScale)}px system-ui, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#fde047';
-            ctx.fillText('👑', 0, pillY - 4);
-          } else if (!this.isPlayer && this.pingTarget && Game.time < this.pingTarget.expiresAt) {
-            ctx.fillStyle = '#67e8f9';
-            ctx.font = '900 10px system-ui, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('🎯', 0, pillY - 5);
+          if (isBounty) {
+            pctx.font = `900 ${Math.round(12 * plateScale)}px system-ui, sans-serif`;
+            pctx.textAlign = 'center';
+            pctx.textBaseline = 'alphabetic';
+            pctx.fillStyle = '#fde047';
+            pctx.fillText('👑', cx, pillY - 3);
+          } else if (isPinged) {
+            pctx.fillStyle = '#67e8f9';
+            pctx.font = '900 10px system-ui, sans-serif';
+            pctx.textAlign = 'center';
+            pctx.textBaseline = 'alphabetic';
+            pctx.fillText('🎯', cx, pillY - 4);
           }
+          pctx.restore();
+          return this._plateCanvas;
+        }
 
+        drawOverheadPlate(ctx) {
+          if (this.despawned || !this.isAlive) return;
+          const plateCanvas = this._ensureOverheadPlateCanvas();
+          if (!plateCanvas) return;
+          const rx = Math.round(this.x);
+          const ry = Math.round(this.y - (this.z || 0) * INV_CAMERA_PITCH);
+          const isMobileCompact = Boolean(DeviceOptimizer.current && DeviceOptimizer.current.isCompact);
+          const barBottomY = (AssetLoader.getSprite(this.charKey) ? -37 : -this.radius - 6) - (isMobileCompact ? 4 : 0);
+
+          ctx.save();
+          ctx.translate(rx, ry);
+          ctx.scale(1.0, INV_CAMERA_PITCH);
+          // Single GPU blit of cached nameplate (ZERO per-frame ctx.fillText in world render loop!)
+          ctx.drawImage(plateCanvas, -Math.round(plateCanvas.width * 0.5), barBottomY - plateCanvas.height + 8);
           ctx.restore();
         }
 
@@ -15582,32 +15937,15 @@
           const h = window.innerHeight;
           ctx.save();
 
-          // Visibility-reducing fog / blizzard whiteout in northern snowstorm (cached RadialGradient — zero per-frame allocation)
+          // Pre-baked 512x512 weather fog vignette sprite (ZERO per-frame createRadialGradient)
           if (mods.visibilityPenalty > 0) {
-            const penBucket = Math.round(mods.visibilityPenalty * 20);
-            const gradKey = `${cfg.kind}|${w}|${h}|${penBucket}`;
-            if (!this._cachedOverlayGrad || this._cachedOverlayGradKey !== gradKey) {
-              const cx = w / 2;
-              const cy = h / 2;
-              const clearRadius = Math.max(120, Math.min(w, h) * (0.48 - mods.visibilityPenalty * 0.36));
-              const outerRadius = Math.max(clearRadius + 80, Math.hypot(w, h) * 0.56);
-              const grad = ctx.createRadialGradient(cx, cy, clearRadius * 0.5, cx, cy, outerRadius);
-              if (cfg.kind === 'SNOWSTORM') {
-                grad.addColorStop(0, 'rgba(226, 240, 255, 0.05)');
-                grad.addColorStop(0.45, 'rgba(203, 225, 248, 0.38)');
-                grad.addColorStop(1, 'rgba(186, 214, 245, 0.84)');
-              } else if (cfg.kind === 'FOREST_RAIN') {
-                grad.addColorStop(0, 'rgba(10, 25, 47, 0.04)');
-                grad.addColorStop(1, 'rgba(8, 20, 38, 0.34)');
-              } else {
-                grad.addColorStop(0, 'rgba(20, 20, 32, 0.04)');
-                grad.addColorStop(1, `rgba(28, 25, 23, ${mods.visibilityPenalty * 0.65})`);
-              }
-              this._cachedOverlayGrad = grad;
-              this._cachedOverlayGradKey = gradKey;
+            const kindKey = cfg.kind === 'SNOWSTORM' ? 'SNOWSTORM' : (cfg.kind === 'FOREST_RAIN' ? 'FOREST_RAIN' : 'DUST');
+            const vignette = getPrebakedFogVignette(kindKey);
+            if (vignette) {
+              ctx.globalAlpha = Math.max(0.25, Math.min(1.0, 0.45 + mods.visibilityPenalty * 0.85));
+              ctx.drawImage(vignette, 0, 0, w, h);
+              ctx.globalAlpha = 1.0;
             }
-            ctx.fillStyle = this._cachedOverlayGrad;
-            ctx.fillRect(0, 0, w, h);
           }
 
           if (!PlayerData.reducedMotion) {
@@ -15900,7 +16238,16 @@
         init(spawnX, spawnY) {
           isPaused = false;
           this.state = 'DROPPING';
+          this.frameTick = 0;
+          _nextBotIndex = 0;
           document.body.dataset.state = 'dropping';
+          document.body.classList.add('in-match');
+          if (dynamicResolutionScale !== 1.0) {
+            dynamicResolutionScale = 1.0;
+            resizeCanvas();
+          }
+          const guard = getAdaptiveResGuard();
+          if (guard) guard.reset();
           this.time = 0;
           this.aliveCount = TOTAL_FIGHTERS;
           this.matchFinished = false;
@@ -15948,7 +16295,7 @@
 
           projectilePoolManager.releaseAll();
           for (let i = 0; i < MAX_PARTICLES; i++) particlePool[i].active = false;
-          for (let i = 0; i < MAX_TEXTS; i++) damageTextPool[i].active = false;
+          clearFloatingDamageTexts();
           for (let i = 0; i < MAX_LOOT; i++) lootPool[i].active = false;
           for (let i = 0; i < MAX_EMBERS; i++) emberPool[i].active = false;
           for (let i = 0; i < MAX_SUPPLY_CRATES; i++) supplyCratePool[i].active = false;
@@ -16078,13 +16425,8 @@
             if (pt.alpha <= 0) pt.active = false;
           }
 
-          for (let i = 0; i < damageTextPool.length; i++) {
-            const dt = damageTextPool[i];
-            if (!dt.active) continue;
-            dt.y += dt.vy * (deltaTime * 60);
-            dt.alpha -= (dt.callout ? 0.012 : 0.025) * (deltaTime * 60);
-            if (dt.alpha <= 0) dt.active = false;
-          }
+          this.frameTick = ((this.frameTick || 0) + 1) & 0x7fffffff;
+          stepFloatingDamageTexts(deltaTime, PlayerData.reducedMotion);
 
           // Hit-stop (Part F.1)
           if (this.hitStopTimer > 0) {
@@ -16497,6 +16839,7 @@
             if (this.playerDeathDelay > 0) return;
             this.state = 'GAMEOVER';
             document.body.dataset.state = 'gameover';
+            document.body.classList.remove('in-match');
             this.finishMatch(false, this.pendingPlacement || Math.max(1, this.aliveCount + 1));
           } else if (this.victoryPending) {
             const livingMates = (typeof SquadEngine !== 'undefined' && SquadEngine.getLivingSquadmateCount)
@@ -16506,6 +16849,7 @@
             if (squadAlive > 0) {
               this.state = 'GAMEOVER';
               document.body.dataset.state = 'gameover';
+              document.body.classList.remove('in-match');
               AudioEngine.sfxVictory();
               this.finishMatch(true, 1);
             }
@@ -16548,23 +16892,32 @@
           this.playerAggroSet.clear();
           const p = this.player;
           if (!p || !p.isAlive) return;
-          const candidates = this._aggroCandidates;
-          candidates.length = 0;
+          // Zero-GC top-2 nearest aggro selection (no temporary objects, no .sort() closure)
+          const maxD2 = 660 * 660;
+          let best1 = null;
+          let best1D2 = maxD2 + 1;
+          let best2 = null;
+          let best2D2 = maxD2 + 1;
           for (let i = 0; i < this.entities.length; i++) {
             const ent = this.entities[i];
             if (!ent.isAlive || ent.isPlayer) continue;
-            const d = Math.hypot(ent.x - p.x, ent.y - p.y);
-            if (d <= 660) {
-              candidates.push({ ent, d });
+            const dx = ent.x - p.x;
+            const dy = ent.y - p.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= maxD2) {
+              if (d2 < best1D2) {
+                best2 = best1;
+                best2D2 = best1D2;
+                best1 = ent;
+                best1D2 = d2;
+              } else if (d2 < best2D2) {
+                best2 = ent;
+                best2D2 = d2;
+              }
             }
           }
-          if (candidates.length > 2) {
-            candidates.sort((a, b) => a.d - b.d);
-          }
-          const cap = Math.min(2, candidates.length);
-          for (let i = 0; i < cap; i++) {
-            this.playerAggroSet.add(candidates[i].ent);
-          }
+          if (best1) this.playerAggroSet.add(best1);
+          if (best2) this.playerAggroSet.add(best2);
         },
 
         recomputeBountyLeader(announce = false) {
@@ -16959,16 +17312,19 @@
           const wy = cy * size;
           const wx2 = wx + size;
           const wy2 = wy + size;
-          const pxSize = Math.round(size * this.pixelScale);
+          // Pre-squashed 512x368 chunk canvases (0.5 X, 0.36 Y matching 0.72 pitch & 256x184 tiles — never 2048/4096)
+          const pxW = Math.round(size * this.pixelScale);
+          const pxH = Math.round(size * this.pixelScale * CAMERA_PITCH);
 
           // Recycle evicted offscreen chunk canvases to eliminate GPU texture churn on 4 GB Android devices
           let off = this._freeCanvases.length > 0 ? this._freeCanvases.pop() : document.createElement('canvas');
-          if (off.width !== pxSize || off.height !== pxSize) {
-            off.width = pxSize;
-            off.height = pxSize;
+          if (off.width !== pxW || off.height !== pxH) {
+            off.width = pxW;
+            off.height = pxH;
           }
           const tctx = off.getContext('2d', { alpha: false });
-          tctx.setTransform(this.pixelScale, 0, 0, this.pixelScale, -wx * this.pixelScale, -wy * this.pixelScale);
+          const scaleY = this.pixelScale * CAMERA_PITCH;
+          tctx.setTransform(this.pixelScale, 0, 0, scaleY, -wx * this.pixelScale, -wy * scaleY);
 
           // Reuse pre-created boot-cached CanvasPatterns from pre-scaled 256x256 biome tiles
           const fallbackColors = BIOME_FALLBACK_COLORS;
@@ -17202,7 +17558,7 @@
         },
 
         drawVisible(ctx, viewLeft, viewTop, viewRight, viewBottom) {
-          initIsland25DWorld();
+          if (!ISLAND_WORLD_DATA) initIsland25DWorld();
           this._syncCacheState();
           const size = this.chunkSize;
           const maxChunkIdx = Math.ceil(ARENA_WIDTH / size) - 1;
@@ -17760,7 +18116,18 @@
             slot.ref = obs;
           }
         }
-        if (typeof islandStaticProps !== 'undefined') {
+        if (staticPropSpatialHash && _spatialHashInitialized) {
+          staticPropSpatialHash.queryBounds(viewLeft, viewTop, viewRight, viewBottom, _frustumStaticScratch);
+          for (let i = 0; i < _frustumStaticScratch.length && sortCount < MAX_YSORT_ITEMS; i++) {
+            const sp = _frustumStaticScratch[i];
+            if (sp.x >= viewLeft && sp.x <= viewRight && sp.y >= viewTop && sp.y <= viewBottom) {
+              const slot = worldSortQueue[sortCount++];
+              slot.kind = 6;
+              slot.sortY = sp.footY;
+              slot.ref = sp;
+            }
+          }
+        } else if (typeof islandStaticProps !== 'undefined') {
           for (let i = 0; i < islandStaticProps.length && sortCount < MAX_YSORT_ITEMS; i++) {
             const sp = islandStaticProps[i];
             // viewLeft..viewBottom already include the 120px viewport frustum margin
@@ -18022,21 +18389,22 @@
           }
         }
 
-        // LAYER 4.8: Diegetic 520u Circular Fog-of-War Horizon Ring + Squad Overlays
+        // LAYER 4.8: Diegetic 520u Circular Fog-of-War Horizon Ring + Pre-Baked 512x512 Vignette
         if (fogActive) {
           CTX.save();
-          CTX.strokeStyle = 'rgba(139, 92, 246, 0.28)';
+          const fogVignette = getPrebakedFogVignette('VISION');
+          if (fogVignette) {
+            // Single scaled drawImage aligned to exact 520u world vision boundary (zero destination-out / radial gradient)
+            const halfSpan = VISION_RADIUS / 0.56;
+            CTX.drawImage(fogVignette, fogPx - halfSpan, fogPy - halfSpan, halfSpan * 2, halfSpan * 2);
+          }
+          CTX.strokeStyle = 'rgba(139, 92, 246, 0.30)';
           CTX.lineWidth = 3;
           CTX.setLineDash([14, 10]);
           CTX.beginPath();
           CTX.arc(fogPx, fogPy, VISION_RADIUS, 0, Math.PI * 2);
           CTX.stroke();
           CTX.setLineDash([]);
-          CTX.strokeStyle = 'rgba(15, 23, 42, 0.42)';
-          CTX.lineWidth = 44;
-          CTX.beginPath();
-          CTX.arc(fogPx, fogPy, VISION_RADIUS + 22, 0, Math.PI * 2);
-          CTX.stroke();
           CTX.restore();
         }
         if (typeof SquadEngine !== 'undefined') {
@@ -18047,31 +18415,8 @@
           drawWaypointBeacon(CTX);
         }
 
-        // LAYER 5: Floating Damage Numbers & Elimination Callouts (zero shadowBlur)
-        CTX.textAlign = 'center';
-        for (let i = 0; i < damageTextPool.length; i++) {
-          const dt = damageTextPool[i];
-          if (!dt.active || dt.x < viewLeft || dt.x > viewRight || dt.y < viewTop || dt.y > viewBottom) continue;
-          CTX.save();
-          CTX.globalAlpha = Math.max(0, dt.alpha);
-          CTX.lineJoin = 'round';
-          if (dt.callout) {
-            CTX.font = '900 15px system-ui, sans-serif';
-            CTX.strokeStyle = 'rgba(2, 6, 23, 0.92)';
-            CTX.lineWidth = 4;
-            CTX.strokeText(dt.text, dt.x, dt.y);
-            CTX.fillStyle = dt.color;
-            CTX.fillText(dt.text, dt.x, dt.y);
-          } else {
-            CTX.font = 'bold 14px system-ui, sans-serif';
-            CTX.strokeStyle = 'rgba(2, 6, 23, 0.88)';
-            CTX.lineWidth = 3;
-            CTX.strokeText(dt.text, dt.x, dt.y);
-            CTX.fillStyle = dt.color;
-            CTX.fillText(dt.text, dt.x, dt.y);
-          }
-          CTX.restore();
-        }
+        // LAYER 5: Color-Coded Upright Floating Damage Numbers & Elimination Callouts (zero shadowBlur, zero GC)
+        renderFloatingDamageTexts(CTX, INV_CAMERA_PITCH, viewLeft, viewRight, viewTop, viewBottom);
 
         Camera.restore(CTX);
         WeatherSystem.drawScreenOverlay(CTX);
@@ -18527,6 +18872,8 @@
       let frameCount = 0;
       let fpsTimer = 0;
       let currentFps = 60;
+      let smoothedFrameMs = 9.0;
+      let smoothedWorkMs = 6.0;
       let lastIdleRender = 0;
       let hiddenMusicMode = null;
 
@@ -18553,6 +18900,7 @@
       }
 
       function gameLoop(currentTime) {
+        const frameWorkStart = performance.now();
         const active = Game.state === 'PLAYING' || Game.state === 'DROPPING' || (typeof HudEditor !== 'undefined' && HudEditor.isOpen);
 
         if (!active && currentTime - lastIdleRender < 200) {
@@ -18571,16 +18919,6 @@
         lastTime = currentTime;
         const deltaTime = Math.min(rawDelta, 0.05);
 
-        frameCount++;
-        fpsTimer += rawDelta;
-        if (fpsTimer >= 1) {
-          currentFps = Math.round(frameCount / fpsTimer);
-          frameCount = 0;
-          fpsTimer = 0;
-          const fpsElement = document.getElementById('fps-counter');
-          if (fpsElement) fpsElement.textContent = `${currentFps} FPS`;
-        }
-
         if (!isPaused) {
           // Fixed-timestep sub-stepping (dt <= 0.05s, sub-steps <= 1/60s) eliminates projectile tunneling & wall clipping
           const MAX_SUB_STEP = 1 / 60;
@@ -18592,6 +18930,43 @@
           }
         }
         renderCanvas();
+
+        // Measure real frame time + update Adaptive Resolution Guard & live FPS/ms pill
+        const workMs = Math.max(0.5, performance.now() - frameWorkStart);
+        const intervalMs = Math.max(1, Math.min(200, rawDelta * 1000));
+        smoothedWorkMs += (workMs - smoothedWorkMs) * 0.16;
+        smoothedFrameMs += (intervalMs - smoothedFrameMs) * 0.16;
+
+        const guard = getAdaptiveResGuard();
+        if (guard && Game.state === 'PLAYING' && !isPaused && !PlayerData.batterySaver30Fps) {
+          const snap = guard.recordFrame(intervalMs, deltaTime, true);
+          if (snap.changed && snap.scale !== dynamicResolutionScale) {
+            dynamicResolutionScale = snap.scale;
+            resizeCanvas();
+          }
+        }
+
+        frameCount++;
+        fpsTimer += rawDelta;
+        if (fpsTimer >= 0.45) {
+          currentFps = Math.round(frameCount / fpsTimer);
+          frameCount = 0;
+          fpsTimer = 0;
+          const fpsElement = document.getElementById('fps-counter');
+          if (fpsElement) {
+            const perfMod = window.__AR_MATCH_PERF__;
+            const displayMs = smoothedFrameMs > 20 ? Math.max(smoothedWorkMs, smoothedFrameMs) : smoothedWorkMs;
+            if (perfMod && perfMod.formatFpsDiagnostics) {
+              const diag = perfMod.formatFpsDiagnostics(currentFps, displayMs);
+              fpsElement.textContent = diag.label;
+              fpsElement.style.color = diag.color;
+            } else {
+              const roundedMs = Math.max(1, Math.round(displayMs));
+              fpsElement.textContent = `${currentFps} FPS · ${roundedMs}ms`;
+              fpsElement.style.color = roundedMs <= 16 ? '#4ade80' : (roundedMs <= 26 ? '#fbbf24' : '#fb7185');
+            }
+          }
+        }
         requestAnimationFrame(gameLoop);
       }
 
@@ -19017,6 +19392,7 @@
         showLobby() {
           stopKillcamAnimation();
           document.body.dataset.state = 'lobby';
+          document.body.classList.remove('in-match');
           this.lobbyScreen.classList.remove('hidden');
           this.shopScreen.classList.add('hidden');
           this.gameoverScreen.classList.add('hidden');
@@ -19037,6 +19413,7 @@
         },
 
         showHUD() {
+          document.body.classList.add('in-match');
           this.lobbyScreen.classList.add('hidden');
           this.shopScreen.classList.add('hidden');
           this.gameoverScreen.classList.add('hidden');
@@ -19928,6 +20305,8 @@
         Input.reset();
         isPaused = false;
         while (killFeedTimers.length) clearTimeout(killFeedTimers.pop());
+        clearFloatingDamageTexts();
+        document.body.classList.remove('in-match');
         const resetPoolList = [
           projectilePool, particlePool, damageTextPool, lootPool, emberPool,
           supplyCratePool, reactionRingPool, steamCloudPool, hitArcPool, frostPatchPool
@@ -21044,6 +21423,9 @@
       function setGraphicsQuality(q) {
         if (!['low', 'medium', 'high'].includes(q)) return;
         PlayerData.graphicsQuality = q;
+        dynamicResolutionScale = 1.0;
+        const guard = getAdaptiveResGuard();
+        if (guard) guard.reset();
         const cap = getActiveParticlePoolLimit();
         for (let i = cap; i < particlePool.length; i++) particlePool[i].active = false;
         PlayerData.save();
@@ -21456,6 +21838,7 @@
             Game.player.isGrounded = true;
             Game.state = 'PLAYING';
             document.body.dataset.state = 'playing';
+            document.body.classList.add('in-match');
             Camera.zoomMode = 'auto';
             UIController.showHUD();
             updateHUD();

@@ -70,12 +70,12 @@ service cloud.firestore {
       return stats is map
         && stats.keys().hasAll(['wins', 'elims', 'matches'])
         && stats.keys().hasOnly(['wins', 'elims', 'matches', 'damageDealt', 'revives', 'top10'])
-        && stats.wins is int && stats.wins >= 0 && stats.wins <= 1000000
-        && stats.elims is int && stats.elims >= 0 && stats.elims <= 5000000
-        && stats.matches is int && stats.matches >= 0 && stats.matches <= 1000000
-        && (!('damageDealt' in stats) || (stats.damageDealt is int && stats.damageDealt >= 0 && stats.damageDealt <= 999999999))
-        && (!('revives' in stats) || (stats.revives is int && stats.revives >= 0 && stats.revives <= 1000000))
-        && (!('top10' in stats) || (stats.top10 is int && stats.top10 >= 0 && stats.top10 <= 1000000));
+        && stats.wins is number && stats.wins >= 0 && stats.wins <= 1000000
+        && stats.elims is number && stats.elims >= 0 && stats.elims <= 5000000
+        && stats.matches is number && stats.matches >= 0 && stats.matches <= 1000000
+        && (!('damageDealt' in stats) || (stats.damageDealt is number && stats.damageDealt >= 0 && stats.damageDealt <= 999999999))
+        && (!('revives' in stats) || (stats.revives is number && stats.revives >= 0 && stats.revives <= 1000000))
+        && (!('top10' in stats) || (stats.top10 is number && stats.top10 >= 0 && stats.top10 <= 1000000));
     }
 
     function isValidOptionalStringList(data, key, maxLen) {
@@ -84,19 +84,19 @@ service cloud.firestore {
     }
 
     function isValidOptionalMap(data, key, maxKeys) {
-      return !(key in data) || (data[key] is map && data[key].keys().size() <= maxKeys);
+      return !(key in data) || data[key] == null || (data[key] is map && data[key].keys().size() <= maxKeys);
     }
 
     function isValidStatTiers(tiers) {
       return tiers is map
         && tiers.keys().hasOnly(['PWR', 'FOC', 'AGI', 'VIT', 'maxHealth', 'movementSpeed', 'attackPower'])
-        && (!('PWR' in tiers) || (tiers.PWR is int && tiers.PWR >= 0 && tiers.PWR <= 25))
-        && (!('FOC' in tiers) || (tiers.FOC is int && tiers.FOC >= 0 && tiers.FOC <= 25))
-        && (!('AGI' in tiers) || (tiers.AGI is int && tiers.AGI >= 0 && tiers.AGI <= 25))
-        && (!('VIT' in tiers) || (tiers.VIT is int && tiers.VIT >= 0 && tiers.VIT <= 25))
-        && (!('maxHealth' in tiers) || (tiers.maxHealth is int && tiers.maxHealth >= 0 && tiers.maxHealth <= 25))
-        && (!('movementSpeed' in tiers) || (tiers.movementSpeed is int && tiers.movementSpeed >= 0 && tiers.movementSpeed <= 25))
-        && (!('attackPower' in tiers) || (tiers.attackPower is int && tiers.attackPower >= 0 && tiers.attackPower <= 25));
+        && (!('PWR' in tiers) || (tiers.PWR is number && tiers.PWR >= 0 && tiers.PWR <= 25))
+        && (!('FOC' in tiers) || (tiers.FOC is number && tiers.FOC >= 0 && tiers.FOC <= 25))
+        && (!('AGI' in tiers) || (tiers.AGI is number && tiers.AGI >= 0 && tiers.AGI <= 25))
+        && (!('VIT' in tiers) || (tiers.VIT is number && tiers.VIT >= 0 && tiers.VIT <= 25))
+        && (!('maxHealth' in tiers) || (tiers.maxHealth is number && tiers.maxHealth >= 0 && tiers.maxHealth <= 25))
+        && (!('movementSpeed' in tiers) || (tiers.movementSpeed is number && tiers.movementSpeed >= 0 && tiers.movementSpeed <= 25))
+        && (!('attackPower' in tiers) || (tiers.attackPower is number && tiers.attackPower >= 0 && tiers.attackPower <= 25));
     }
 
     function isValidOptionalStringOrNull(data, key, maxLen) {
@@ -126,11 +126,11 @@ service cloud.firestore {
         && isValidFriendCode(data.friendCode)
         && isValidAuthProvider(data.authProvider)
         && data.isPublic is bool
-        && data.level is int && data.level >= 1 && data.level <= 100
-        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
-        && data.coins is int && data.coins >= 0 && data.coins <= 999999999
-        && data.crystals is int && data.crystals >= 0 && data.crystals <= 999999999
-        && data.gems is int && data.gems >= 0 && data.gems <= 999999999
+        && data.level is number && data.level >= 1 && data.level <= 100
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.coins is number && data.coins >= 0 && data.coins <= 999999999
+        && data.crystals is number && data.crystals >= 0 && data.crystals <= 999999999
+        && data.gems is number && data.gems >= 0 && data.gems <= 999999999
         && isValidUnlockedChampions(data.unlockedChampions)
         && isValidChampion(data.selectedChampion)
         && isValidOptionalStringList(data, 'unlockedRunes', 12)
@@ -140,8 +140,8 @@ service cloud.firestore {
         && (!('statTiers' in data) || isValidStatTiers(data.statTiers))
         && isValidCareerStats(data.careerStats)
         && isValidOptionalMap(data, 'hudLayouts', 4)
-        && (!('createdAtMs' in data) || (data.createdAtMs is int && data.createdAtMs >= 0))
-        && (!('updatedAtMs' in data) || (data.updatedAtMs is int && data.updatedAtMs >= 0))
+        && (!('createdAtMs' in data) || (data.createdAtMs is number && data.createdAtMs >= 0))
+        && (!('updatedAtMs' in data) || (data.updatedAtMs is number && data.updatedAtMs >= 0))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -152,32 +152,20 @@ service cloud.firestore {
           'level', 'xp', 'coins', 'crystals', 'gems',
           'unlockedChampions', 'selectedChampion', 'unlockedRunes', 'equippedRune',
           'unlockedTrails', 'equippedTrail', 'statTiers', 'careerStats', 'hudLayouts',
-          'updatedAtMs', 'updatedAt'
+          'createdAtMs', 'updatedAtMs', 'updatedAt'
         ])
-        && incoming().uid == existing().uid
-        && incoming().friendCode == existing().friendCode
-        && incoming().createdAt == existing().createdAt
+        && 'uid' in existing() && incoming().uid == existing().uid
+        && 'friendCode' in existing() && incoming().friendCode == existing().friendCode
+        && 'createdAt' in existing() && incoming().createdAt == existing().createdAt
         && (!('createdAtMs' in existing()) || incoming().createdAtMs == existing().createdAtMs)
         && incoming().updatedAt == request.time;
     }
 
     function isLegacyUserSchemaRepair() {
-      return (
-          !existing().keys().hasOnly([
-            'uid', 'displayName', 'displayNameLower', 'friendCode', 'authProvider',
-            'isPublic', 'level', 'xp', 'coins', 'crystals', 'gems',
-            'unlockedChampions', 'selectedChampion', 'unlockedRunes', 'equippedRune',
-            'unlockedTrails', 'equippedTrail', 'statTiers', 'careerStats', 'hudLayouts',
-            'createdAtMs', 'updatedAtMs', 'createdAt', 'updatedAt'
-          ])
-          || !('uid' in existing()) || existing().uid != request.auth.uid
-          || !('friendCode' in existing()) || !isValidFriendCode(existing().friendCode)
-          || !('createdAt' in existing()) || !(existing().createdAt is timestamp)
-          || !('createdAtMs' in existing()) || !(existing().createdAtMs is int)
-        )
+      return !isValidUserProfile(existing())
         && (!('friendCode' in existing()) || !isValidFriendCode(existing().friendCode) || incoming().friendCode == existing().friendCode)
         && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt)
-        && (!('createdAtMs' in existing()) || !(existing().createdAtMs is int) || incoming().createdAtMs == existing().createdAtMs)
+        && (!('createdAtMs' in existing()) || !(existing().createdAtMs is number) || existing().createdAtMs < 0 || incoming().createdAtMs == existing().createdAtMs)
         && incoming().updatedAt == request.time;
     }
 

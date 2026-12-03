@@ -302,10 +302,16 @@ function hasCleanFirestoreUserSchema(remote, expectedUid = '') {
   }
   if (expectedUid && remote.uid !== expectedUid) return false;
   if (!validateChampionName(remote.displayName).valid) return false;
+  if (typeof remote.displayNameLower !== 'string' || !validateChampionName(remote.displayNameLower).valid || remote.displayNameLower !== remote.displayNameLower.toLowerCase()) return false;
   if (!FRIEND_CODE_RE.test(String(remote.friendCode || ''))) return false;
   if (!ALLOWED_AUTH_PROVIDERS.has(String(remote.authProvider || ''))) return false;
+  if (typeof remote.isPublic !== 'boolean') return false;
+  if (!Array.isArray(remote.unlockedChampions) || remote.unlockedChampions.length < 1 || remote.unlockedChampions.length > 5) return false;
+  if (!['BERSERKER', 'TIDECALLER', 'SHADOW'].includes(remote.selectedChampion)) return false;
+  if (!remote.careerStats || typeof remote.careerStats !== 'object' || Array.isArray(remote.careerStats)) return false;
   if (!isFirestoreTimestamp(remote.createdAt)) return false;
-  if ('createdAtMs' in remote && (!Number.isInteger(remote.createdAtMs) || remote.createdAtMs < 0)) return false;
+  if (!isFirestoreTimestamp(remote.updatedAt)) return false;
+  if ('createdAtMs' in remote && (typeof remote.createdAtMs !== 'number' || !Number.isFinite(remote.createdAtMs) || remote.createdAtMs < 0)) return false;
   return true;
 }
 
@@ -1514,42 +1520,53 @@ class AuthServiceImpl {
           finalMerged.friendCode = remote.friendCode;
         }
         if (typeof remote.createdAtMs === 'number' && Number.isFinite(remote.createdAtMs) && remote.createdAtMs >= 0) {
-          finalMerged.createdAtMs = Math.floor(remote.createdAtMs);
+          finalMerged.createdAtMs = remote.createdAtMs;
         }
         finalMerged.updatedAtMs = Date.now();
         this.profile = finalMerged;
         opType = OperationType.UPDATE;
 
-        if (hasCleanFirestoreUserSchema(remote, uid)) {
-          await updateDoc(ref, {
-            displayName: finalMerged.displayName,
-            displayNameLower: finalMerged.displayNameLower,
-            authProvider: finalMerged.authProvider,
-            level: finalMerged.level,
-            xp: finalMerged.xp,
-            coins: finalMerged.coins,
-            crystals: finalMerged.crystals,
-            gems: finalMerged.gems,
-            unlockedChampions: finalMerged.unlockedChampions,
-            selectedChampion: finalMerged.selectedChampion,
-            unlockedRunes: finalMerged.unlockedRunes,
-            equippedRune: finalMerged.equippedRune,
-            unlockedTrails: finalMerged.unlockedTrails,
-            equippedTrail: finalMerged.equippedTrail,
-            statTiers: finalMerged.statTiers,
-            careerStats: finalMerged.careerStats,
-            hudLayouts: finalMerged.hudLayouts,
-            isPublic: true,
-            updatedAtMs: finalMerged.updatedAtMs,
-            updatedAt: serverTimestamp(),
-          });
-        } else {
-          // Repair legacy/extra-key documents cleanly into strict schema while preserving valid createdAt
-          await setDoc(ref, {
+        const writeCleanRepair = () =>
+          setDoc(ref, {
             ...finalMerged,
             createdAt: isFirestoreTimestamp(remote.createdAt) ? remote.createdAt : serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+
+        if (hasCleanFirestoreUserSchema(remote, uid)) {
+          try {
+            await updateDoc(ref, {
+              displayName: finalMerged.displayName,
+              displayNameLower: finalMerged.displayNameLower,
+              authProvider: finalMerged.authProvider,
+              level: finalMerged.level,
+              xp: finalMerged.xp,
+              coins: finalMerged.coins,
+              crystals: finalMerged.crystals,
+              gems: finalMerged.gems,
+              unlockedChampions: finalMerged.unlockedChampions,
+              selectedChampion: finalMerged.selectedChampion,
+              unlockedRunes: finalMerged.unlockedRunes,
+              equippedRune: finalMerged.equippedRune,
+              unlockedTrails: finalMerged.unlockedTrails,
+              equippedTrail: finalMerged.equippedTrail,
+              statTiers: finalMerged.statTiers,
+              careerStats: finalMerged.careerStats,
+              hudLayouts: finalMerged.hudLayouts,
+              isPublic: true,
+              updatedAtMs: finalMerged.updatedAtMs,
+              updatedAt: serverTimestamp(),
+            });
+          } catch (updateErr) {
+            if (String(updateErr?.code || '') === 'permission-denied') {
+              await writeCleanRepair();
+            } else {
+              throw updateErr;
+            }
+          }
+        } else {
+          // Repair legacy/extra-key documents cleanly into strict schema while preserving valid createdAt
+          await writeCleanRepair();
         }
         this.lastSyncedAt = Date.now();
         this._persistCloudCache(finalMerged);
@@ -1590,12 +1607,25 @@ class AuthServiceImpl {
     if (auth && auth.currentUser && db && !this.sandboxAuth) {
       try {
         await updateProfile(auth.currentUser, { displayName: clean }).catch(() => null);
-        await updateDoc(doc(db, 'users', uid), {
-          displayName: clean,
-          displayNameLower: lower,
-          updatedAtMs: Date.now(),
-          updatedAt: serverTimestamp(),
-        });
+        try {
+          await updateDoc(doc(db, 'users', uid), {
+            displayName: clean,
+            displayNameLower: lower,
+            updatedAtMs: Date.now(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (nameErr) {
+          if (String(nameErr?.code || '') === 'permission-denied') {
+            const repaired = await this.syncProfile({
+              ...(this.profile || {}),
+              displayName: clean,
+              playerName: clean,
+            });
+            if (!repaired?.ok) throw nameErr;
+          } else {
+            throw nameErr;
+          }
+        }
         this.user = { ...this.user, displayName: clean };
         if (this.profile) {
           this.profile = { ...this.profile, displayName: clean, displayNameLower: lower, updatedAtMs: Date.now() };
