@@ -9,12 +9,13 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Serve static assets from dist
+// Serve static assets from dist (avoid exposing project root files when built)
 const distDir = path.join(__dirname, 'dist');
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
+} else {
+  app.use(express.static(__dirname));
 }
-app.use(express.static(__dirname));
 
 // Health check endpoint for Cloud Run
 app.get('/health', (_req, res) => {

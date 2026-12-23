@@ -22,7 +22,9 @@
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/arcane/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="./assets/arcane/icon-192.png" />
+    <script type="module" src="/src/debugReport.js"></script>
     <script type="module" src="/src/firebase/cloudSync.ts"></script>
+    <script type="module" src="/src/game/pixiRenderer.ts"></script>
     <script type="module" src="/src/game/island25d.ts"></script>
     <script type="module" src="/src/game/deploySync.ts"></script>
     <script type="module" src="/src/game/navMesh.ts"></script>
@@ -2162,13 +2164,50 @@
       body[data-state="playing"] #btn-quick-use {
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38) !important;
       }
+      #pixiGameCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        touch-action: none;
+        display: block;
+      }
+      #hudOverlayCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        pointer-events: none;
+        display: block;
+      }
+      #pixiGameCanvas.hidden,
+      #hudOverlayCanvas.hidden,
+      #gameCanvas.hidden {
+        display: none !important;
+      }
+      .lobby-sandbox-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        background: rgba(6, 78, 59, 0.72);
+        color: #6ee7b7;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
       #fps-counter {
         display: inline-flex !important;
         align-items: center;
         padding: 3px 7px;
         border-radius: 999px;
         border: 1px solid rgba(148, 163, 184, 0.28);
-        background: rgba(8, 12, 24, 0.84);
+        background: rgba(10, 14, 28, 0.88);
         font-size: 10px;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
@@ -2809,19 +2848,30 @@
         font-size: 9.5px;
       }
       html[data-device-profile="mobile-portrait"] #fps-counter {
-        font-size: 9px;
-        padding: 2px 6px;
+        font-size: 8.5px;
+        padding: 2px 5px;
+        white-space: nowrap;
       }
       html[data-device-profile="mobile-portrait"] .hud-tools-col {
-        min-width: auto;
+        min-width: 0;
+        flex: 1 1 auto;
+        max-width: calc(100vw - 156px);
         display: flex;
         flex-direction: column;
         align-items: flex-end;
         gap: 4px;
       }
+      html[data-device-profile="mobile-portrait"] .hud-map-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 3px;
+        max-width: 100%;
+      }
       html[data-device-profile="mobile-portrait"] .hud-status-pill {
-        font-size: 9.5px;
-        padding: 3px 8px;
+        font-size: 9px;
+        padding: 3px 6px;
+        white-space: nowrap;
       }
       html[data-device-profile="mobile-portrait"] .hud-tool {
         min-width: 48px;
@@ -5657,6 +5707,8 @@
   <body>
     <noscript><div style="position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 32px; background: #050510; color: #fff; text-align: center; font: 600 18px/1.6 system-ui;">Arcane Royale needs JavaScript enabled to run. Your local game file is intact—enable JavaScript and reopen it to enter the arena.</div></noscript>
     <canvas id="gameCanvas" role="img" aria-label="Arcane Royale battle arena">Your browser needs Canvas support to run Arcane Royale.</canvas>
+    <canvas id="pixiGameCanvas" class="hidden" aria-hidden="true"></canvas>
+    <canvas id="hudOverlayCanvas" class="hidden" aria-hidden="true"></canvas>
     <div id="vignette-overlay" aria-hidden="true"></div>
     <div id="storm-tint" aria-hidden="true"></div>
 
@@ -5709,7 +5761,7 @@
               <button type="button" id="btn-pause" class="interactive hud-tool" data-ar-click="togglePause" aria-label="Pause game">⏸</button>
             </div>
             <div class="hud-map-actions">
-              <div id="fps-counter" role="status" aria-label="Live frame rate and frame time">60 FPS · 9ms</div>
+              <div id="fps-counter" role="status" aria-label="Live frame rate, renderer mode, and frame breakdown">60 FPS · C2D · S:0 D:0 H:0</div>
               <button type="button" id="btn-zoom-toggle" class="interactive hud-tool" data-ar-click="toggleZoom" style="background: rgba(30,41,59,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 3px 8px; font-size: 10px; color: #cbd5e1; font-weight: 700; cursor: pointer; white-space: nowrap;">🔍 Auto</button>
               <button type="button" id="btn-expand-map" class="interactive hud-tool" data-ar-click="toggleMapExpand" aria-expanded="false" aria-label="Expand island map" style="background: rgba(30,41,59,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 3px 8px; font-size: 10px; color: #cbd5e1; font-weight: 700; cursor: pointer; white-space: nowrap;">🗺️ Map</button>
               <button type="button" id="btn-ping" class="interactive hud-tool" data-ar-click="pingAtAim" aria-label="Place waypoint ahead" title="Ping ahead">📍 Ping</button>
@@ -5874,7 +5926,7 @@
               <div id="login-title" class="auth-gate-title">ARCANE ROYALE</div>
               <div style="font-size: 10px; color: #94a3b8; font-weight: 700; letter-spacing: 0.7px;">SURVIVE &bull; SQUAD UP &bull; ASCEND</div>
             </div>
-            <span id="sandbox-mode-badge" class="sandbox-badge hidden">⚡ Cloud Setup Pending · Local Sandbox Mode</span>
+            <span id="sandbox-mode-badge" class="sandbox-badge">⚡ Sandbox Mode · Local Save</span>
           </div>
 
           <div class="auth-tab-bar" role="tablist" aria-label="Authentication mode">
@@ -5882,7 +5934,13 @@
             <button type="button" id="auth-tab-signup" class="auth-tab-btn" data-ar-click="switchAuthTab" data-ar-arg="signup" role="tab" aria-selected="false">Create Account</button>
           </div>
 
-          <div id="auth-error-msg" class="auth-inline-error hidden" role="alert"></div>
+          <div id="auth-error-msg" class="auth-inline-error hidden" role="alert">
+            <div id="auth-error-text"></div>
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 7px;">
+              <button type="button" id="btn-auth-copy-debug-md" class="btn-lobby-sec" data-ar-click="copyDebugLogUI" style="min-height: 26px; padding: 3px 9px; font-size: 10.5px; border-color: rgba(168, 85, 247, 0.55); color: #e9d5ff;">📋 Copy Log (.md)</button>
+              <button type="button" id="btn-auth-download-debug-md" class="btn-lobby-sec" data-ar-click="downloadDebugLogUI" style="min-height: 26px; padding: 3px 9px; font-size: 10.5px; border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7;">⬇️ Download .md</button>
+            </div>
+          </div>
           <div id="auth-info-msg" class="auth-inline-info hidden" role="status"></div>
 
           <!-- Sign In Tab -->
@@ -5917,6 +5975,9 @@
             <span style="flex: 1; height: 1px; background: rgba(148,163,184,0.2);"></span>
           </div>
 
+          <div class="auth-alt-row" style="grid-template-columns: 1fr;">
+            <button type="button" id="btn-enter-sandbox" class="btn-lobby-main" data-ar-click="authEnterSandbox" style="width: 100%; justify-content: center; padding: 10px 12px; font-size: 13px; background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(110,231,183,0.65);">⚡ Enter Arena (Local Sandbox)</button>
+          </div>
           <div class="auth-alt-row">
             <button type="button" id="btn-auth-guest" class="btn-lobby-sec" data-ar-click="authPlayAsGuest" style="justify-content: center; padding: 9px 8px; font-size: 12px; border-color: rgba(168,85,247,0.5); color: #e9d5ff;">👤 Play as Guest</button>
             <button type="button" id="btn-auth-google" class="btn-lobby-sec" data-ar-click="authSignInGoogle" style="justify-content: center; padding: 9px 8px; font-size: 12px; border-color: rgba(56,189,248,0.5); color: #bae6fd;">🔐 Google Sign-In</button>
@@ -5950,7 +6011,8 @@
           </div>
 
           <div class="lobby-topbar-actions">
-            <span id="lobby-status-dot" class="lobby-status-dot" title="Local Sandbox Mode" aria-label="Connection status"></span>
+            <span id="lobby-sandbox-badge" class="lobby-sandbox-badge hidden">Sandbox Mode · Local Save</span>
+            <span id="lobby-status-dot" class="lobby-status-dot" title="Sandbox Mode · Local Save" aria-label="Connection status"></span>
             <button type="button" id="btn-quick-mute" class="lobby-icon-btn" data-ar-click="toggleQuickMute" title="Quick Audio Mute" aria-label="Toggle audio mute" aria-pressed="false">🔊</button>
             <button type="button" id="btn-settings" class="lobby-icon-btn" data-ar-click="openSettings" title="Settings" aria-label="Open Settings">⚙️</button>
             <button type="button" id="btn-operator" class="lobby-icon-btn" data-ar-click="triggerOperatorAccess" title="Demo Supplies" aria-label="Open Demo Supplies">✨</button>
@@ -6479,9 +6541,9 @@
               <div class="settings-tile span-2" style="border-color: rgba(56, 189, 248, 0.35);">
                 <div class="settings-tile-head">
                   <span class="settings-tile-label">☁️ Arcane Cloud Sync &amp; Account</span>
-                  <span id="cloud-sync-status-pill" class="cloud-status-pill">Live Cloud Ready</span>
+                  <span id="cloud-sync-status-pill" class="cloud-status-pill">Sandbox Mode · Local Save</span>
                 </div>
-                <span id="cloud-sync-account-desc" class="settings-tile-desc">Sign in to sync progression, dual HUD profiles, Friends, and Global Top-50 Leaderboard rank across devices.</span>
+                <span id="cloud-sync-account-desc" class="settings-tile-desc">Progress, unlocks, 25-tier upgrades, and HUD layouts save instantly to localStorage. Firebase stays dormant until you flip LOCAL_SANDBOX_MODE = false.</span>
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
                   <button type="button" id="btn-cloud-manage" class="btn-lobby-sec" data-ar-click="openAccountModal" style="justify-content: center; border-color: rgba(168, 85, 247, 0.5); color: #e9d5ff;">👤 Account</button>
                   <button type="button" id="btn-cloud-sync-now" class="btn-lobby-sec" data-ar-click="cloudSyncNow" style="justify-content: center; border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7;">↻ Sync Now</button>
@@ -6491,17 +6553,21 @@
 
               <!-- 1-Tap Firebase Live Diagnostics & Security Rules Copy Helper -->
               <div id="fb-diagnostics-box" class="settings-tile span-2" style="border-color: rgba(251, 191, 36, 0.38); gap: 8px;">
-                <div class="settings-tile-head">
-                  <span class="settings-tile-label">🔥 Firebase Live Diagnostics</span>
-                  <button type="button" id="btn-fb-diag-run" class="btn-lobby-sec" data-ar-click="runFirebaseDiagnosticsUI" style="min-height: 28px; padding: 4px 10px; font-size: 11px; border-color: rgba(56, 189, 248, 0.5); color: #bae6fd;">↻ Test Live</button>
+                <div class="settings-tile-head" style="flex-wrap: wrap; gap: 6px;">
+                  <span class="settings-tile-label">🔥 Runtime &amp; Save Diagnostics</span>
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" id="btn-fb-diag-run" class="btn-lobby-sec" data-ar-click="runFirebaseDiagnosticsUI" style="min-height: 28px; padding: 4px 10px; font-size: 11px; border-color: rgba(56, 189, 248, 0.5); color: #bae6fd;">↻ Test Live</button>
+                    <button type="button" id="btn-copy-debug-md" class="btn-lobby-sec" data-ar-click="copyDebugLogUI" style="min-height: 28px; padding: 4px 10px; font-size: 11px; border-color: rgba(168, 85, 247, 0.55); color: #e9d5ff;">📋 Copy Log (.md)</button>
+                    <button type="button" id="btn-download-debug-md" class="btn-lobby-sec" data-ar-click="downloadDebugLogUI" style="min-height: 28px; padding: 4px 10px; font-size: 11px; border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7;">⬇️ Download .md</button>
+                  </div>
                 </div>
-                <span id="fb-diag-meta" class="settings-tile-desc" style="font-size: 11px; color: #94a3b8;">Live Cloud Firebase · Tap Test Live to verify Auth, Firestore, and Realtime DB.</span>
+                <span id="fb-diag-meta" class="settings-tile-desc" style="font-size: 11px; color: #94a3b8;">Local Sandbox Mode · Zero network calls (reversible flag in src/firebaseConfig.js).</span>
                 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
-                  <div id="diag-pill-auth" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 1.2; text-align: center; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.35); color: #cbd5e1;"><span>● Auth</span><span style="font-size: 9.5px; opacity: 0.9;">Testing…</span></div>
-                  <div id="diag-pill-firestore" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 1.2; text-align: center; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.35); color: #cbd5e1;"><span>● Firestore</span><span style="font-size: 9.5px; opacity: 0.9;">Testing…</span></div>
-                  <div id="diag-pill-rtdb" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 1.2; text-align: center; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.35); color: #cbd5e1;"><span>● RTDB</span><span style="font-size: 9.5px; opacity: 0.9;">Testing…</span></div>
+                  <div id="diag-pill-auth" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 1.2; text-align: center; background: rgba(6, 78, 59, 0.45); border: 1px solid rgba(52, 211, 153, 0.55); color: #6ee7b7;"><span>🟢 Auth</span><span style="font-size: 9.5px; opacity: 0.9;">Sandbox Ready</span></div>
+                  <div id="diag-pill-firestore" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 1.2; text-align: center; background: rgba(6, 78, 59, 0.45); border: 1px solid rgba(52, 211, 153, 0.55); color: #6ee7b7;"><span>🟢 Save</span><span style="font-size: 9.5px; opacity: 0.9;">Local Save</span></div>
+                  <div id="diag-pill-rtdb" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 1.2; text-align: center; background: rgba(6, 78, 59, 0.45); border: 1px solid rgba(52, 211, 153, 0.55); color: #6ee7b7;"><span>🟢 Arena</span><span style="font-size: 9.5px; opacity: 0.9;">Local Sim</span></div>
                 </div>
-                <div id="fb-diag-detail" style="font-size: 11px; line-height: 1.4; color: #cbd5e1; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 8px; padding: 6px 9px;">Checking live Firebase services...</div>
+                <div id="fb-diag-detail" style="font-size: 11px; line-height: 1.4; color: #6ee7b7; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 8px; padding: 6px 9px;">Sandbox Mode active · Local Save ready with zero Firebase network calls.</div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <button type="button" id="btn-copy-firestore-rules" class="btn-lobby-sec" data-ar-click="copyFirestoreRules" style="justify-content: center; font-size: 11.5px; border-color: rgba(52, 211, 153, 0.48); color: #6ee7b7;">📋 Copy firestore.rules</button>
                   <button type="button" id="btn-copy-rtdb-rules" class="btn-lobby-sec" data-ar-click="copyDatabaseRules" style="justify-content: center; font-size: 11.5px; border-color: rgba(251, 191, 36, 0.48); color: #fde68a;">📋 Copy database.rules.json</button>
@@ -9546,6 +9612,14 @@
                   }
                 } else {
                   this.failed.add(item.key);
+                  if (typeof window !== 'undefined' && window.__AR_DEBUG_REPORT__ && typeof window.__AR_DEBUG_REPORT__.recordDiagnosticEvent === 'function') {
+                    window.__AR_DEBUG_REPORT__.recordDiagnosticEvent(
+                      'asset',
+                      `Failed to load ${item.type} asset ${item.key} (${item.path})`,
+                      'asset/404-or-decode-failed',
+                      'ERROR'
+                    );
+                  }
                 }
                 this.loaded++;
                 if (onProgress) onProgress(this.loaded, this.total);
@@ -9661,6 +9735,9 @@
         getFog() { return this.images['fog'] || null; },
         getBuffer(key) { return this.buffers[key] || null; }
       };
+      if (typeof window !== 'undefined') {
+        window.__AR_ASSET_LOADER__ = AssetLoader;
+      }
 
       // ==========================================
       // ADAPTIVE MULTI-STATE MUSIC ENGINE (WEB AUDIO LOOKAHEAD SCHEDULER)
@@ -10098,11 +10175,132 @@
       // ENGINE CONSTANTS & SETUP
       // ==========================================
       const CANVAS = document.getElementById('gameCanvas');
-      const CTX = CANVAS.getContext('2d', { alpha: false, desynchronized: true }) || CANVAS.getContext('2d', { alpha: false });
+      const CANVAS_2D_CTX = CANVAS.getContext('2d', { alpha: false, desynchronized: true }) || CANVAS.getContext('2d', { alpha: false });
+      let CTX = CANVAS_2D_CTX;
+      const PIXI_CANVAS = document.getElementById('pixiGameCanvas');
+      const HUD_OVERLAY_CANVAS = document.getElementById('hudOverlayCanvas');
+      const HUD_OVERLAY_CTX = HUD_OVERLAY_CANVAS ? (HUD_OVERLAY_CANVAS.getContext('2d', { alpha: true }) || null) : null;
+      let _pixiInitStarted = false;
+      let _pixiRendererActive = false;
+      let _pixiLastAssetSyncVer = -1;
+      let _pixiRendererReason = 'initializing';
       const ARENA_WIDTH = 20000;
       const ARENA_HEIGHT = 20000;
       let dynamicResolutionScale = 1.0;
       let _adaptiveResGuard = null;
+
+      function getActiveRenderCanvas() {
+        return (_pixiRendererActive && PIXI_CANVAS && !PIXI_CANVAS.classList.contains('hidden')) ? PIXI_CANVAS : CANVAS;
+      }
+
+      function ensurePixiRendererBooted() {
+        if (_pixiInitStarted || !PIXI_CANVAS) return;
+        const renderer = typeof window !== 'undefined' ? window.__AR_PIXI_RENDERER__ : null;
+        if (!renderer || typeof renderer.init !== 'function') return;
+        _pixiInitStarted = true;
+        const q = (typeof PlayerData !== 'undefined' && PlayerData.graphicsQuality) ? PlayerData.graphicsQuality : 'high';
+        renderer.init(PIXI_CANVAS, {
+          width: window.innerWidth,
+          height: window.innerHeight,
+          quality: q,
+          onContextLost: (reason) => {
+            _pixiRendererActive = false;
+            _pixiRendererReason = reason || 'webglcontextlost';
+            setActiveRendererCanvasMode(false);
+          }
+        }).then((res) => {
+          if (res && res.ok) {
+            _pixiRendererActive = true;
+            _pixiRendererReason = 'webgl-ok';
+            syncPixiAssetsIfNeeded(renderer);
+          } else {
+            _pixiRendererActive = false;
+            _pixiRendererReason = (res && res.reason) || 'c2d-fallback';
+            setActiveRendererCanvasMode(false);
+          }
+        }).catch((err) => {
+          _pixiRendererActive = false;
+          _pixiRendererReason = err && err.message ? err.message : 'c2d-fallback';
+          setActiveRendererCanvasMode(false);
+        });
+      }
+
+      function setActiveRendererCanvasMode(usePixi) {
+        if (!PIXI_CANVAS || !HUD_OVERLAY_CANVAS) return;
+        const showPixi = Boolean(usePixi && _pixiRendererActive);
+        PIXI_CANVAS.classList.toggle('hidden', !showPixi);
+        HUD_OVERLAY_CANVAS.classList.toggle('hidden', !showPixi);
+        CANVAS.classList.toggle('hidden', showPixi);
+      }
+
+      function syncPixiAssetsIfNeeded(renderer) {
+        if (!renderer || typeof renderer.syncAssets !== 'function' || typeof AssetLoader === 'undefined') return;
+        const ver = (AssetLoader.tileVersion || 0) + (AssetLoader.loadedCount || 0) * 1000;
+        if (ver === _pixiLastAssetSyncVer && _pixiLastAssetSyncVer >= 0) return;
+        _pixiLastAssetSyncVer = ver;
+        renderer.syncAssets({
+          biomeTiles: {
+            CITADEL: AssetLoader.getBiomeTile ? AssetLoader.getBiomeTile('CITADEL') : null,
+            GROVE: AssetLoader.getBiomeTile ? AssetLoader.getBiomeTile('GROVE') : null,
+            OBSIDIAN: AssetLoader.getBiomeTile ? AssetLoader.getBiomeTile('OBSIDIAN') : null,
+            TIDAL: AssetLoader.getBiomeTile ? AssetLoader.getBiomeTile('TIDAL') : null,
+          },
+          propSprites: {
+            pillar: AssetLoader.getPropSprite ? AssetLoader.getPropSprite('pillar') : null,
+            wall: AssetLoader.getPropSprite ? AssetLoader.getPropSprite('wall') : null,
+            obelisk: AssetLoader.getPropSprite ? AssetLoader.getPropSprite('obelisk') : null,
+            jump_pad: AssetLoader.getPropSprite ? AssetLoader.getPropSprite('jump_pad') : null,
+            tree: AssetLoader.getPropSprite ? AssetLoader.getPropSprite('tree') : null,
+            boulder: AssetLoader.getPropSprite ? AssetLoader.getPropSprite('boulder') : null,
+            chest: AssetLoader.getPropSprite ? AssetLoader.getPropSprite('chest') : null,
+            barrel: AssetLoader.getPropSprite ? AssetLoader.getPropSprite('barrel') : null,
+          },
+          championSheets: {
+            BERSERKER: AssetLoader.getSprite ? AssetLoader.getSprite('BERSERKER') : null,
+            TIDECALLER: AssetLoader.getSprite ? AssetLoader.getSprite('TIDECALLER') : null,
+            SHADOW: AssetLoader.getSprite ? AssetLoader.getSprite('SHADOW') : null,
+          },
+          championGrids: {
+            BERSERKER: AssetLoader.getSpriteGrid ? AssetLoader.getSpriteGrid('BERSERKER') : { cols: 5, rows: 4 },
+            TIDECALLER: AssetLoader.getSpriteGrid ? AssetLoader.getSpriteGrid('TIDECALLER') : { cols: 5, rows: 6 },
+            SHADOW: AssetLoader.getSpriteGrid ? AssetLoader.getSpriteGrid('SHADOW') : { cols: 5, rows: 4 },
+          },
+          fogCanvas: typeof getPrebakedFogVignette === 'function' ? getPrebakedFogVignette('VISION') : null,
+        });
+      }
+
+      // Reusable zero-alloc snapshot buffers for PixiJS v8 renderFrame()
+      const _pixiEntitiesBuf = [];
+      const _pixiPropsBuf = [];
+      const _pixiDestsBuf = [];
+      const _pixiLootBuf = [];
+      const _pixiProjBuf = [];
+      const _pixiPartBuf = [];
+      const _pixiSnapshot = {
+        time: 0,
+        arenaWidth: ARENA_WIDTH,
+        arenaHeight: ARENA_HEIGHT,
+        viewportWidth: 1280,
+        viewportHeight: 720,
+        cameraX: 10000,
+        cameraY: 10000,
+        cameraZoom: 1,
+        shakeX: 0,
+        shakeY: 0,
+        graphicsQuality: 'high',
+        reducedMotion: false,
+        fogRadius: 520,
+        player: { x: 10000, y: 10000, z: 0, alive: false },
+        storm: { x: 10000, y: 10000, radius: 10000, nextX: 10000, nextY: 10000, nextRadius: 6000 },
+        paths: null,
+        staticProps: _pixiPropsBuf,
+        destructibles: _pixiDestsBuf,
+        jumpPads: null,
+        loot: _pixiLootBuf,
+        entities: _pixiEntitiesBuf,
+        projectiles: _pixiProjBuf,
+        particles: _pixiPartBuf,
+      };
 
       function getAdaptiveResGuard() {
         if (!_adaptiveResGuard && window.__AR_MATCH_PERF__ && window.__AR_MATCH_PERF__.AdaptiveResolutionGuard) {
@@ -10125,7 +10323,8 @@
       function applyCanvasQualityHints() {
         const q = PlayerData.graphicsQuality || getDefaultGraphicsQuality();
         const smooth = q !== 'low';
-        CTX.imageSmoothingEnabled = smooth;
+        CANVAS_2D_CTX.imageSmoothingEnabled = smooth;
+        if (HUD_OVERLAY_CTX) HUD_OVERLAY_CTX.imageSmoothingEnabled = smooth;
       }
 
       function resizeCanvas() {
@@ -10140,8 +10339,20 @@
         CANVAS.height = Math.max(1, Math.round(height * effectiveScale));
         CANVAS.style.width = width + 'px';
         CANVAS.style.height = height + 'px';
-        CTX.setTransform(1, 0, 0, 1, 0, 0);
-        CTX.scale(effectiveScale, effectiveScale);
+        CANVAS_2D_CTX.setTransform(1, 0, 0, 1, 0, 0);
+        CANVAS_2D_CTX.scale(effectiveScale, effectiveScale);
+        if (HUD_OVERLAY_CANVAS && HUD_OVERLAY_CTX) {
+          HUD_OVERLAY_CANVAS.width = Math.max(1, Math.round(width * effectiveScale));
+          HUD_OVERLAY_CANVAS.height = Math.max(1, Math.round(height * effectiveScale));
+          HUD_OVERLAY_CANVAS.style.width = width + 'px';
+          HUD_OVERLAY_CANVAS.style.height = height + 'px';
+          HUD_OVERLAY_CTX.setTransform(1, 0, 0, 1, 0, 0);
+          HUD_OVERLAY_CTX.scale(effectiveScale, effectiveScale);
+        }
+        const pixi = typeof window !== 'undefined' ? window.__AR_PIXI_RENDERER__ : null;
+        if (pixi && typeof pixi.isReady === 'function' && pixi.isReady()) {
+          pixi.resize(width, height, q);
+        }
         applyCanvasQualityHints();
       }
       function handleViewportResize() {
@@ -12108,18 +12319,23 @@
         },
 
         init() {
-          CANVAS.addEventListener('pointerdown', handleMinimapPointer);
-          CANVAS.addEventListener('contextmenu', event => {
-            if (!isMapExpanded) return;
-            const view = getMinimapLayout();
-            const rect = CANVAS.getBoundingClientRect();
-            const screenX = (event.clientX - rect.left) * (window.innerWidth / (rect.width || window.innerWidth));
-            const screenY = (event.clientY - rect.top) * (window.innerHeight / (rect.height || window.innerHeight));
-            if (screenToMapWorld(screenX, screenY, view).inside) {
-              event.preventDefault();
-              clearMapPing();
-            }
-          });
+          const bindCanvasInput = (targetCanvas) => {
+            if (!targetCanvas) return;
+            targetCanvas.addEventListener('pointerdown', handleMinimapPointer);
+            targetCanvas.addEventListener('contextmenu', event => {
+              if (!isMapExpanded) return;
+              const view = getMinimapLayout();
+              const rect = targetCanvas.getBoundingClientRect();
+              const screenX = (event.clientX - rect.left) * (window.innerWidth / (rect.width || window.innerWidth));
+              const screenY = (event.clientY - rect.top) * (window.innerHeight / (rect.height || window.innerHeight));
+              if (screenToMapWorld(screenX, screenY, view).inside) {
+                event.preventDefault();
+                clearMapPing();
+              }
+            });
+          };
+          bindCanvasInput(CANVAS);
+          bindCanvasInput(PIXI_CANVAS);
           const zone = document.getElementById('joystick-zone');
           const stick = document.getElementById('joystick-stick');
           const updateCenter = () => {
@@ -17740,13 +17956,152 @@
       // ==========================================
       // 3-LAYER 45° ACTION CAMERA RENDERING PIPELINE (60 FPS MOBILE ENGINE)
       // ==========================================
+      function populateAndRenderPixiFrame(zoom, viewLeft, viewRight, viewTop, viewBottom) {
+        const pixi = typeof window !== 'undefined' ? window.__AR_PIXI_RENDERER__ : null;
+        if (!pixi || !pixi.isReady || !pixi.isReady()) return false;
+        syncPixiAssetsIfNeeded(pixi);
+
+        const snap = _pixiSnapshot;
+        snap.time = Game.time || 0;
+        snap.arenaWidth = ARENA_WIDTH;
+        snap.arenaHeight = ARENA_HEIGHT;
+        snap.viewportWidth = window.innerWidth;
+        snap.viewportHeight = window.innerHeight;
+        snap.cameraX = Camera.x || 10000;
+        snap.cameraY = Camera.y || 10000;
+        snap.cameraZoom = zoom;
+        snap.shakeX = Camera.shakeX || 0;
+        snap.shakeY = Camera.shakeY || 0;
+        snap.graphicsQuality = PlayerData.graphicsQuality || 'high';
+        snap.reducedMotion = Boolean(PlayerData.reducedMotion);
+        snap.fogRadius = typeof VISION_RADIUS === 'number' ? VISION_RADIUS : 520;
+        if (Game.player) {
+          snap.player.x = Game.player.x;
+          snap.player.y = Game.player.y;
+          snap.player.z = Game.player.z || 0;
+          snap.player.alive = Boolean(Game.player.isAlive);
+        } else {
+          snap.player.alive = false;
+        }
+        if (Game.storm) {
+          snap.storm.x = Game.storm.currentCenterX || 10000;
+          snap.storm.y = Game.storm.currentCenterY || 10000;
+          snap.storm.radius = Game.storm.currentRadius || 10000;
+          snap.storm.nextX = Game.storm.currentCenterX || 10000;
+          snap.storm.nextY = Game.storm.currentCenterY || 10000;
+          snap.storm.nextRadius = Game.storm.nextRadius || Game.storm.targetRadius || 0;
+        }
+        snap.paths = ISLAND_WORLD_DATA && Array.isArray(ISLAND_WORLD_DATA.paths) ? ISLAND_WORLD_DATA.paths : null;
+        snap.jumpPads = Array.isArray(Game.jumpPads) ? Game.jumpPads : null;
+
+        // Reuse zero-alloc entity array
+        _pixiEntitiesBuf.length = 0;
+        const ents = Game.entities || [];
+        for (let i = 0; i < ents.length; i++) {
+          const e = ents[i];
+          if (!e || !e.isAlive) continue;
+          _pixiEntitiesBuf.push({
+            id: e.id,
+            alive: true,
+            isPlayer: Boolean(e.isPlayer),
+            isSquadMate: Boolean(e.isSquadMate),
+            charKey: e.charKey || 'BERSERKER',
+            x: e.x,
+            y: e.y,
+            z: e.z || 0,
+            radius: e.radius || 22,
+            facingAngle: e.facingAngle || 0,
+            animState: e.animState || 'idle',
+            animFrame: e.animFrame || 0,
+            squashAmount: e.squashAmount || 0,
+            invuln: e.invuln || 0,
+            hitFlash: e.hitFlash || 0,
+            hp: e.hp || 0,
+            maxHp: e.maxHp || 100,
+            shield: e.shield || 0,
+            maxShield: e.maxShield || 0,
+            elims: e.kills || 0,
+            inBush: Boolean(e.inBush),
+            invisible: Boolean(e.invisible),
+            shieldActive: Boolean(e.shieldActive),
+            ultReady: Boolean(e.ultReady),
+            isDashing: Boolean(e.isDashing),
+            hasBounty: Boolean(e.isBountyLeader || (e.kills || 0) >= 3),
+          });
+        }
+
+        _pixiPropsBuf.length = 0;
+        if (typeof queryStaticPropsInBounds === 'function') {
+          const sps = ISLAND_WORLD_DATA && Array.isArray(ISLAND_WORLD_DATA.staticProps) ? ISLAND_WORLD_DATA.staticProps : [];
+          for (let i = 0; i < sps.length; i++) {
+            const p = sps[i];
+            if (p.x < viewLeft - 180 || p.x > viewRight + 180 || p.y < viewTop - 180 || p.y > viewBottom + 180) continue;
+            _pixiPropsBuf.push(p);
+          }
+        } else if (ISLAND_WORLD_DATA && Array.isArray(ISLAND_WORLD_DATA.staticProps)) {
+          const sps = ISLAND_WORLD_DATA.staticProps;
+          for (let i = 0; i < sps.length; i++) {
+            const p = sps[i];
+            if (p.x < viewLeft - 180 || p.x > viewRight + 180 || p.y < viewTop - 180 || p.y > viewBottom + 180) continue;
+            _pixiPropsBuf.push(p);
+          }
+        }
+
+        _pixiDestsBuf.length = 0;
+        if (typeof destructiblePropPool !== 'undefined') {
+          for (let i = 0; i < destructiblePropPool.length; i++) {
+            const d = destructiblePropPool[i];
+            if (!d || !d.active) continue;
+            if (d.x < viewLeft - 140 || d.x > viewRight + 140 || d.y < viewTop - 140 || d.y > viewBottom + 140) continue;
+            _pixiDestsBuf.push(d);
+          }
+        }
+
+        _pixiLootBuf.length = 0;
+        if (typeof lootPool !== 'undefined') {
+          for (let i = 0; i < lootPool.length; i++) {
+            const l = lootPool[i];
+            if (!l || !l.active) continue;
+            if (l.x < viewLeft - 120 || l.x > viewRight + 120 || l.y < viewTop - 120 || l.y > viewBottom + 120) continue;
+            _pixiLootBuf.push(l);
+          }
+        }
+
+        _pixiProjBuf.length = 0;
+        if (typeof projectilePool !== 'undefined') {
+          for (let i = 0; i < projectilePool.length; i++) {
+            const pr = projectilePool[i];
+            if (!pr || !pr.active) continue;
+            _pixiProjBuf.push(pr);
+          }
+        }
+
+        _pixiPartBuf.length = 0;
+        if (typeof particlePool !== 'undefined') {
+          const pLimit = Math.min(particlePool.length, getActiveParticlePoolLimit());
+          for (let i = 0; i < pLimit; i++) {
+            const pt = particlePool[i];
+            if (!pt || !pt.active || pt.alpha <= 0.01) continue;
+            _pixiPartBuf.push({
+              active: true,
+              x: pt.x,
+              y: pt.y,
+              z: pt.z || 0,
+              size: pt.radius || 4,
+              alpha: pt.alpha,
+              color: pt.color || '#ffffff',
+            });
+          }
+        }
+
+        return pixi.renderFrame(snap);
+      }
+
       function renderCanvas() {
-        // LAYER 1: Atmospheric Sky & Slow-Scrolling Parallax Sky Clouds (camera * 0.72)
-        drawParallaxSkyClouds(CTX, window.innerWidth, window.innerHeight);
-
-        // LAYER 2: 45-Degree Tilted Ground Plane (scaleY = 0.72)
-        Camera.apply(CTX);
-
+        const activeMatch = Game.state === 'PLAYING' || Game.state === 'DROPPING';
+        if (activeMatch) {
+          ensurePixiRendererBooted();
+        }
         const zoom = Camera.getZoom();
         const halfW = (window.innerWidth / (2 * zoom)) + VIEWPORT_CULL_MARGIN;
         const halfH = (window.innerHeight / (2 * zoom * CAMERA_PITCH)) + VIEWPORT_CULL_MARGIN;
@@ -17754,6 +18109,52 @@
         const viewRight = Camera.x + halfW;
         const viewTop = Camera.y - halfH;
         const viewBottom = Camera.y + halfH;
+
+        const usedPixi = activeMatch && _pixiRendererActive && HUD_OVERLAY_CTX && populateAndRenderPixiFrame(zoom, viewLeft, viewRight, viewTop, viewBottom);
+        setActiveRendererCanvasMode(usedPixi);
+        if (usedPixi) {
+          const prevCtx = CTX;
+          CTX = HUD_OVERLAY_CTX;
+          try {
+            CTX.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            Camera.apply(CTX);
+            const fogActive = (Game.state === 'PLAYING' || Game.state === 'DROPPING') && Game.player && Game.player.isAlive;
+            const fogPx = fogActive ? Game.player.x : Camera.x;
+            const fogPy = fogActive ? Game.player.y : Camera.y;
+            if (fogActive) {
+              CTX.save();
+              CTX.strokeStyle = 'rgba(139, 92, 246, 0.30)';
+              CTX.lineWidth = 3;
+              CTX.setLineDash([14, 10]);
+              CTX.beginPath();
+              CTX.arc(fogPx, fogPy, VISION_RADIUS, 0, Math.PI * 2);
+              CTX.stroke();
+              CTX.setLineDash([]);
+              CTX.restore();
+            }
+            if (typeof SquadEngine !== 'undefined') SquadEngine.drawWorldOverlays(CTX);
+            if (activePing && activePing.x >= viewLeft && activePing.x <= viewRight && activePing.y >= viewTop && activePing.y <= viewBottom) {
+              drawWaypointBeacon(CTX);
+            }
+            renderFloatingDamageTexts(CTX, INV_CAMERA_PITCH, viewLeft, viewRight, viewTop, viewBottom);
+            Camera.restore(CTX);
+            WeatherSystem.drawScreenOverlay(CTX);
+            drawWaypointEdgeIndicator();
+            drawEdgeThreatChevrons();
+            if (typeof SquadEngine !== 'undefined') SquadEngine.drawScreenEdgeArrows(CTX);
+            renderMinimapAndOverlays(CTX);
+          } finally {
+            CTX = prevCtx;
+          }
+          return;
+        }
+
+        // Canvas 2D Fallback Pipeline (full quality preserved)
+        // LAYER 1: Atmospheric Sky & Slow-Scrolling Parallax Sky Clouds (camera * 0.72)
+        drawParallaxSkyClouds(CTX, window.innerWidth, window.innerHeight);
+
+        // LAYER 2: 45-Degree Tilted Ground Plane (scaleY = 0.72)
+        Camera.apply(CTX);
 
         // Floating Sky-Island Stone Cliff Perimeter beneath the island rim
         drawSkyIslandCliffPerimeter(CTX, viewLeft, viewTop, viewRight, viewBottom);
@@ -18426,6 +18827,10 @@
           SquadEngine.drawScreenEdgeArrows(CTX);
         }
 
+        renderMinimapAndOverlays(CTX);
+      }
+
+      function renderMinimapAndOverlays() {
         // Directional Red Hit-Arcs around player for off-screen / ranged damage
         if (Game.state === 'PLAYING' && Game.player && Game.player.isAlive) {
           const focal = Camera.getFocalPoint();
@@ -18874,6 +19279,9 @@
       let currentFps = 60;
       let smoothedFrameMs = 9.0;
       let smoothedWorkMs = 6.0;
+      let smoothedSimMs = 2.0;
+      let smoothedDrawMs = 4.0;
+      let smoothedHudMs = 0.4;
       let lastIdleRender = 0;
       let hiddenMusicMode = null;
 
@@ -18919,6 +19327,7 @@
         lastTime = currentTime;
         const deltaTime = Math.min(rawDelta, 0.05);
 
+        const simStart = performance.now();
         if (!isPaused) {
           // Fixed-timestep sub-stepping (dt <= 0.05s, sub-steps <= 1/60s) eliminates projectile tunneling & wall clipping
           const MAX_SUB_STEP = 1 / 60;
@@ -18929,9 +19338,15 @@
             rem -= subDt;
           }
         }
-        renderCanvas();
+        const simMsNow = Math.max(0, performance.now() - simStart);
+        smoothedSimMs += (simMsNow - smoothedSimMs) * 0.16;
 
-        // Measure real frame time + update Adaptive Resolution Guard & live FPS/ms pill
+        const drawStart = performance.now();
+        renderCanvas();
+        const drawMsNow = Math.max(0, performance.now() - drawStart);
+        smoothedDrawMs += (drawMsNow - smoothedDrawMs) * 0.16;
+
+        // Measure real frame time + update Adaptive Resolution Guard & live FPS/GL/S/D/H pill 1x/second
         const workMs = Math.max(0.5, performance.now() - frameWorkStart);
         const intervalMs = Math.max(1, Math.min(200, rawDelta * 1000));
         smoothedWorkMs += (workMs - smoothedWorkMs) * 0.16;
@@ -18948,23 +19363,20 @@
 
         frameCount++;
         fpsTimer += rawDelta;
-        if (fpsTimer >= 0.45) {
+        if (fpsTimer >= 1.0) {
           currentFps = Math.round(frameCount / fpsTimer);
           frameCount = 0;
           fpsTimer = 0;
           const fpsElement = document.getElementById('fps-counter');
           if (fpsElement) {
-            const perfMod = window.__AR_MATCH_PERF__;
-            const displayMs = smoothedFrameMs > 20 ? Math.max(smoothedWorkMs, smoothedFrameMs) : smoothedWorkMs;
-            if (perfMod && perfMod.formatFpsDiagnostics) {
-              const diag = perfMod.formatFpsDiagnostics(currentFps, displayMs);
-              fpsElement.textContent = diag.label;
-              fpsElement.style.color = diag.color;
-            } else {
-              const roundedMs = Math.max(1, Math.round(displayMs));
-              fpsElement.textContent = `${currentFps} FPS · ${roundedMs}ms`;
-              fpsElement.style.color = roundedMs <= 16 ? '#4ade80' : (roundedMs <= 26 ? '#fbbf24' : '#fb7185');
-            }
+            const modeTag = _pixiRendererActive ? 'GL' : 'C2D';
+            const sInt = Math.round(smoothedSimMs);
+            const dInt = Math.round(smoothedDrawMs);
+            const hInt = Math.round(smoothedHudMs);
+            const nextText = `${currentFps} FPS · ${modeTag} · S:${sInt} D:${dInt} H:${hInt}`;
+            if (fpsElement.textContent !== nextText) fpsElement.textContent = nextText;
+            const nextColor = currentFps >= 52 ? '#4ade80' : (currentFps >= 36 ? '#fbbf24' : '#fb7185');
+            if (fpsElement.style.color !== nextColor) fpsElement.style.color = nextColor;
           }
         }
         requestAnimationFrame(gameLoop);
@@ -19853,31 +20265,45 @@
         }
       }
 
+      const _shopActionLocks = Object.create(null);
+      function runWithShopTapLock(lockKey, fn) {
+        const now = performance.now();
+        if (_shopActionLocks[lockKey] && now - _shopActionLocks[lockKey] < 240) return false;
+        _shopActionLocks[lockKey] = now;
+        try {
+          return fn();
+        } finally {
+          setTimeout(() => { delete _shopActionLocks[lockKey]; }, 220);
+        }
+      }
+
       function upgradeFighterStat(statKey) {
-        AudioEngine.init();
-        const res = applyXpUpgrade(PlayerData.spendableXp || 0, PlayerData.statUpgrades, statKey);
-        if (!res.ok) {
-          if (res.reason === 'MAX_RANK') showToast('This stat is already at Max Rank!', true);
-          else showToast(`Need ${res.cost} ⚡ XP to upgrade ${STAT_UPGRADE_DEFS[statKey].label}`, true);
-          AudioEngine.sfxOutOfMana();
-          return false;
-        }
-        PlayerData.spendableXp = res.remainingXp;
-        PlayerData.statUpgrades = res.upgrades;
-        PlayerData.save();
-        if (typeof CloudBridge !== 'undefined') {
-          CloudBridge.request('atomicSpend', {
-            currency: 'xp',
-            amount: res.cost,
-            statKey,
-            nextTier: res.upgrades[statKey]
-          });
-        }
-        AudioEngine.sfxPurchase();
-        showToast(`⚡ ${STAT_UPGRADE_DEFS[statKey].label} upgraded to Rank ${res.upgrades[statKey]}!`, false);
-        renderStatsUpgradesModal();
-        updateLobbyShowcase();
-        return true;
+        return runWithShopTapLock(`upgrade:${statKey}`, () => {
+          AudioEngine.init();
+          const res = applyXpUpgrade(PlayerData.spendableXp || 0, PlayerData.statUpgrades, statKey);
+          if (!res.ok) {
+            if (res.reason === 'MAX_RANK') showToast('This stat is already at Max Rank!', true);
+            else showToast(`Need ${res.cost} ⚡ XP to upgrade ${STAT_UPGRADE_DEFS[statKey].label}`, true);
+            AudioEngine.sfxOutOfMana();
+            return false;
+          }
+          PlayerData.spendableXp = res.remainingXp;
+          PlayerData.statUpgrades = res.upgrades;
+          PlayerData.save();
+          if (typeof CloudBridge !== 'undefined') {
+            CloudBridge.request('atomicSpend', {
+              currency: 'xp',
+              amount: res.cost,
+              statKey,
+              nextTier: res.upgrades[statKey]
+            });
+          }
+          AudioEngine.sfxPurchase();
+          showToast(`⚡ ${STAT_UPGRADE_DEFS[statKey].label} upgraded to Rank ${res.upgrades[statKey]}!`, false);
+          renderStatsUpgradesModal();
+          updateLobbyShowcase();
+          return true;
+        });
       }
 
       const HERO_ROSTER_ORDER = ['BERSERKER', 'TIDECALLER', 'SHADOW'];
@@ -20472,29 +20898,31 @@
       }
 
       function buyArcaneRune(runeId) {
-        const rune = ARCANE_RUNES[runeId];
-        if (!rune) return false;
-        AudioEngine.init();
-        if (!Array.isArray(PlayerData.unlockedRunes)) PlayerData.unlockedRunes = [];
-        if (PlayerData.unlockedRunes.includes(runeId)) return equipArcaneRune(runeId);
-        if ((PlayerData.gold || 0) < rune.costGold) {
-          showToast(`Not enough Coins! Need ${rune.costGold} 🪙`, true);
-          AudioEngine.sfxOutOfMana();
-          return false;
-        }
-        PlayerData.gold -= rune.costGold;
-        PlayerData.unlockedRunes.push(runeId);
-        PlayerData.equippedRune = runeId;
-        PlayerData.save();
-        if (typeof CloudBridge !== 'undefined') {
-          CloudBridge.request('atomicSpend', { currency: 'coins', amount: rune.costGold, unlockField: 'unlockedRunes', unlockId: runeId });
-        }
-        AudioEngine.sfxPurchase();
-        showToast(`⚡ ${rune.name} unlocked and equipped!`, false);
-        renderRuneCards();
-        updateCurrencyUI();
-        updateLobbyShowcase();
-        return true;
+        return runWithShopTapLock(`rune:${runeId}`, () => {
+          const rune = ARCANE_RUNES[runeId];
+          if (!rune) return false;
+          AudioEngine.init();
+          if (!Array.isArray(PlayerData.unlockedRunes)) PlayerData.unlockedRunes = [];
+          if (PlayerData.unlockedRunes.includes(runeId)) return equipArcaneRune(runeId);
+          if ((PlayerData.gold || 0) < rune.costGold) {
+            showToast(`Not enough Coins! Need ${rune.costGold} 🪙`, true);
+            AudioEngine.sfxOutOfMana();
+            return false;
+          }
+          PlayerData.gold -= rune.costGold;
+          PlayerData.unlockedRunes.push(runeId);
+          PlayerData.equippedRune = runeId;
+          PlayerData.save();
+          if (typeof CloudBridge !== 'undefined') {
+            CloudBridge.request('atomicSpend', { currency: 'coins', amount: rune.costGold, unlockField: 'unlockedRunes', unlockId: runeId });
+          }
+          AudioEngine.sfxPurchase();
+          showToast(`⚡ ${rune.name} unlocked and equipped!`, false);
+          renderRuneCards();
+          updateCurrencyUI();
+          updateLobbyShowcase();
+          return true;
+        });
       }
 
       function equipArcaneRune(runeId) {
@@ -20598,24 +21026,27 @@
       }
 
       function buyDropSkin(skinId, cost) {
-        if (PlayerData.unlockedDropSkins.includes(skinId)) return;
-        AudioEngine.init();
-        if (PlayerData.astralCrystals < cost) {
-          showToast(`Not enough Astral Crystals! Need ${cost} 🔮`, true);
-          AudioEngine.sfxOutOfMana();
-          return;
-        }
-        PlayerData.astralCrystals -= cost;
-        PlayerData.unlockedDropSkins.push(skinId);
-        PlayerData.selectedDropSkin = skinId;
-        PlayerData.save();
-        if (typeof CloudBridge !== 'undefined') {
-          CloudBridge.request('atomicSpend', { currency: 'crystals', amount: cost, unlockField: 'unlockedTrails', unlockId: skinId });
-        }
-        AudioEngine.sfxPurchase();
-        showToast(`✓ ${DROP_SKINS[skinId].name} Unlocked!`, false);
-        renderDropSkinCards();
-        updateCurrencyUI();
+        return runWithShopTapLock(`skin:${skinId}`, () => {
+          if (PlayerData.unlockedDropSkins.includes(skinId)) return false;
+          AudioEngine.init();
+          if (PlayerData.astralCrystals < cost) {
+            showToast(`Not enough Astral Crystals! Need ${cost} 🔮`, true);
+            AudioEngine.sfxOutOfMana();
+            return false;
+          }
+          PlayerData.astralCrystals -= cost;
+          PlayerData.unlockedDropSkins.push(skinId);
+          PlayerData.selectedDropSkin = skinId;
+          PlayerData.save();
+          if (typeof CloudBridge !== 'undefined') {
+            CloudBridge.request('atomicSpend', { currency: 'crystals', amount: cost, unlockField: 'unlockedTrails', unlockId: skinId });
+          }
+          AudioEngine.sfxPurchase();
+          showToast(`✓ ${DROP_SKINS[skinId].name} Unlocked!`, false);
+          renderDropSkinCards();
+          updateCurrencyUI();
+          return true;
+        });
       }
 
       function equipDropSkin(skinId) {
@@ -20676,36 +21107,39 @@
       }
 
       function buyFighter(charKey, goldCost, gemCost) {
-        if (PlayerData.unlockedFighters.includes(charKey)) return;
-        AudioEngine.init();
-        if (goldCost > 0 && PlayerData.gold < goldCost) {
-          showToast(`Not enough Gold! Need ${goldCost} 🪙`, true);
-          AudioEngine.sfxOutOfMana();
-          return;
-        }
-        if (gemCost > 0 && PlayerData.gems < gemCost) {
-          showToast(`Not enough Gems! Need ${gemCost} 💎`, true);
-          AudioEngine.sfxOutOfMana();
-          return;
-        }
+        return runWithShopTapLock(`fighter:${charKey}`, () => {
+          if (PlayerData.unlockedFighters.includes(charKey)) return false;
+          AudioEngine.init();
+          if (goldCost > 0 && PlayerData.gold < goldCost) {
+            showToast(`Not enough Gold! Need ${goldCost} 🪙`, true);
+            AudioEngine.sfxOutOfMana();
+            return false;
+          }
+          if (gemCost > 0 && PlayerData.gems < gemCost) {
+            showToast(`Not enough Gems! Need ${gemCost} 💎`, true);
+            AudioEngine.sfxOutOfMana();
+            return false;
+          }
 
-        PlayerData.gold -= goldCost;
-        PlayerData.gems -= gemCost;
-        PlayerData.unlockedFighters.push(charKey);
-        PlayerData.selectedFighter = charKey;
-        PlayerData.save();
-        if (typeof CloudBridge !== 'undefined') {
-          CloudBridge.request('atomicSpend', {
-            currency: gemCost > 0 ? 'gems' : 'coins',
-            amount: gemCost > 0 ? gemCost : goldCost,
-            unlockField: 'unlockedChampions',
-            unlockId: charKey
-          });
-        }
+          PlayerData.gold -= goldCost;
+          PlayerData.gems -= gemCost;
+          PlayerData.unlockedFighters.push(charKey);
+          PlayerData.selectedFighter = charKey;
+          PlayerData.save();
+          if (typeof CloudBridge !== 'undefined') {
+            CloudBridge.request('atomicSpend', {
+              currency: gemCost > 0 ? 'gems' : 'coins',
+              amount: gemCost > 0 ? gemCost : goldCost,
+              unlockField: 'unlockedChampions',
+              unlockId: charKey
+            });
+          }
 
-        AudioEngine.sfxPurchase();
-        showToast(`${CHARACTER_DATA[charKey].name} Unlocked!`, false);
-        renderShopCards();
+          AudioEngine.sfxPurchase();
+          showToast(`${CHARACTER_DATA[charKey].name} Unlocked!`, false);
+          renderShopCards();
+          return true;
+        });
       }
 
       function selectFighter(charKey) {
@@ -21546,52 +21980,124 @@
 
       let lastWarningBeepSec = -1;
 
+      const _hudCache = {
+        hpWidth: '',
+        manaWidth: '',
+        hpText: '',
+        manaText: '',
+        hpMax: '',
+        hpNow: '',
+        manaMax: '',
+        manaNow: '',
+        kills: '',
+        alive: '',
+        weatherCls: '',
+        weatherText: '',
+        stormText: '',
+        lowHp: null,
+        hpCrit: null,
+        manaCrit: null,
+        stormWarn: null,
+      };
+      let _hudKillsEl = null;
+      let _hudAliveEl = null;
+      let _hudHpTrackEl = null;
+      let _hudManaTrackEl = null;
+      let _hudVigEl = null;
+      let _hudWeatherEl = null;
+
       function updateHUD() {
         if (!Game.player) return;
+        const hudStart = performance.now();
 
         const p = Game.player;
         const hpPercent = Math.max(0, Math.min(100, (p.displayHp / p.maxHp) * 100));
         const manaPercent = Math.max(0, Math.min(100, (p.mana / p.maxMana) * 100));
 
         if (UI_ELEMENTS.hpBar) {
-          UI_ELEMENTS.hpBar.style.width = hpPercent + '%';
-          if (hpPercent < 20) UI_ELEMENTS.hpBar.classList.add('critical-pulse');
-          else UI_ELEMENTS.hpBar.classList.remove('critical-pulse');
+          const wStr = Math.round(hpPercent * 2) / 2 + '%';
+          if (_hudCache.hpWidth !== wStr) {
+            _hudCache.hpWidth = wStr;
+            UI_ELEMENTS.hpBar.style.width = wStr;
+          }
+          const hpCrit = hpPercent < 20;
+          if (_hudCache.hpCrit !== hpCrit) {
+            _hudCache.hpCrit = hpCrit;
+            UI_ELEMENTS.hpBar.classList.toggle('critical-pulse', hpCrit);
+          }
         }
         if (UI_ELEMENTS.manaBar) {
-          UI_ELEMENTS.manaBar.style.width = manaPercent + '%';
-          if (manaPercent < 20) UI_ELEMENTS.manaBar.classList.add('critical-pulse');
-          else UI_ELEMENTS.manaBar.classList.remove('critical-pulse');
+          const wStr = Math.round(manaPercent * 2) / 2 + '%';
+          if (_hudCache.manaWidth !== wStr) {
+            _hudCache.manaWidth = wStr;
+            UI_ELEMENTS.manaBar.style.width = wStr;
+          }
+          const manaCrit = manaPercent < 20;
+          if (_hudCache.manaCrit !== manaCrit) {
+            _hudCache.manaCrit = manaCrit;
+            UI_ELEMENTS.manaBar.classList.toggle('critical-pulse', manaCrit);
+          }
         }
 
-        const vig = document.getElementById('vignette-overlay');
-        if (vig) {
-          if (p.hp / p.maxHp < 0.25) vig.classList.add('low-hp');
-          else vig.classList.remove('low-hp');
+        if (!_hudVigEl) _hudVigEl = document.getElementById('vignette-overlay');
+        if (_hudVigEl) {
+          const lowHp = p.hp / p.maxHp < 0.25;
+          if (_hudCache.lowHp !== lowHp) {
+            _hudCache.lowHp = lowHp;
+            _hudVigEl.classList.toggle('low-hp', lowHp);
+          }
         }
 
-        if (UI_ELEMENTS.hpText) UI_ELEMENTS.hpText.textContent = Math.ceil(p.hp) + ' / ' + p.maxHp;
-        if (UI_ELEMENTS.manaText) UI_ELEMENTS.manaText.textContent = Math.floor(p.mana) + ' / ' + p.maxMana;
-        const hpTrack = document.getElementById('hp-bar-track');
-        hpTrack.setAttribute('aria-valuemax', String(p.maxHp));
-        hpTrack.setAttribute('aria-valuenow', String(Math.max(0, Math.ceil(p.hp))));
-        const manaTrack = document.getElementById('mana-bar-track');
-        manaTrack.setAttribute('aria-valuemax', String(p.maxMana));
-        manaTrack.setAttribute('aria-valuenow', String(Math.max(0, Math.floor(p.mana))));
-        document.getElementById('hud-kills').textContent = p.kills;
-        document.getElementById('hud-alive-compact').textContent = Game.aliveCount;
+        const hpStr = Math.ceil(p.hp) + ' / ' + p.maxHp;
+        if (UI_ELEMENTS.hpText && _hudCache.hpText !== hpStr) {
+          _hudCache.hpText = hpStr;
+          UI_ELEMENTS.hpText.textContent = hpStr;
+        }
+        const manaStr = Math.floor(p.mana) + ' / ' + p.maxMana;
+        if (UI_ELEMENTS.manaText && _hudCache.manaText !== manaStr) {
+          _hudCache.manaText = manaStr;
+          UI_ELEMENTS.manaText.textContent = manaStr;
+        }
+        if (!_hudHpTrackEl) _hudHpTrackEl = document.getElementById('hp-bar-track');
+        if (_hudHpTrackEl) {
+          const maxS = String(p.maxHp);
+          const nowS = String(Math.max(0, Math.ceil(p.hp)));
+          if (_hudCache.hpMax !== maxS) { _hudCache.hpMax = maxS; _hudHpTrackEl.setAttribute('aria-valuemax', maxS); }
+          if (_hudCache.hpNow !== nowS) { _hudCache.hpNow = nowS; _hudHpTrackEl.setAttribute('aria-valuenow', nowS); }
+        }
+        if (!_hudManaTrackEl) _hudManaTrackEl = document.getElementById('mana-bar-track');
+        if (_hudManaTrackEl) {
+          const maxS = String(p.maxMana);
+          const nowS = String(Math.max(0, Math.floor(p.mana)));
+          if (_hudCache.manaMax !== maxS) { _hudCache.manaMax = maxS; _hudManaTrackEl.setAttribute('aria-valuemax', maxS); }
+          if (_hudCache.manaNow !== nowS) { _hudCache.manaNow = nowS; _hudManaTrackEl.setAttribute('aria-valuenow', nowS); }
+        }
+        if (!_hudKillsEl) _hudKillsEl = document.getElementById('hud-kills');
+        const killsStr = String(p.kills);
+        if (_hudKillsEl && _hudCache.kills !== killsStr) {
+          _hudCache.kills = killsStr;
+          _hudKillsEl.textContent = killsStr;
+        }
+        if (!_hudAliveEl) _hudAliveEl = document.getElementById('hud-alive-compact');
+        const aliveStr = String(Game.aliveCount);
+        if (_hudAliveEl && _hudCache.alive !== aliveStr) {
+          _hudCache.alive = aliveStr;
+          _hudAliveEl.textContent = aliveStr;
+        }
         updateWaypointHUD();
 
-        const weatherBadge = document.getElementById('weather-badge');
-        if (weatherBadge) {
+        if (!_hudWeatherEl) _hudWeatherEl = document.getElementById('weather-badge');
+        if (_hudWeatherEl) {
           const mods = WeatherSystem.getModifiersAt(p.x, p.y, Game.time);
           if (mods.activeEvent) {
             const rem = Math.max(1, Math.ceil(mods.endsAt - Game.time));
-            weatherBadge.className = `weather-badge ${mods.activeEvent.badgeClass || ''}`;
-            weatherBadge.textContent = `${mods.activeEvent.icon} ${mods.activeEvent.label.toUpperCase()} (${rem}s) · ${mods.activeEvent.effectText}`;
+            const nextCls = `weather-badge ${mods.activeEvent.badgeClass || ''}`;
+            const nextTxt = `${mods.activeEvent.icon} ${mods.activeEvent.label.toUpperCase()} (${rem}s) · ${mods.activeEvent.effectText}`;
+            if (_hudCache.weatherCls !== nextCls) { _hudCache.weatherCls = nextCls; _hudWeatherEl.className = nextCls; }
+            if (_hudCache.weatherText !== nextTxt) { _hudCache.weatherText = nextTxt; _hudWeatherEl.textContent = nextTxt; }
           } else {
-            weatherBadge.className = 'weather-badge hidden';
-            weatherBadge.textContent = '';
+            if (_hudCache.weatherCls !== 'weather-badge hidden') { _hudCache.weatherCls = 'weather-badge hidden'; _hudWeatherEl.className = 'weather-badge hidden'; }
+            if (_hudCache.weatherText !== '') { _hudCache.weatherText = ''; _hudWeatherEl.textContent = ''; }
           }
         }
 
@@ -21602,27 +22108,29 @@
           const phaseNum = Game.storm.phase || 1;
           const dpsVal = Game.storm.currentDps || 4;
 
-          if (isSuddenDeath) {
-            UI_ELEMENTS.stormBadge.textContent = `STORM P5: SUDDEN DEATH (${dpsVal}/s)`;
-          } else if (isShrinking) {
-            UI_ELEMENTS.stormBadge.textContent = `STORM P${phaseNum}: SHRINKING (${nextSec}s)`;
-          } else {
-            UI_ELEMENTS.stormBadge.textContent = `STORM P${phaseNum}: SAFE (${nextSec}s)`;
+          const stormText = isSuddenDeath
+            ? `STORM P5: SUDDEN DEATH (${dpsVal}/s)`
+            : isShrinking
+              ? `STORM P${phaseNum}: SHRINKING (${nextSec}s)`
+              : `STORM P${phaseNum}: SAFE (${nextSec}s)`;
+          if (_hudCache.stormText !== stormText) {
+            _hudCache.stormText = stormText;
+            UI_ELEMENTS.stormBadge.textContent = stormText;
           }
 
           // DYNAMIC STORM WARNINGS: Warning pulse & per-second beep during final 5 seconds before shrink
           const isWarning = !isShrinking && nextSec <= 5 && nextSec > 0 && !isSuddenDeath;
+          if (_hudCache.stormWarn !== isWarning) {
+            _hudCache.stormWarn = isWarning;
+            UI_ELEMENTS.stormBadge.classList.toggle('warning-pulse', isWarning);
+          }
           if (isWarning) {
-            UI_ELEMENTS.stormBadge.classList.add('warning-pulse');
             if (lastWarningBeepSec !== nextSec) {
               lastWarningBeepSec = nextSec;
               AudioEngine.sfxWarning();
             }
-          } else {
-            UI_ELEMENTS.stormBadge.classList.remove('warning-pulse');
-            if (nextSec > 5) {
-              lastWarningBeepSec = -1;
-            }
+          } else if (nextSec > 5) {
+            lastWarningBeepSec = -1;
           }
         }
 
@@ -21647,6 +22155,8 @@
         updateCooldownOverlay(UI_ELEMENTS.cdDash, p.dashCdTime, COMBAT_BALANCE.dash.cooldown);
         updateCooldownOverlay(UI_ELEMENTS.cdArt, p.artCdTime, COMBAT_BALANCE.art.cooldown);
         updateInventoryHUD();
+        const hudMsNow = Math.max(0, performance.now() - hudStart);
+        smoothedHudMs += (hudMsNow - smoothedHudMs) * 0.16;
       }
 
       function updateCooldownOverlay(el, targetTime, totalDuration) {
@@ -21931,7 +22441,7 @@
               completeAuthEntry({ ok: true, state: detail });
             }
           } else if (!detail.signedIn && detail.lastAuthError && typeof showAuthFeedback === 'function') {
-            showAuthFeedback(detail.lastAuthError, true);
+            showAuthFeedback(detail.lastAuthError, true, detail.lastAuthErrorCode || '');
           }
           refreshUI();
         });
@@ -21939,23 +22449,22 @@
         function request(action, payload = {}) {
           return new Promise((resolve) => {
             const id = `ar_req_${++reqSeq}_${Date.now()}`;
-            // Interactive Google popup needs generous timeout on mobile browsers; auth/diagnostics need 16s
+            // 15.5s bridge timeout aligns with the 15-second auth safety timeout so buttons never hang
             const timeoutMs =
-              action === 'signInGoogle'
-                ? 60000
-                : (action === 'signInEmail' ||
-                   action === 'createAccount' ||
-                   action === 'playAsGuest' ||
-                   action === 'upgradeGuest' ||
-                   action === 'sendPasswordReset' ||
-                   action === 'runFirebaseDiagnostics')
-                  ? 16000
-                  : 8000;
+              action === 'signInGoogle' ||
+              action === 'signInEmail' ||
+              action === 'createAccount' ||
+              action === 'playAsGuest' ||
+              action === 'upgradeGuest' ||
+              action === 'sendPasswordReset' ||
+              action === 'runFirebaseDiagnostics'
+                ? 15500
+                : 8000;
             const timer = setTimeout(() => {
               if (pending.has(id)) {
                 pending.delete(id);
                 console.warn('[CloudBridge] Request timed out:', { action, timeoutMs, bridgeReady });
-                resolve({ ok: false, code: 'bridge/timeout', fallback: true, mode: 'local', error: 'Request timed out — check your internet connection and try again.' });
+                resolve({ ok: false, code: 'auth/timeout', fallback: true, mode: 'local', error: 'Sign-in failed (auth/timeout): Connection timed out after 15 seconds. Please check your network and try again.' });
               }
             }, timeoutMs);
             pending.set(id, (res) => {
@@ -22069,12 +22578,21 @@
           const lbBadge = document.getElementById('lb-source-badge');
 
           const codeText = state.friendCode || 'ARC-XXXX';
-          if (sandboxBadge) sandboxBadge.classList.toggle('hidden', !state.sandboxMode);
+          const isLocalSandbox = Boolean(state.localSandboxMode || state.sandboxMode);
+          if (sandboxBadge) {
+            sandboxBadge.classList.toggle('hidden', !isLocalSandbox);
+            sandboxBadge.textContent = '⚡ Sandbox Mode · Local Save';
+          }
+          const lobbySandboxBadge = document.getElementById('lobby-sandbox-badge');
+          if (lobbySandboxBadge) {
+            lobbySandboxBadge.classList.toggle('hidden', !isLocalSandbox);
+            lobbySandboxBadge.textContent = 'Sandbox Mode · Local Save';
+          }
           if (statusDot) {
             const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
-            statusDot.classList.toggle('offline', !isOnline);
-            statusDot.classList.toggle('online', isOnline && Boolean(state.signedIn && !state.sandboxMode));
-            statusDot.title = !isOnline ? 'Offline' : (state.signedIn && !state.sandboxMode ? 'Cloud Connected' : 'Local Sandbox Mode');
+            statusDot.classList.toggle('offline', !isOnline && !isLocalSandbox);
+            statusDot.classList.toggle('online', Boolean(isLocalSandbox || (isOnline && state.signedIn && !state.sandboxMode)));
+            statusDot.title = isLocalSandbox ? 'Sandbox Mode · Local Save' : (!isOnline ? 'Offline' : (state.signedIn && !state.sandboxMode ? 'Cloud Connected' : 'Local Sandbox Mode'));
           }
           if (lobbyCode) lobbyCode.textContent = codeText;
           if (acctCodeBtn) acctCodeBtn.textContent = `${codeText} 📋`;
@@ -22152,16 +22670,18 @@
           }
 
           if (pill) {
-            pill.textContent = state.statusLabel || 'Cloud Setup Pending · Local Sandbox Mode';
-            pill.classList.toggle('connected', Boolean(state.signedIn));
+            pill.textContent = state.statusLabel || 'Sandbox Mode · Local Save';
+            pill.classList.toggle('connected', Boolean(state.signedIn || state.localSandboxMode || state.sandboxMode));
           }
           if (desc) {
-            desc.textContent = state.signedIn
-              ? `${activeName} (${codeText}) · ${state.isAnonymous ? 'Guest account — open Account tab to link Email & Password.' : 'Cloud Profile, Friends & Dual HUD synced.'}`
-              : 'Sign in via Account Login Gate to sync progression, Friends, Squads, and Top-50 Leaderboard.';
+            desc.textContent = (state.localSandboxMode || state.sandboxMode)
+              ? `${activeName} (${codeText}) · Instant Local Save active (Firebase dormant behind LOCAL_SANDBOX_MODE).`
+              : state.signedIn
+                ? `${activeName} (${codeText}) · ${state.isAnonymous ? 'Guest account — open Account tab to link Email & Password.' : 'Cloud Profile, Friends & Dual HUD synced.'}`
+                : 'Sign in via Account Login Gate to sync progression, Friends, Squads, and Top-50 Leaderboard.';
           }
           if (lbBadge) {
-            lbBadge.textContent = state.signedIn && !state.sandboxMode ? '☁️ Live Global Cloud Top-50' : 'Local Sandbox · Cloud Ready';
+            lbBadge.textContent = state.signedIn && !state.sandboxMode ? '☁️ Live Global Cloud Top-50' : 'Sandbox Mode · Local Save';
           }
         }
 
@@ -22204,16 +22724,55 @@
       // ==========================================
       // ACCOUNT LOGIN GATE & ACCOUNT MODAL ACTIONS
       // ==========================================
-      function showAuthFeedback(msg, isError = true) {
+      let authInFlight = false;
+      const AUTH_UI_SAFETY_TIMEOUT_MS = 15000;
+
+      function formatAuthBannerMessage(msg, code = '') {
+        const cleanMsg = String(msg || '').trim();
+        const cleanCode = String(code || '').trim();
+        if (!cleanMsg) return '';
+        if (cleanCode && !cleanMsg.includes(cleanCode)) {
+          return `${cleanMsg} (${cleanCode})`;
+        }
+        return cleanMsg;
+      }
+
+      function showAuthFeedback(msg, isError = true, code = '') {
         const errEl = document.getElementById('auth-error-msg');
         const infoEl = document.getElementById('auth-info-msg');
+        const formatted = formatAuthBannerMessage(msg, code);
         if (errEl) {
-          errEl.textContent = isError && msg ? msg : '';
-          errEl.classList.toggle('hidden', !(isError && msg));
+          errEl.replaceChildren();
+          if (isError && formatted) {
+            const textDiv = document.createElement('div');
+            textDiv.id = 'auth-error-text';
+            textDiv.textContent = formatted;
+            const actionRow = document.createElement('div');
+            actionRow.style.cssText = 'display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 7px;';
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.id = 'btn-auth-copy-debug-md';
+            copyBtn.className = 'btn-lobby-sec';
+            copyBtn.setAttribute('data-ar-click', 'copyDebugLogUI');
+            copyBtn.style.cssText = 'min-height: 26px; padding: 3px 9px; font-size: 10.5px; border-color: rgba(168, 85, 247, 0.55); color: #e9d5ff;';
+            copyBtn.textContent = '📋 Copy Log (.md)';
+            const dlBtn = document.createElement('button');
+            dlBtn.type = 'button';
+            dlBtn.id = 'btn-auth-download-debug-md';
+            dlBtn.className = 'btn-lobby-sec';
+            dlBtn.setAttribute('data-ar-click', 'downloadDebugLogUI');
+            dlBtn.style.cssText = 'min-height: 26px; padding: 3px 9px; font-size: 10.5px; border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7;';
+            dlBtn.textContent = '⬇️ Download .md';
+            actionRow.append(copyBtn, dlBtn);
+            errEl.append(textDiv, actionRow);
+            errEl.classList.remove('hidden');
+          } else {
+            errEl.classList.add('hidden');
+          }
         }
         if (infoEl) {
-          infoEl.textContent = !isError && msg ? msg : '';
-          infoEl.classList.toggle('hidden', !(!isError && msg));
+          infoEl.textContent = !isError && formatted ? formatted : '';
+          infoEl.classList.toggle('hidden', !(!isError && formatted));
         }
       }
 
@@ -22287,22 +22846,51 @@
         }
       }
 
+      async function runUiAuthWithSafetyTimeout(buttonId, actionLabel, taskFn) {
+        if (authInFlight) return;
+        authInFlight = true;
+        setAuthButtonsBusy(true, buttonId);
+        let timerId = null;
+        try {
+          const timeoutPromise = new Promise((resolve) => {
+            timerId = setTimeout(() => {
+              resolve({
+                ok: false,
+                code: 'auth/timeout',
+                error: `Sign-in failed (auth/timeout): ${actionLabel} timed out after 15 seconds. Please check your connection and try again.`
+              });
+            }, AUTH_UI_SAFETY_TIMEOUT_MS);
+          });
+          const res = await Promise.race([taskFn(), timeoutPromise]);
+          return res;
+        } catch (err) {
+          const code = (err && err.code) || 'auth/unexpected-ui-error';
+          const msg = (err && err.message) || `${actionLabel} failed unexpectedly.`;
+          if (window.__AR_DEBUG_REPORT__ && typeof window.__AR_DEBUG_REPORT__.recordDiagnosticEvent === 'function') {
+            window.__AR_DEBUG_REPORT__.recordDiagnosticEvent('auth', msg, code, 'ERROR');
+          }
+          return { ok: false, code, error: `Sign-in failed (${code}): ${msg}` };
+        } finally {
+          if (timerId) clearTimeout(timerId);
+          authInFlight = false;
+          setAuthButtonsBusy(false);
+        }
+      }
+
       async function authSubmitSignIn() {
         AudioEngine.init();
         showAuthFeedback('');
         const email = (document.getElementById('auth-signin-email')?.value || '').trim();
         const password = document.getElementById('auth-signin-password')?.value || '';
-        setAuthButtonsBusy(true, 'btn-auth-signin');
-        try {
-          const res = await CloudBridge.request('signInEmail', { email, password });
-          if (res && res.ok) {
-            completeAuthEntry(res);
-            showToast('☁️ Welcome back to Arcane Royale!', '#34d399');
-          } else {
-            showAuthFeedback((res && res.error) || 'Sign-in failed.');
-          }
-        } finally {
-          setAuthButtonsBusy(false);
+        const res = await runUiAuthWithSafetyTimeout('btn-auth-signin', 'Email sign-in', () =>
+          CloudBridge.request('signInEmail', { email, password })
+        );
+        if (!res) return;
+        if (res.ok) {
+          completeAuthEntry(res);
+          showToast('☁️ Welcome back to Arcane Royale!', '#34d399');
+        } else {
+          showAuthFeedback(res.error || 'Sign-in failed.', true, res.code || 'auth/sign-in-failed');
         }
       }
 
@@ -22313,23 +22901,37 @@
         const email = (document.getElementById('auth-signup-email')?.value || '').trim();
         const password = document.getElementById('auth-signup-password')?.value || '';
         const confirmPassword = document.getElementById('auth-signup-confirm')?.value || '';
-        setAuthButtonsBusy(true, 'btn-auth-signup');
-        try {
-          const res = await CloudBridge.request('createAccount', {
+        const res = await runUiAuthWithSafetyTimeout('btn-auth-signup', 'Account creation', () =>
+          CloudBridge.request('createAccount', {
             championName,
             email,
             password,
             confirmPassword,
             seedLocal: CloudBridge.buildProfilePayload()
-          });
-          if (res && res.ok) {
-            completeAuthEntry(res);
-            showToast(`✨ Account created! Friend Code: ${res.state?.friendCode || ''}`, '#34d399');
-          } else {
-            showAuthFeedback((res && res.error) || 'Account creation failed.');
-          }
-        } finally {
-          setAuthButtonsBusy(false);
+          })
+        );
+        if (!res) return;
+        if (res.ok) {
+          completeAuthEntry(res);
+          showToast(`✨ Account created! Friend Code: ${res.state?.friendCode || ''}`, '#34d399');
+        } else {
+          showAuthFeedback(res.error || 'Account creation failed.', true, res.code || 'auth/create-account-failed');
+        }
+      }
+
+      async function authEnterSandbox() {
+        AudioEngine.init();
+        showAuthFeedback('');
+        const nameVal = (document.getElementById('name-input')?.value || '').trim() || 'ArcaneHero';
+        const res = await CloudBridge.request('enterSandbox', {
+          preferredName: nameVal,
+          seedLocal: CloudBridge.buildProfilePayload()
+        });
+        if (res && res.ok) {
+          completeAuthEntry(res);
+          showToast('⚡ Entered Local Sandbox Mode — progress saves instantly!', '#34d399');
+        } else {
+          showAuthFeedback((res && res.error) || 'Could not enter Local Sandbox.', true, 'sandbox/enter-failed');
         }
       }
 
@@ -22337,41 +22939,37 @@
         AudioEngine.init();
         showAuthFeedback('');
         const nameVal = (document.getElementById('name-input')?.value || '').trim();
-        setAuthButtonsBusy(true, 'btn-auth-guest');
-        try {
-          const res = await CloudBridge.request('playAsGuest', {
+        const res = await runUiAuthWithSafetyTimeout('btn-auth-guest', 'Guest sign-in', () =>
+          CloudBridge.request('playAsGuest', {
             preferredName: nameVal,
             seedLocal: CloudBridge.buildProfilePayload()
-          });
-          if (res && res.ok) {
-            completeAuthEntry(res);
-            showToast(`👤 Playing as Guest (${res.state?.displayName || 'Arcane'}) · Link email anytime!`, '#c084fc');
-          } else {
-            showAuthFeedback((res && res.error) || 'Guest login unavailable.');
-          }
-        } finally {
-          setAuthButtonsBusy(false);
+          })
+        );
+        if (!res) return;
+        if (res.ok) {
+          completeAuthEntry(res);
+          showToast(`👤 Playing as Guest (${res.state?.displayName || 'Arcane'}) · Link email anytime!`, '#c084fc');
+        } else {
+          showAuthFeedback(res.error || 'Guest login unavailable.', true, res.code || 'auth/guest-failed');
         }
       }
 
       async function authSignInGoogle() {
         AudioEngine.init();
         showAuthFeedback('');
-        setAuthButtonsBusy(true, 'btn-auth-google');
-        try {
-          const res = await CloudBridge.request('signInGoogle', { seedLocal: CloudBridge.buildProfilePayload() });
-          if (res && res.ok) {
-            if (res.redirecting) {
-              showAuthFeedback('Redirecting to Google Sign-In...', false);
-              return;
-            }
-            completeAuthEntry(res);
-            showToast(res.message || '☁️ Signed in with Google!', '#34d399');
-          } else {
-            showAuthFeedback((res && res.error) || 'Google Sign-In failed.');
+        const res = await runUiAuthWithSafetyTimeout('btn-auth-google', 'Google Sign-In', () =>
+          CloudBridge.request('signInGoogle', { seedLocal: CloudBridge.buildProfilePayload() })
+        );
+        if (!res) return;
+        if (res.ok) {
+          if (res.redirecting) {
+            showAuthFeedback('Redirecting to Google Sign-In...', false);
+            return;
           }
-        } finally {
-          setAuthButtonsBusy(false);
+          completeAuthEntry(res);
+          showToast(res.message || '☁️ Signed in with Google!', '#34d399');
+        } else {
+          showAuthFeedback(res.error || 'Google Sign-In failed.', true, res.code || 'auth/google-failed');
         }
       }
 
@@ -22499,6 +23097,93 @@
       const AR_PAGES_TARGET_URL = 'https://zakiyt654321-gif.github.io/Arcane-try4/';
       let _pagesSyncInFlight = false;
 
+      // Zero-overhead on-demand telemetry bridge for debugReport.js (reads rolling scalars only when exporting .md)
+      if (typeof window !== 'undefined') {
+        window.__AR_RUNTIME_TELEMETRY__ = {
+          getSnapshot() {
+            const vw = window.innerWidth || 0;
+            const vh = window.innerHeight || 0;
+            const displayMs = smoothedFrameMs > 20 ? Math.max(smoothedWorkMs, smoothedFrameMs) : smoothedWorkMs;
+            const audioState = AudioEngine && AudioEngine.ctx ? AudioEngine.ctx.state : 'uninitialized';
+            const audioLatencyMs =
+              AudioEngine && typeof AudioEngine.getHardwareLatencyMs === 'function'
+                ? AudioEngine.getHardwareLatencyMs()
+                : (AudioEngine && AudioEngine.ctx && typeof AudioEngine.ctx.baseLatency === 'number'
+                    ? Math.round((AudioEngine.ctx.baseLatency + (AudioEngine.ctx.outputLatency || 0)) * 1000)
+                    : 0);
+            const pixi = typeof window !== 'undefined' ? window.__AR_PIXI_RENDERER__ : null;
+            const poolCounts = pixi && typeof pixi.getPoolTelemetry === 'function' ? pixi.getPoolTelemetry() : null;
+            const gpuRenderer = pixi && typeof pixi.getGpuRendererString === 'function' ? pixi.getGpuRendererString() : 'Canvas 2D Fallback';
+            const modeTag = _pixiRendererActive ? 'GL' : 'C2D';
+            const isLocalSandbox = Boolean((CloudBridge.state && (CloudBridge.state.localSandboxMode || CloudBridge.state.sandboxMode)) ?? true);
+            return {
+              localBuildId: AR_BUILD_STAMP,
+              devDemoEnabled: Boolean(CloudBridge.state && CloudBridge.state.devDemoEnabled),
+              mode: isLocalSandbox ? 'Local Sandbox Mode' : 'Live Cloud',
+              rendererMode: modeTag,
+              rendererName: _pixiRendererActive ? 'PixiJS v8 WebGL' : 'Canvas 2D Fallback',
+              rendererReason: _pixiRendererReason,
+              gpuRenderer,
+              viewportWidth: vw,
+              viewportHeight: vh,
+              orientation: vh > vw ? 'Portrait' : 'Landscape',
+              dpr: Number(window.devicePixelRatio || 1),
+              graphicsQuality: PlayerData.graphicsQuality || 'medium',
+              batterySaver30: Boolean(PlayerData.batterySaver30Fps),
+              canvasScale: Number((dynamicResolutionScale || 1).toFixed(2)),
+              audioState,
+              audioLatencyMs,
+              fps: currentFps || 60,
+              simMs: Number(smoothedSimMs.toFixed(1)),
+              drawMs: Number(smoothedDrawMs.toFixed(1)),
+              hudMs: Number(smoothedHudMs.toFixed(1)),
+              avgFrameMs: Number(Math.max(1, displayMs || 16.6).toFixed(1)),
+              poolCounts,
+              firebaseMode: isLocalSandbox ? 'Local Sandbox Mode' : 'Live Cloud',
+              authDomain: (CloudBridge.state && CloudBridge.state.authDomain) || 'arcane-royale.firebaseapp.com',
+              projectId: (CloudBridge.state && CloudBridge.state.projectId) || 'arcane-royale',
+              authProvider: (CloudBridge.state && CloudBridge.state.authProvider) || 'none',
+              uid: (CloudBridge.state && CloudBridge.state.uid) || null,
+              email: (CloudBridge.state && CloudBridge.state.email) || null,
+              appCheckConfigured: Boolean(CloudBridge.state && CloudBridge.state.appCheckConfigured),
+              lastAuthErrorCode: (CloudBridge.state && CloudBridge.state.lastAuthErrorCode) || 'None',
+              lastAuthError: (CloudBridge.state && CloudBridge.state.lastAuthError) || 'None'
+            };
+          }
+        };
+      }
+
+      async function copyDebugLogUI() {
+        const reporter = typeof window !== 'undefined' ? window.__AR_DEBUG_REPORT__ : null;
+        let copied = false;
+        if (reporter && typeof reporter.copyDebugMarkdownReport === 'function') {
+          const res = await reporter.copyDebugMarkdownReport();
+          copied = Boolean(res && res.ok);
+          if (!copied && res && res.markdown) {
+            copied = await copyTextWithMobileFallback(res.markdown);
+          }
+        } else if (reporter && typeof reporter.generateDebugMarkdownReport === 'function') {
+          const md = reporter.generateDebugMarkdownReport();
+          copied = await copyTextWithMobileFallback(md);
+        }
+        showToast(
+          copied ? 'Copied .md log!' : '⚠️ Clipboard blocked — tap Download .md instead.',
+          copied ? '#34d399' : '#fbbf24'
+        );
+      }
+
+      function downloadDebugLogUI() {
+        const reporter = typeof window !== 'undefined' ? window.__AR_DEBUG_REPORT__ : null;
+        if (reporter && typeof reporter.downloadDebugMarkdownReport === 'function') {
+          const res = reporter.downloadDebugMarkdownReport();
+          if (res && res.ok) {
+            showToast(`⬇️ Downloading ${res.filename}`, '#38bdf8');
+            return;
+          }
+        }
+        showToast('⚠️ Could not generate .md download.', '#f87171');
+      }
+
       function applyPagesSyncBadgeTone(el, status) {
         if (!el) return;
         if (status === 'in-sync') {
@@ -22528,6 +23213,21 @@
         const liveEl = document.getElementById('pages-sync-live-id');
         const assetsEl = document.getElementById('pages-sync-assets');
         const detailEl = document.getElementById('pages-sync-detail');
+
+        if (silent && typeof CloudBridge !== 'undefined' && CloudBridge.state && (CloudBridge.state.localSandboxMode || CloudBridge.state.sandboxMode)) {
+          if (localEl) localEl.textContent = AR_BUILD_STAMP;
+          if (liveEl) liveEl.textContent = 'Paused (Local)';
+          if (assetsEl) {
+            assetsEl.textContent = 'Local OK';
+            assetsEl.style.color = '#6ee7b7';
+          }
+          if (badge) {
+            badge.textContent = '● Local Mode';
+            applyPagesSyncBadgeTone(badge, 'checking');
+          }
+          if (detailEl) detailEl.textContent = 'Local Sandbox Mode · Remote GitHub Pages probe paused until you tap Check Sync.';
+          return;
+        }
 
         _pagesSyncInFlight = true;
         if (localEl) localEl.textContent = AR_BUILD_STAMP;
@@ -24017,6 +24717,7 @@
         acceptTopSquadInvite: () => acceptTopSquadInvite(),
         addDemoSquadmate: () => addDemoSquadmate(),
         applyImportSaveCode: () => applyImportSaveCode(),
+        authEnterSandbox: () => authEnterSandbox(),
         authForgotPassword: () => authForgotPassword(),
         authPlayAsGuest: () => authPlayAsGuest(),
         authSignInGoogle: () => authSignInGoogle(),
@@ -24050,6 +24751,7 @@
         confirmModalAccept: () => confirmModalAccept(),
         confirmModalCancel: () => confirmModalCancel(),
         copyDatabaseRules: () => copyDatabaseRules(),
+        copyDebugLogUI: () => copyDebugLogUI(),
         copyFirestoreRules: () => copyFirestoreRules(),
         copyMyFriendCode: () => copyMyFriendCode(),
         copySquadRoomCode: () => copySquadRoomCode(),
@@ -24059,6 +24761,7 @@
         declineTopSquadInvite: () => declineTopSquadInvite(),
         dismissTutorial: () => dismissTutorial(),
         doubleMatchRewardsAd: () => doubleMatchRewardsAd(),
+        downloadDebugLogUI: () => downloadDebugLogUI(),
         equipArcaneRune: (arg) => equipArcaneRune(arg === 'null' ? null : arg),
         equipDropSkin: (arg) => equipDropSkin(arg),
         exportSaveCode: () => exportSaveCode(),

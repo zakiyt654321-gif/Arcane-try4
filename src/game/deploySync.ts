@@ -1,3 +1,5 @@
+import { recordDiagnosticEvent, setLastSyncSnapshot } from '../debugReport.js';
+
 export type PagesSyncStatus = 'in-sync' | 'out-of-sync' | 'asset-missing' | 'unreachable';
 
 export interface BuildSyncManifest {
@@ -243,15 +245,27 @@ export async function runLivePagesSyncCheck(
             assetsOk++;
           } else {
             failedAssets.push(relPath);
+            recordDiagnosticEvent(
+              'pages-sync',
+              `GitHub Pages asset probe failed (${probeRes.status}): ${relPath}`,
+              `pages-sync/http-${probeRes.status}`,
+              'ERROR',
+            );
           }
-        } catch {
+        } catch (probeErr) {
           failedAssets.push(relPath);
+          recordDiagnosticEvent(
+            'pages-sync',
+            `GitHub Pages asset probe network failure: ${relPath} (${probeErr instanceof Error ? probeErr.message : 'network-error'})`,
+            'pages-sync/asset-network-error',
+            'ERROR',
+          );
         }
       }),
     );
   }
 
-  return evaluatePagesSyncResult(
+  const syncResult = evaluatePagesSyncResult(
     {
       localBuildId: BUILD_SYNC_INFO.buildId,
       manifestReachable,
@@ -269,6 +283,18 @@ export async function runLivePagesSyncCheck(
     },
     baseUrl,
   );
+
+  setLastSyncSnapshot(syncResult);
+  if (syncResult.status !== 'in-sync') {
+    recordDiagnosticEvent(
+      'pages-sync',
+      syncResult.detail,
+      `pages-sync/${syncResult.status}`,
+      syncResult.status === 'out-of-sync' ? 'WARN' : 'ERROR',
+    );
+  }
+
+  return syncResult;
 }
 
 declare global {

@@ -21,6 +21,7 @@ import {
 import {
   doc,
   getDoc,
+  getDocFromServer,
   setDoc,
   updateDoc,
   runTransaction,
@@ -28,6 +29,7 @@ import {
 } from 'firebase/firestore';
 import {
   FIREBASE_CONFIG,
+  LOCAL_SANDBOX_MODE,
   getFirebaseServices,
   isFirebaseConfigured,
   isRtdbConfigured,
@@ -40,6 +42,9 @@ import {
   handleFirestoreError,
   testFirestoreConnection,
 } from './firebaseConfig.js';
+import { recordDiagnosticEvent, registerKnownUid } from './debugReport.js';
+
+export const AUTH_SAFETY_TIMEOUT_MS = 15000;
 
 // Excludes visually confusing characters 0, O, 1, I
 export const FRIEND_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -466,53 +471,81 @@ function buildDefaultUserDoc(uid, displayName, authProvider, friendCode, seedLoc
 }
 
 export function formatFriendlyAuthError(err) {
-  const code = String(err?.code || '').toLowerCase();
+  const rawCode = String(err?.code || '').trim();
+  const code = rawCode.toLowerCase();
   const msg = String(err?.message || '');
   const host =
     typeof window !== 'undefined' && window.location && window.location.hostname
       ? window.location.hostname
       : 'this domain';
+  const withCode = (friendlyText) =>
+    rawCode ? `Sign-in failed (${rawCode}): ${friendlyText}` : friendlyText;
 
   if (code === 'auth/unauthorized-domain') {
-    return `Domain "${host}" is not authorized yet. In Firebase Console → Authentication → Settings → Authorized domains, add "${host}".`;
+    return withCode(
+      `Domain "${host}" is not authorized in Firebase Auth. In Firebase Console → Authentication → Settings → Authorized domains, add "${host}".`
+    );
   }
   if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation' || code === 'auth/restricted-operation') {
-    return 'This sign-in provider is disabled in Firebase Console. Go to Authentication → Sign-in method and enable Email/Password, Google, and Anonymous.';
+    return withCode(
+      'This sign-in provider is disabled in Firebase Console. Go to Authentication → Sign-in method and enable Email/Password, Google, and Anonymous.'
+    );
   }
   if (code === 'auth/email-already-in-use' || code === 'auth/credential-already-in-use') {
-    return 'That email is already linked to an Arcane account. Switch to Sign In or tap Forgot Password.';
+    return withCode(
+      'That email is already linked to an Arcane account. Switch to Sign In or tap Forgot Password.'
+    );
   }
   if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
-    return "Incorrect email or password — or if you signed up with Google, tap Continue with Google (or switch to Create Account).";
+    return withCode(
+      'Incorrect email or password — or if you signed up with Google, tap Continue with Google (or switch to Create Account).'
+    );
   }
   if (code === 'auth/user-not-found') {
-    return 'No Arcane account found with that email. Switch to Create Account to register.';
+    return withCode(
+      'No Arcane account found with that email. Switch to Create Account to register.'
+    );
   }
   if (code === 'auth/weak-password') {
-    return 'Password is too weak — please use at least 6 characters.';
+    return withCode('Password is too weak — please use at least 6 characters.');
   }
   if (code === 'auth/invalid-email') {
-    return 'Please enter a valid email address.';
+    return withCode('Please enter a valid email address.');
   }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-    return 'Google Sign-In popup was closed before completing. Tap Google Sign-In again to retry.';
+    return withCode(
+      'Google Sign-In popup was closed before completing. Tap Google Sign-In again to retry.'
+    );
   }
   if (code === 'auth/popup-blocked') {
     const inIframe = typeof window !== 'undefined' && window.top !== window.self;
-    return inIframe
-      ? 'Your browser blocked the Google Sign-In popup. Allow popups, open the app in a new tab, or use Email / Play as Guest.'
-      : 'Your browser blocked the Google Sign-In popup. Allow popups or tap Google Sign-In again.';
+    return withCode(
+      inIframe
+        ? 'Your browser blocked the Google Sign-In popup. Allow popups, open the app in a new tab, or use Email / Play as Guest.'
+        : 'Your browser blocked the Google Sign-In popup. Allow popups or tap Google Sign-In again.'
+    );
   }
   if (code === 'auth/network-request-failed') {
-    return 'Network error — check your mobile data or Wi-Fi connection and try again.';
+    return withCode('Network error — check your mobile data or Wi-Fi connection and try again.');
   }
   if (code === 'auth/too-many-requests') {
-    return 'Too many login attempts. Please wait a minute and try again.';
+    return withCode('Too many login attempts. Please wait a minute and try again.');
+  }
+  if (code === 'auth/timeout') {
+    return withCode('Authentication timed out after 15 seconds. Check your connection and try again.');
   }
   if (code === 'permission-denied' || msg.toLowerCase().includes('permission-denied') || msg.toLowerCase().includes('missing or insufficient permissions')) {
-    return 'Firestore permission denied. Open Settings → Save Data, tap "Copy firestore.rules", and publish it in Firebase Console → Firestore → Rules.';
+    return withCode(
+      'Firestore permission denied. Open Settings → Save Data, tap "Copy firestore.rules", and publish it in Firebase Console → Firestore → Rules.'
+    );
   }
-  return err instanceof Error ? err.message : 'Authentication failed. Please try again.';
+  const fallbackMsg =
+    typeof err?.message === 'string' && err.message.trim()
+      ? err.message.trim()
+      : err instanceof Error
+        ? err.message
+        : 'Authentication failed. Please try again.';
+  return withCode(fallbackMsg);
 }
 
 function shouldFallbackToSandbox(err) {
@@ -531,13 +564,11 @@ function shouldFallbackToSandbox(err) {
   );
 }
 
-function shouldFallbackToRedirect(err) {
+export function shouldFallbackToRedirect(err) {
   const code = String(err?.code || '').toLowerCase();
   return (
     code === 'auth/popup-blocked' ||
-    code === 'auth/operation-not-supported-in-this-environment' ||
-    code === 'auth/web-storage-unsupported' ||
-    code === 'auth/internal-error'
+    code === 'auth/operation-not-supported-in-this-environment'
   );
 }
 
@@ -549,8 +580,13 @@ function withAuthTimeout(promise, ms, fallbackValue = null) {
 }
 
 function logAuthError(context, err) {
-  const code = String(err?.code || 'unknown');
-  const message = err instanceof Error ? err.message : String(err || 'Unknown auth error');
+  const code = String(err?.code || 'auth/unknown');
+  const message =
+    typeof err?.message === 'string' && err.message.trim()
+      ? err.message.trim()
+      : err instanceof Error
+        ? err.message
+        : String(err || 'Unknown auth error');
   const hostname =
     typeof window !== 'undefined' && window.location ? window.location.hostname : 'unknown';
   const inIframe =
@@ -563,6 +599,12 @@ function logAuthError(context, err) {
     projectId: FIREBASE_CONFIG.projectId,
     inIframe,
   };
+  recordDiagnosticEvent(
+    'auth',
+    `${context} (${code}): ${message} [host=${hostname}]`,
+    code,
+    isExpectedUserAuthError(code) ? 'WARN' : 'ERROR'
+  );
   if (isExpectedUserAuthError(code)) {
     console.warn(`[FirebaseAuth] ${context} rejected:`, details);
   } else {
@@ -576,11 +618,12 @@ class AuthServiceImpl {
     this.user = null;
     this.profile = null;
     this.ready = false;
+    this.authInFlight = false;
     this.lastSyncedAt = 0;
     this.lastAuthError = null;
     this.lastAuthErrorCode = null;
-    this.sandboxAuth = !isFirebaseConfigured();
-    this.sandboxRtdb = !isRtdbConfigured();
+    this.sandboxAuth = Boolean(LOCAL_SANDBOX_MODE || !isFirebaseConfigured());
+    this.sandboxRtdb = Boolean(LOCAL_SANDBOX_MODE || !isRtdbConfigured());
     this._ensurePromises = new Map();
     this._bgPersistPromises = new Map();
     this._pendingAuthSeed = null;
@@ -597,6 +640,90 @@ class AuthServiceImpl {
     }
   }
 
+  /**
+   * Executes an authentication flow with an authInFlight mutex that ALWAYS resets
+   * in a finally block and enforces a 15-second safety timeout so buttons never stay stuck.
+   */
+  async _runAuthFlowWithSafetyTimeout(actionName, flowFn, timeoutMs = AUTH_SAFETY_TIMEOUT_MS) {
+    this.authInFlight = true;
+    let safetyTimer = null;
+    const timeoutSentinel = { __arAuthTimedOut: true };
+    try {
+      const raceResult = await Promise.race([
+        Promise.resolve().then(() => flowFn()),
+        new Promise((resolve) => {
+          safetyTimer = setTimeout(() => resolve(timeoutSentinel), timeoutMs);
+        }),
+      ]);
+      if (raceResult && raceResult.__arAuthTimedOut) {
+        const timeoutErr = {
+          code: 'auth/timeout',
+          message: `${actionName} timed out after ${Math.round(timeoutMs / 1000)}s.`,
+        };
+        const code = logAuthError(actionName, timeoutErr);
+        const friendly = formatFriendlyAuthError(timeoutErr);
+        this.lastAuthErrorCode = code;
+        this.lastAuthError = friendly;
+        this._emit();
+        return { ok: false, code, error: friendly };
+      }
+      return raceResult;
+    } catch (err) {
+      const code = logAuthError(actionName, err);
+      const friendly = formatFriendlyAuthError(err);
+      this.lastAuthErrorCode = code;
+      this.lastAuthError = friendly;
+      this._emit();
+      return { ok: false, code, error: friendly };
+    } finally {
+      if (safetyTimer) clearTimeout(safetyTimer);
+      this.authInFlight = false;
+    }
+  }
+
+  /**
+   * Non-blocking post-login Firestore profile read/sync wrapper.
+   * Ensures a Firestore rule rejection or offline blip NEVER rolls back or cancels
+   * a valid Firebase Auth session (records the failure in debugReport.js instead).
+   * @param {any} fbUser
+   * @param {string | null} [preferredName]
+   * @param {Record<string, any>} [seedLocal]
+   * @param {Record<string, any>} [opts]
+   */
+  async _safePostLoginProfileSync(fbUser, preferredName = '', seedLocal = {}, opts = {}) {
+    if (!fbUser || !fbUser.uid) return null;
+    this.user = fbUser;
+    registerKnownUid(fbUser.uid);
+    try {
+      await this._ensureCloudProfile(fbUser, preferredName || null, seedLocal, opts);
+    } catch (syncErr) {
+      const code = String(syncErr?.code || 'firestore/post-login-sync-failed');
+      const msg = syncErr instanceof Error ? syncErr.message : String(syncErr);
+      recordDiagnosticEvent(
+        'firestore',
+        `Post-login profile sync failed (non-blocking, session preserved): ${msg}`,
+        code,
+        'WARN'
+      );
+    }
+    this.user = fbUser;
+    if (!this.profile) {
+      const provider = fbUser.isAnonymous
+        ? 'anonymous'
+        : fbUser.providerData?.some((p) => p.providerId === 'google.com')
+          ? 'google'
+          : 'password';
+      const fallbackName = sanitizeDisplayName(
+        preferredName || fbUser.displayName || seedLocal?.displayName || '',
+        fbUser.uid
+      );
+      const code = this._claimSandboxFriendCode(fbUser.uid, fallbackName);
+      this.profile = buildDefaultUserDoc(fbUser.uid, fallbackName, provider, code, seedLocal);
+      this._persistCloudCache(this.profile);
+    }
+    return this.profile;
+  }
+
   _persistCloudCache(profile) {
     if (!profile || this.sandboxAuth) return;
     writeJsonStorage(CLOUD_CACHE_STORAGE_KEYS.profile, profile);
@@ -604,22 +731,28 @@ class AuthServiceImpl {
   }
 
   getState() {
-    const isSandbox = this.sandboxAuth;
+    const isSandbox = Boolean(LOCAL_SANDBOX_MODE || this.sandboxAuth);
     const provider = this.profile?.authProvider || (this.user?.isAnonymous ? 'anonymous' : 'password');
-    let statusLabel = this.sandboxAuth ? 'Local Sandbox' : 'Live Cloud Ready';
-    if (!this.sandboxAuth && this.user) {
+    let statusLabel = LOCAL_SANDBOX_MODE
+      ? 'Sandbox Mode · Local Save'
+      : this.sandboxAuth
+        ? 'Local Sandbox'
+        : 'Live Cloud Ready';
+    if (!LOCAL_SANDBOX_MODE && !this.sandboxAuth && this.user) {
       statusLabel = this.user.isAnonymous
         ? 'Live Cloud · Guest'
         : provider === 'google'
           ? 'Live Cloud · Google'
           : 'Live Cloud · Email';
-    } else if (this.user && this.sandboxAuth) {
+    } else if (!LOCAL_SANDBOX_MODE && this.user && this.sandboxAuth) {
       statusLabel = this.user.isAnonymous ? 'Local Sandbox (Guest)' : 'Local Sandbox';
     }
     return {
       ready: this.ready,
+      authInFlight: this.authInFlight,
       configured: isFirebaseConfigured(),
       rtdbConfigured: isRtdbConfigured(),
+      localSandboxMode: Boolean(LOCAL_SANDBOX_MODE),
       sandboxMode: isSandbox,
       sandboxAuth: this.sandboxAuth,
       signedIn: Boolean(this.user),
@@ -661,8 +794,26 @@ class AuthServiceImpl {
   }
 
   async _initOnce() {
+    if (LOCAL_SANDBOX_MODE) {
+      this.sandboxAuth = true;
+      this.sandboxRtdb = true;
+      this._restoreSandboxSession();
+      if (!this.user || !this.profile) {
+        this.ensureDefaultSandboxProfile();
+      }
+      this.lastSyncedAt = this.lastSyncedAt || Date.now();
+      this.ready = true;
+      this._emit();
+      return this.getState();
+    }
     const { auth } = getFirebaseServices();
     if (!auth || this.sandboxAuth) {
+      recordDiagnosticEvent(
+        'auth',
+        'Auth SDK unavailable or sandbox active; restoring local sandbox session.',
+        'auth/sandbox-init',
+        'WARN'
+      );
       console.warn('[FirebaseAuth] Auth SDK unavailable or sandbox active; restoring local sandbox session.', {
         hasAuth: Boolean(auth),
         sandboxAuth: this.sandboxAuth,
@@ -700,12 +851,14 @@ class AuthServiceImpl {
     // Verify Firestore connectivity asynchronously (non-blocking)
     testFirestoreConnection();
 
-    // Complete mobile Chrome Google signInWithRedirect return concurrently without blocking onAuthStateChanged
-    withAuthTimeout(
+    // Await getRedirectResult(auth) once on boot so any redirect completion or redirect error
+    // is logged to recordDiagnosticEvent('auth', ...) and surfaced in the Login error banner.
+    await withAuthTimeout(
       getRedirectResult(auth)
         .then(async (redirectResult) => {
           if (redirectResult && redirectResult.user) {
             const fbUser = redirectResult.user;
+            registerKnownUid(fbUser.uid);
             console.info('[FirebaseAuth] Redirect sign-in completed:', {
               uid: fbUser.uid,
               providerId: 'google',
@@ -720,7 +873,7 @@ class AuthServiceImpl {
               isAnonymous: Boolean(fbUser.isAnonymous),
               providerId: 'google',
             };
-            await this._ensureCloudProfile(fbUser, fbUser.displayName || null);
+            await this._safePostLoginProfileSync(fbUser, fbUser.displayName || null);
             this._emit();
           }
           return redirectResult;
@@ -748,6 +901,7 @@ class AuthServiceImpl {
       onAuthStateChanged(
         auth,
         async (fbUser) => {
+          if (fbUser?.uid) registerKnownUid(fbUser.uid);
           console.info('[FirebaseAuth] onAuthStateChanged:', {
             signedIn: Boolean(fbUser),
             uid: fbUser?.uid || null,
@@ -769,7 +923,7 @@ class AuthServiceImpl {
                   ? 'google'
                   : 'password',
             };
-            await this._ensureCloudProfile(fbUser);
+            await this._safePostLoginProfileSync(fbUser);
           } else {
             if (!isFirebaseConfigured()) {
               const simSess = readJsonStorage(SIM_SESSION_KEY, null);
@@ -829,6 +983,31 @@ class AuthServiceImpl {
     this.profile = record.profile;
   }
 
+  ensureDefaultSandboxProfile(preferredName = 'ArcaneHero', seedLocal = {}) {
+    const existingUsers = readJsonStorage(SIM_USERS_KEY, {});
+    const defaultUid = 'sandbox_player';
+    const existing = existingUsers[defaultUid];
+    if (existing && existing.profile) {
+      this.sandboxAuth = true;
+      this.user = {
+        uid: existing.uid || defaultUid,
+        email: existing.email || null,
+        displayName: existing.profile.displayName || 'ArcaneHero',
+        isAnonymous: existing.profile.authProvider === 'anonymous',
+        providerId: existing.profile.authProvider || 'anonymous',
+      };
+      this.profile = existing.profile;
+      writeJsonStorage(SIM_SESSION_KEY, { uid: defaultUid, savedAt: Date.now() });
+      return this.profile;
+    }
+    const nameCheck = validateChampionName(preferredName);
+    const finalName = nameCheck.valid ? nameCheck.cleaned : 'ArcaneHero';
+    const code = this._claimSandboxFriendCode(defaultUid, finalName);
+    const profile = buildDefaultUserDoc(defaultUid, finalName, 'anonymous', code, seedLocal);
+    this._saveSandboxAccount(defaultUid, null, null, profile);
+    return profile;
+  }
+
   _claimSandboxFriendCode(uid, displayName) {
     const codes = readJsonStorage(SIM_CODES_KEY, {});
     for (let attempt = 0; attempt < 25; attempt++) {
@@ -839,7 +1018,7 @@ class AuthServiceImpl {
         return code;
       }
     }
-    const fallback = `ARC-${uid.slice(-4).toUpperCase().replace(/[^A-Z2-9]/g, 'X').padEnd(4, 'X')}`;
+    const fallback = `ARC-${uid.slice(-4).toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, 'X').padEnd(4, 'X')}`;
     codes[fallback] = { uid, displayName };
     writeJsonStorage(SIM_CODES_KEY, codes);
     return fallback;
@@ -1085,258 +1264,305 @@ class AuthServiceImpl {
   }
 
   async signInWithEmail(email, password) {
-    this.lastAuthError = null;
-    this.lastAuthErrorCode = null;
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      return { ok: false, code: 'auth/invalid-email', error: 'Please enter a valid email address.' };
-    }
-    if (!password || String(password).length < 6) {
-      return { ok: false, code: 'auth/weak-password', error: 'Password must be at least 6 characters.' };
-    }
-
-    const { auth } = getFirebaseServices();
-    if (auth && !this.sandboxAuth) {
-      try {
-        const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
-        this.user = {
-          uid: cred.user.uid,
-          email: cred.user.email,
-          displayName: cred.user.displayName,
-          isAnonymous: false,
-          providerId: 'password',
-        };
-        await this._ensureCloudProfile(cred.user);
-        this._emit();
-        return { ok: true, state: this.getState() };
-      } catch (err) {
-        const code = logAuthError('signInWithEmail', err);
-        const friendly = formatFriendlyAuthError(err);
-        if (!this.user) {
-          this.lastAuthErrorCode = code;
-          this.lastAuthError = friendly;
-          this._emit();
-        }
-        if (!shouldFallbackToSandbox(err)) {
-          return { ok: false, code, error: friendly };
-        }
-        this.sandboxAuth = true;
+    return this._runAuthFlowWithSafetyTimeout('signInWithEmail', async () => {
+      this.lastAuthError = null;
+      this.lastAuthErrorCode = null;
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        const err = { code: 'auth/invalid-email', message: 'Please enter a valid email address.' };
+        logAuthError('signInWithEmail', err);
+        return { ok: false, code: 'auth/invalid-email', error: formatFriendlyAuthError(err) };
       }
-    }
+      if (!password || String(password).length < 6) {
+        const err = { code: 'auth/weak-password', message: 'Password must be at least 6 characters.' };
+        logAuthError('signInWithEmail', err);
+        return { ok: false, code: 'auth/weak-password', error: formatFriendlyAuthError(err) };
+      }
 
-    // Local Sandbox Sign-In
-    const users = readJsonStorage(SIM_USERS_KEY, {});
-    const found = Object.values(users).find((u) => u.email === cleanEmail);
-    if (!found) {
-      return { ok: false, error: 'No local sandbox account found for that email. Switch to Create Account.' };
-    }
-    if (found.passwordHash && found.passwordHash !== hashSimPassword(password)) {
-      return { ok: false, error: 'Incorrect email or password.' };
-    }
-    this._saveSandboxAccount(found.uid, found.email, null, found.profile);
-    return { ok: true, sandbox: true, state: this.getState() };
+      const { auth } = getFirebaseServices();
+      if (auth && !this.sandboxAuth) {
+        let cred = null;
+        try {
+          cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        } catch (err) {
+          const code = logAuthError('signInWithEmail', err);
+          const friendly = formatFriendlyAuthError(err);
+          if (!this.user) {
+            this.lastAuthErrorCode = code;
+            this.lastAuthError = friendly;
+            this._emit();
+          }
+          if (!shouldFallbackToSandbox(err)) {
+            return { ok: false, code, error: friendly };
+          }
+          this.sandboxAuth = true;
+        }
+        if (cred && cred.user) {
+          this.user = {
+            uid: cred.user.uid,
+            email: cred.user.email,
+            displayName: cred.user.displayName,
+            isAnonymous: false,
+            providerId: 'password',
+          };
+          await this._safePostLoginProfileSync(cred.user);
+          this._emit();
+          return { ok: true, state: this.getState() };
+        }
+      }
+
+      // Local Sandbox Sign-In
+      const users = readJsonStorage(SIM_USERS_KEY, {});
+      const found = Object.values(users).find((u) => u.email === cleanEmail);
+      if (!found) {
+        const err = { code: 'auth/user-not-found', message: 'No local sandbox account found for that email. Switch to Create Account.' };
+        logAuthError('signInWithEmail(sandbox)', err);
+        return { ok: false, code: 'auth/user-not-found', error: formatFriendlyAuthError(err) };
+      }
+      if (found.passwordHash && found.passwordHash !== hashSimPassword(password)) {
+        const err = { code: 'auth/invalid-credential', message: 'Incorrect email or password.' };
+        logAuthError('signInWithEmail(sandbox)', err);
+        return { ok: false, code: 'auth/invalid-credential', error: formatFriendlyAuthError(err) };
+      }
+      this._saveSandboxAccount(found.uid, found.email, null, found.profile);
+      return { ok: true, sandbox: true, state: this.getState() };
+    });
   }
 
   async createAccount(championName, email, password, confirmPassword, seedLocal = {}) {
-    this.lastAuthError = null;
-    this.lastAuthErrorCode = null;
-    const nameCheck = validateChampionName(championName);
-    if (!nameCheck.valid) return { ok: false, code: 'auth/invalid-display-name', error: nameCheck.error };
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      return { ok: false, code: 'auth/invalid-email', error: 'Please enter a valid email address.' };
-    }
-    if (!password || String(password).length < 6) {
-      return { ok: false, code: 'auth/weak-password', error: 'Password must be at least 6 characters.' };
-    }
-    if (confirmPassword !== undefined && password !== confirmPassword) {
-      return { ok: false, code: 'auth/password-mismatch', error: 'Passwords do not match.' };
-    }
-
-    const { auth } = getFirebaseServices();
-    if (auth && !this.sandboxAuth) {
-      try {
-        this._pendingAuthSeed = { preferredName: nameCheck.cleaned, seedLocal, isNewAccount: true };
-        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-        updateProfile(cred.user, { displayName: nameCheck.cleaned }).catch(() => null);
-        this.user = {
-          uid: cred.user.uid,
-          email: cred.user.email,
-          displayName: nameCheck.cleaned,
-          isAnonymous: false,
-          providerId: 'password',
-        };
-        await this._ensureCloudProfile(cred.user, nameCheck.cleaned, seedLocal, { isNewAccount: true });
-        this._emit();
-        return { ok: true, state: this.getState() };
-      } catch (err) {
-        this._pendingAuthSeed = null;
-        const code = logAuthError('createAccount', err);
-        const friendly = formatFriendlyAuthError(err);
-        if (!this.user) {
-          this.lastAuthErrorCode = code;
-          this.lastAuthError = friendly;
-          this._emit();
-        }
-        if (!shouldFallbackToSandbox(err)) {
-          return { ok: false, code, error: friendly };
-        }
-        this.sandboxAuth = true;
+    return this._runAuthFlowWithSafetyTimeout('createAccount', async () => {
+      this.lastAuthError = null;
+      this.lastAuthErrorCode = null;
+      const nameCheck = validateChampionName(championName);
+      if (!nameCheck.valid) {
+        const err = { code: 'auth/invalid-display-name', message: nameCheck.error };
+        logAuthError('createAccount', err);
+        return { ok: false, code: 'auth/invalid-display-name', error: `Sign-in failed (auth/invalid-display-name): ${nameCheck.error}` };
       }
-    }
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        const err = { code: 'auth/invalid-email', message: 'Please enter a valid email address.' };
+        logAuthError('createAccount', err);
+        return { ok: false, code: 'auth/invalid-email', error: formatFriendlyAuthError(err) };
+      }
+      if (!password || String(password).length < 6) {
+        const err = { code: 'auth/weak-password', message: 'Password must be at least 6 characters.' };
+        logAuthError('createAccount', err);
+        return { ok: false, code: 'auth/weak-password', error: formatFriendlyAuthError(err) };
+      }
+      if (confirmPassword !== undefined && password !== confirmPassword) {
+        const err = { code: 'auth/password-mismatch', message: 'Passwords do not match.' };
+        logAuthError('createAccount', err);
+        return { ok: false, code: 'auth/password-mismatch', error: 'Sign-in failed (auth/password-mismatch): Passwords do not match.' };
+      }
 
-    // Local Sandbox Create Account
-    const users = readJsonStorage(SIM_USERS_KEY, {});
-    if (Object.values(users).some((u) => u.email === cleanEmail)) {
-      return { ok: false, error: 'That email is already registered in this browser.' };
-    }
-    const uid = `sim_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-    const code = this._claimSandboxFriendCode(uid, nameCheck.cleaned);
-    const profile = buildDefaultUserDoc(uid, nameCheck.cleaned, 'password', code, seedLocal);
-    this._saveSandboxAccount(uid, cleanEmail, password, profile);
-    return { ok: true, sandbox: true, state: this.getState() };
+      const { auth } = getFirebaseServices();
+      if (auth && !this.sandboxAuth) {
+        let cred = null;
+        try {
+          this._pendingAuthSeed = { preferredName: nameCheck.cleaned, seedLocal, isNewAccount: true };
+          cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        } catch (err) {
+          this._pendingAuthSeed = null;
+          const code = logAuthError('createAccount', err);
+          const friendly = formatFriendlyAuthError(err);
+          if (!this.user) {
+            this.lastAuthErrorCode = code;
+            this.lastAuthError = friendly;
+            this._emit();
+          }
+          if (!shouldFallbackToSandbox(err)) {
+            return { ok: false, code, error: friendly };
+          }
+          this.sandboxAuth = true;
+        }
+        if (cred && cred.user) {
+          updateProfile(cred.user, { displayName: nameCheck.cleaned }).catch(() => null);
+          this.user = {
+            uid: cred.user.uid,
+            email: cred.user.email,
+            displayName: nameCheck.cleaned,
+            isAnonymous: false,
+            providerId: 'password',
+          };
+          await this._safePostLoginProfileSync(cred.user, nameCheck.cleaned, seedLocal, { isNewAccount: true });
+          this._emit();
+          return { ok: true, state: this.getState() };
+        }
+      }
+
+      // Local Sandbox Create Account
+      const users = readJsonStorage(SIM_USERS_KEY, {});
+      if (Object.values(users).some((u) => u.email === cleanEmail)) {
+        const err = { code: 'auth/email-already-in-use', message: 'That email is already registered in this browser.' };
+        logAuthError('createAccount(sandbox)', err);
+        return { ok: false, code: 'auth/email-already-in-use', error: formatFriendlyAuthError(err) };
+      }
+      const uid = `sim_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      const code = this._claimSandboxFriendCode(uid, nameCheck.cleaned);
+      const profile = buildDefaultUserDoc(uid, nameCheck.cleaned, 'password', code, seedLocal);
+      this._saveSandboxAccount(uid, cleanEmail, password, profile);
+      return { ok: true, sandbox: true, state: this.getState() };
+    });
   }
 
   async playAsGuest(preferredName = '', seedLocal = {}) {
-    this.lastAuthError = null;
-    this.lastAuthErrorCode = null;
-    const trimmed = String(preferredName || '').trim();
-    let finalName = '';
-    if (trimmed) {
-      const check = validateChampionName(trimmed);
-      if (!check.valid) return { ok: false, code: 'auth/invalid-display-name', error: check.error };
-      finalName = check.cleaned;
-    } else {
-      const suffix = Math.floor(1000 + Math.random() * 9000);
-      finalName = `Arcane_${suffix}`;
-    }
-
-    const { auth } = getFirebaseServices();
-    if (auth && !this.sandboxAuth) {
-      try {
-        this._pendingAuthSeed = { preferredName: finalName, seedLocal, isNewAccount: true };
-        const cred = await signInAnonymously(auth);
-        updateProfile(cred.user, { displayName: finalName }).catch(() => null);
-        this.user = {
-          uid: cred.user.uid,
-          email: null,
-          displayName: finalName,
-          isAnonymous: true,
-          providerId: 'anonymous',
-        };
-        await this._ensureCloudProfile(cred.user, finalName, seedLocal, { isNewAccount: true });
-        this._emit();
-        return { ok: true, state: this.getState() };
-      } catch (err) {
-        this._pendingAuthSeed = null;
-        const code = logAuthError('playAsGuest', err);
-        this.lastAuthErrorCode = code;
-        this.lastAuthError = formatFriendlyAuthError(err);
-        this._emit();
-        if (!shouldFallbackToSandbox(err)) {
-          return { ok: false, code, error: this.lastAuthError };
+    return this._runAuthFlowWithSafetyTimeout('playAsGuest', async () => {
+      this.lastAuthError = null;
+      this.lastAuthErrorCode = null;
+      const trimmed = String(preferredName || '').trim();
+      let finalName = '';
+      if (trimmed) {
+        const check = validateChampionName(trimmed);
+        if (!check.valid) {
+          const err = { code: 'auth/invalid-display-name', message: check.error };
+          logAuthError('playAsGuest', err);
+          return { ok: false, code: 'auth/invalid-display-name', error: `Sign-in failed (auth/invalid-display-name): ${check.error}` };
         }
-        this.sandboxAuth = true;
+        finalName = check.cleaned;
+      } else {
+        const suffix = Math.floor(1000 + Math.random() * 9000);
+        finalName = `Arcane_${suffix}`;
       }
-    }
 
-    const uid = `guest_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-    const code = this._claimSandboxFriendCode(uid, finalName);
-    const profile = buildDefaultUserDoc(uid, finalName, 'anonymous', code, seedLocal);
-    this._saveSandboxAccount(uid, null, null, profile);
-    return { ok: true, sandbox: true, state: this.getState() };
+      const { auth } = getFirebaseServices();
+      if (auth && !this.sandboxAuth) {
+        let cred = null;
+        try {
+          this._pendingAuthSeed = { preferredName: finalName, seedLocal, isNewAccount: true };
+          cred = await signInAnonymously(auth);
+        } catch (err) {
+          this._pendingAuthSeed = null;
+          const code = logAuthError('playAsGuest', err);
+          this.lastAuthErrorCode = code;
+          this.lastAuthError = formatFriendlyAuthError(err);
+          this._emit();
+          if (!shouldFallbackToSandbox(err)) {
+            return { ok: false, code, error: this.lastAuthError };
+          }
+          this.sandboxAuth = true;
+        }
+        if (cred && cred.user) {
+          updateProfile(cred.user, { displayName: finalName }).catch(() => null);
+          this.user = {
+            uid: cred.user.uid,
+            email: null,
+            displayName: finalName,
+            isAnonymous: true,
+            providerId: 'anonymous',
+          };
+          await this._safePostLoginProfileSync(cred.user, finalName, seedLocal, { isNewAccount: true });
+          this._emit();
+          return { ok: true, state: this.getState() };
+        }
+      }
+
+      const uid = `guest_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      const code = this._claimSandboxFriendCode(uid, finalName);
+      const profile = buildDefaultUserDoc(uid, finalName, 'anonymous', code, seedLocal);
+      this._saveSandboxAccount(uid, null, null, profile);
+      return { ok: true, sandbox: true, state: this.getState() };
+    });
   }
 
   async signInWithGoogle(seedLocal = {}) {
-    this.lastAuthError = null;
-    this.lastAuthErrorCode = null;
-    // 1. Native Android APK WebView Hook (when running inside native wrapper)
-    const bridge = typeof window !== 'undefined' ? window.ArcaneNativeBridge : null;
-    if (bridge && bridge.isNativeApk && typeof bridge.signInWithGoogle === 'function') {
-      try {
-        const nativeRes = await bridge.signInWithGoogle();
-        if (nativeRes && nativeRes.ok) {
-          const uid = nativeRes.uid || `apk_${Date.now().toString(36)}`;
-          const name = validateChampionName(nativeRes.displayName || 'ArcaneAPK').cleaned || 'ArcaneAPK';
-          const code = this._claimSandboxFriendCode(uid, name);
-          const profile = buildDefaultUserDoc(uid, name, 'google', code, seedLocal);
-          this._saveSandboxAccount(uid, nativeRes.email || null, null, profile);
-          return { ok: true, nativeApk: true, state: this.getState() };
+    return this._runAuthFlowWithSafetyTimeout('signInWithGoogle', async () => {
+      this.lastAuthError = null;
+      this.lastAuthErrorCode = null;
+      // 1. Native Android APK WebView Hook (when running inside native wrapper)
+      const bridge = typeof window !== 'undefined' ? window.ArcaneNativeBridge : null;
+      if (bridge && bridge.isNativeApk && typeof bridge.signInWithGoogle === 'function') {
+        try {
+          const nativeRes = await bridge.signInWithGoogle();
+          if (nativeRes && nativeRes.ok) {
+            const uid = nativeRes.uid || `apk_${Date.now().toString(36)}`;
+            const name = validateChampionName(nativeRes.displayName || 'ArcaneAPK').cleaned || 'ArcaneAPK';
+            const code = this._claimSandboxFriendCode(uid, name);
+            const profile = buildDefaultUserDoc(uid, name, 'google', code, seedLocal);
+            this._saveSandboxAccount(uid, nativeRes.email || null, null, profile);
+            return { ok: true, nativeApk: true, state: this.getState() };
+          }
+          const cancelErr = { code: 'auth/popup-closed-by-user', message: nativeRes?.error || 'Google Sign-In cancelled.' };
+          logAuthError('signInWithGoogle(native)', cancelErr);
+          return { ok: false, code: 'auth/popup-closed-by-user', error: formatFriendlyAuthError(cancelErr) };
+        } catch (err) {
+          const code = logAuthError('signInWithGoogle(native)', err);
+          this.lastAuthErrorCode = code;
+          this.lastAuthError = formatFriendlyAuthError(err);
+          this._emit();
+          return { ok: false, code, error: this.lastAuthError };
         }
-        return { ok: false, code: 'auth/popup-closed-by-user', error: nativeRes?.error || 'Google Sign-In cancelled.' };
-      } catch (err) {
-        const code = logAuthError('signInWithGoogle(native)', err);
-        this.lastAuthErrorCode = code;
-        this.lastAuthError = formatFriendlyAuthError(err);
-        this._emit();
-        return { ok: false, code, error: this.lastAuthError };
       }
-    }
 
-    // 2. Live Web & Mobile Chrome: try signInWithPopup first, then auto-fallback to signInWithRedirect
-    const { auth } = getFirebaseServices();
-    if (auth && !this.sandboxAuth) {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      try {
-        this._pendingAuthSeed = { preferredName: null, seedLocal, isNewAccount: false };
-        const cred = await signInWithPopup(auth, provider);
-        this.sandboxAuth = false;
-        this.lastAuthError = null;
-        this.lastAuthErrorCode = null;
-        this.user = {
-          uid: cred.user.uid,
-          email: cred.user.email || null,
-          displayName: cred.user.displayName || null,
-          isAnonymous: false,
-          providerId: 'google',
-        };
-        await this._ensureCloudProfile(cred.user, cred.user.displayName || null, seedLocal);
-        this._emit();
-        return { ok: true, state: this.getState() };
-      } catch (popupErr) {
-        this._pendingAuthSeed = null;
-        const popupCode = logAuthError('signInWithGoogle(popup)', popupErr);
-        if (shouldFallbackToRedirect(popupErr) && typeof window !== 'undefined' && window.top === window.self) {
-          try {
-            console.info('[FirebaseAuth] Falling back from popup to signInWithRedirect:', { popupCode });
-            await signInWithRedirect(auth, provider);
-            return { ok: true, redirecting: true };
-          } catch (redirErr) {
-            const redirCode = logAuthError('signInWithGoogle(redirect)', redirErr);
-            const friendlyRedir = formatFriendlyAuthError(redirErr);
+      // 2. Live Web & Mobile Chrome: try signInWithPopup first, then auto-fallback to signInWithRedirect
+      // ONLY if Firebase throws auth/popup-blocked or auth/operation-not-supported-in-this-environment.
+      const { auth } = getFirebaseServices();
+      if (auth && !this.sandboxAuth) {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        let cred = null;
+        try {
+          this._pendingAuthSeed = { preferredName: null, seedLocal, isNewAccount: false };
+          cred = await signInWithPopup(auth, provider);
+        } catch (popupErr) {
+          this._pendingAuthSeed = null;
+          const popupCode = logAuthError('signInWithGoogle(popup)', popupErr);
+          if (shouldFallbackToRedirect(popupErr)) {
+            try {
+              console.info('[FirebaseAuth] Falling back from popup to signInWithRedirect:', { popupCode });
+              await signInWithRedirect(auth, provider);
+              return { ok: true, redirecting: true };
+            } catch (redirErr) {
+              const redirCode = logAuthError('signInWithGoogle(redirect)', redirErr);
+              const friendlyRedir = formatFriendlyAuthError(redirErr);
+              if (!this.user) {
+                this.lastAuthErrorCode = redirCode;
+                this.lastAuthError = friendlyRedir;
+                this._emit();
+              }
+              return { ok: false, code: redirCode, error: friendlyRedir };
+            }
+          }
+          if (!shouldFallbackToSandbox(popupErr)) {
+            const friendlyPopup = formatFriendlyAuthError(popupErr);
             if (!this.user) {
-              this.lastAuthErrorCode = redirCode;
-              this.lastAuthError = friendlyRedir;
+              this.lastAuthErrorCode = popupCode;
+              this.lastAuthError = friendlyPopup;
               this._emit();
             }
-            return { ok: false, code: redirCode, error: friendlyRedir };
+            return { ok: false, code: popupCode, error: friendlyPopup };
           }
         }
-        if (!shouldFallbackToSandbox(popupErr)) {
-          const friendlyPopup = formatFriendlyAuthError(popupErr);
-          if (!this.user) {
-            this.lastAuthErrorCode = popupCode;
-            this.lastAuthError = friendlyPopup;
-            this._emit();
-          }
-          return { ok: false, code: popupCode, error: friendlyPopup };
+        if (cred && cred.user) {
+          this.sandboxAuth = false;
+          this.lastAuthError = null;
+          this.lastAuthErrorCode = null;
+          this.user = {
+            uid: cred.user.uid,
+            email: cred.user.email || null,
+            displayName: cred.user.displayName || null,
+            isAnonymous: false,
+            providerId: 'google',
+          };
+          await this._safePostLoginProfileSync(cred.user, cred.user.displayName || null, seedLocal);
+          this._emit();
+          return { ok: true, state: this.getState() };
         }
       }
-    }
 
-    // 3. Offline / Unconfigured Sandbox Fallback
-    const uid = `google_sim_${Date.now().toString(36)}`;
-    const name = validateChampionName(seedLocal.displayName || 'ArcanePro').cleaned || 'ArcanePro';
-    const code = this._claimSandboxFriendCode(uid, name);
-    const profile = buildDefaultUserDoc(uid, name, 'google', code, seedLocal);
-    this._saveSandboxAccount(uid, 'champion@arcane.local', null, profile);
-    return {
-      ok: true,
-      sandbox: true,
-      message: 'Signed in via Local Sandbox Preview.',
-      state: this.getState(),
-    };
+      // 3. Offline / Unconfigured Sandbox Fallback
+      const uid = `google_sim_${Date.now().toString(36)}`;
+      const name = validateChampionName(seedLocal.displayName || 'ArcanePro').cleaned || 'ArcanePro';
+      const code = this._claimSandboxFriendCode(uid, name);
+      const profile = buildDefaultUserDoc(uid, name, 'google', code, seedLocal);
+      this._saveSandboxAccount(uid, 'champion@arcane.local', null, profile);
+      return {
+        ok: true,
+        sandbox: true,
+        message: 'Signed in via Local Sandbox Preview.',
+        state: this.getState(),
+      };
+    });
   }
 
   async sendPasswordReset(email) {
@@ -1448,9 +1674,11 @@ class AuthServiceImpl {
   }
 
   async signOutUser() {
-    const { auth } = getFirebaseServices();
-    if (auth && auth.currentUser) {
-      await signOut(auth).catch(() => null);
+    if (!LOCAL_SANDBOX_MODE) {
+      const { auth } = getFirebaseServices();
+      if (auth && auth.currentUser) {
+        await signOut(auth).catch(() => null);
+      }
     }
     try {
       if (typeof localStorage !== 'undefined') localStorage.removeItem(SIM_SESSION_KEY);
@@ -1496,7 +1724,7 @@ class AuthServiceImpl {
       const ref = doc(db, 'users', uid);
       let opType = OperationType.GET;
       try {
-        const snap = await getDoc(ref);
+        let snap = await getDoc(ref);
         if (!snap.exists()) {
           opType = OperationType.CREATE;
           await setDoc(ref, {
@@ -1509,29 +1737,65 @@ class AuthServiceImpl {
           this._emit();
           return { ok: true, action: 'created', profile: merged, lastSyncedAt: this.lastSyncedAt };
         }
-        const remote = snap.data() || {};
-        const finalMerged = sanitizeUserProfileForFirestore(
-          mergeProfileConflict(merged, remote),
-          uid,
-          remote.authProvider || provider
-        );
-        // Always preserve immutable remote identity/creation metadata when present
-        if (FRIEND_CODE_RE.test(String(remote.friendCode || ''))) {
-          finalMerged.friendCode = remote.friendCode;
+        let remote = snap.data() || {};
+        // If local cache returned a pending serverTimestamp (null), fetch authoritative server doc
+        // so we never overwrite an immutable server createdAt with a new serverTimestamp().
+        if (!isFirestoreTimestamp(remote.createdAt) || !isFirestoreTimestamp(remote.updatedAt)) {
+          try {
+            const serverSnap = await withAuthTimeout(getDocFromServer(ref), 3500, null);
+            if (serverSnap && serverSnap.exists()) {
+              snap = serverSnap;
+              remote = serverSnap.data() || {};
+            }
+          } catch {
+            // Offline or unreachable — proceed with existing snapshot
+          }
         }
-        if (typeof remote.createdAtMs === 'number' && Number.isFinite(remote.createdAtMs) && remote.createdAtMs >= 0) {
-          finalMerged.createdAtMs = remote.createdAtMs;
-        }
-        finalMerged.updatedAtMs = Date.now();
+        const buildMergedForRemote = (remoteDoc) => {
+          const next = sanitizeUserProfileForFirestore(
+            mergeProfileConflict(merged, remoteDoc),
+            uid,
+            remoteDoc.authProvider || provider
+          );
+          // Always preserve immutable remote identity/creation metadata when valid
+          if (FRIEND_CODE_RE.test(String(remoteDoc.friendCode || ''))) {
+            next.friendCode = remoteDoc.friendCode;
+          }
+          if (
+            typeof remoteDoc.createdAtMs === 'number' &&
+            Number.isFinite(remoteDoc.createdAtMs) &&
+            remoteDoc.createdAtMs >= 0
+          ) {
+            next.createdAtMs = remoteDoc.createdAtMs;
+          }
+          next.updatedAtMs = Date.now();
+          return next;
+        };
+
+        let finalMerged = buildMergedForRemote(remote);
         this.profile = finalMerged;
         opType = OperationType.UPDATE;
 
-        const writeCleanRepair = () =>
-          setDoc(ref, {
+        const writeCleanRepair = async (sourceRemote = remote) => {
+          let authoritativeRemote = sourceRemote;
+          try {
+            const serverSnap = await withAuthTimeout(getDocFromServer(ref), 3500, null);
+            if (serverSnap && serverSnap.exists()) {
+              authoritativeRemote = serverSnap.data() || sourceRemote;
+            }
+          } catch {
+            // Fall back to provided remote snapshot
+          }
+          finalMerged = buildMergedForRemote(authoritativeRemote);
+          this.profile = finalMerged;
+          return setDoc(ref, {
             ...finalMerged,
-            createdAt: isFirestoreTimestamp(remote.createdAt) ? remote.createdAt : serverTimestamp(),
+            createdAt: isFirestoreTimestamp(authoritativeRemote.createdAt)
+              ? authoritativeRemote.createdAt
+              : serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+        };
 
         if (hasCleanFirestoreUserSchema(remote, uid)) {
           try {
@@ -1559,14 +1823,14 @@ class AuthServiceImpl {
             });
           } catch (updateErr) {
             if (String(updateErr?.code || '') === 'permission-denied') {
-              await writeCleanRepair();
+              await writeCleanRepair(remote);
             } else {
               throw updateErr;
             }
           }
         } else {
           // Repair legacy/extra-key documents cleanly into strict schema while preserving valid createdAt
-          await writeCleanRepair();
+          await writeCleanRepair(remote);
         }
         this.lastSyncedAt = Date.now();
         this._persistCloudCache(finalMerged);
@@ -1731,25 +1995,43 @@ class AuthServiceImpl {
             throw new Error('Insufficient currency balance.');
           }
           const resolvedPatch = computeNextPatch(cur);
-          const next = {
+          const nowMs = Date.now();
+          const nextFields = {
             ...resolvedPatch,
             coins: curCoins - cCoins,
             crystals: curCrystals - cCrystals,
             gems: curGems - cGems,
             ...(cXp > 0 ? { xp: Math.max(0, curXp - cXp) } : {}),
-            updatedAtMs: Date.now(),
+            updatedAtMs: nowMs,
+          };
+          if (hasCleanFirestoreUserSchema(cur, uid)) {
+            tx.update(ref, {
+              ...nextFields,
+              updatedAt: serverTimestamp(),
+            });
+            return {
+              ...cur,
+              ...nextFields,
+            };
+          }
+          const repairedDoc = sanitizeUserProfileForFirestore(
+            { ...cur, ...nextFields },
+            uid,
+            cur.authProvider || 'password'
+          );
+          if (FRIEND_CODE_RE.test(String(cur.friendCode || ''))) {
+            repairedDoc.friendCode = cur.friendCode;
+          }
+          if (typeof cur.createdAtMs === 'number' && Number.isFinite(cur.createdAtMs) && cur.createdAtMs >= 0) {
+            repairedDoc.createdAtMs = cur.createdAtMs;
+          }
+          repairedDoc.updatedAtMs = nowMs;
+          tx.set(ref, {
+            ...repairedDoc,
+            createdAt: isFirestoreTimestamp(cur.createdAt) ? cur.createdAt : serverTimestamp(),
             updatedAt: serverTimestamp(),
-          };
-          tx.update(ref, next);
-          return {
-            ...cur,
-            ...resolvedPatch,
-            coins: curCoins - cCoins,
-            crystals: curCrystals - cCrystals,
-            gems: curGems - cGems,
-            ...(cXp > 0 ? { xp: Math.max(0, curXp - cXp) } : {}),
-            updatedAtMs: Date.now(),
-          };
+          });
+          return repairedDoc;
         });
         this.profile = resultProfile;
         this.lastSyncedAt = Date.now();

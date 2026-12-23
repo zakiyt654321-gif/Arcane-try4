@@ -1,46 +1,81 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth } from 'firebase/auth';
 import { initializeFirestore, getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import { getDatabase, ref as rtdbRef, onValue, off } from 'firebase/database';
 import appletConfig from '../firebase-applet-config.json';
+import {
+  recordDiagnosticEvent,
+  registerKnownUid,
+  setLastDiagnosticsSnapshot,
+} from './debugReport.js';
 
 const viteEnv = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
 
-/**
- * Live zero-config Firebase wiring backed by the provisioned project in firebase-applet-config.json.
- * Any build-time VITE_FIREBASE_* env variable cleanly overrides the matching default
- * (and automatically targets '(default)' Firestore DB when overriding projectId).
- */
-const hasCustomProjectOverride = Boolean(
-  viteEnv.VITE_FIREBASE_PROJECT_ID && viteEnv.VITE_FIREBASE_PROJECT_ID !== appletConfig.projectId
-);
+const PLACEHOLDER_RE = /your_|placeholder|remixed-project-id|xxxx|replace_me|^none$|^null$|^undefined$|^false$/i;
 
-export const DEFAULT_LIVE_FIREBASE_CONFIG = Object.freeze({
-  apiKey: appletConfig.apiKey || '',
-  authDomain: appletConfig.authDomain || '',
+function pickConfigValue(primary, fallback = '') {
+  const p = String(primary ?? '').trim();
+  if (p && !PLACEHOLDER_RE.test(p)) return p;
+  return String(fallback ?? '').trim();
+}
+
+/**
+ * Public client-side Firebase Web App identifiers for Arcane Royale.
+ * Used as a guaranteed fallback whenever build-time VITE_FIREBASE_* env vars
+ * are missing or blank on GitHub Pages so live builds never drop into Local Sandbox Mode.
+ */
+export const PUBLIC_ARCANE_FIREBASE_FALLBACK = Object.freeze({
+  apiKey: appletConfig.apiKey || 'AIzaSyBNfAOgYs6_Zzlv_e_EPMy8Y4C6dtDU7Qk',
+  authDomain: appletConfig.authDomain || 'plexiform-forcaster-801dl.firebaseapp.com',
   databaseURL: appletConfig.databaseURL || '',
-  projectId: appletConfig.projectId || '',
-  storageBucket: appletConfig.storageBucket || '',
-  messagingSenderId: appletConfig.messagingSenderId || '',
-  appId: appletConfig.appId || '',
-  firestoreDatabaseId: appletConfig.firestoreDatabaseId || '(default)',
+  projectId: appletConfig.projectId || 'plexiform-forcaster-801dl',
+  storageBucket: appletConfig.storageBucket || 'plexiform-forcaster-801dl.firebasestorage.app',
+  messagingSenderId: appletConfig.messagingSenderId || '611885539148',
+  appId: appletConfig.appId || '1:611885539148:web:71a15335a78a706e0ff9e9',
+  firestoreDatabaseId:
+    appletConfig.firestoreDatabaseId ||
+    'ai-studio-remixarcaneroyal-c5c90971-ecdb-477e-85dc-4d04cd313b2e',
 });
 
-export const FIREBASE_CONFIG = {
-  apiKey: viteEnv.VITE_FIREBASE_API_KEY || DEFAULT_LIVE_FIREBASE_CONFIG.apiKey,
-  authDomain: viteEnv.VITE_FIREBASE_AUTH_DOMAIN || DEFAULT_LIVE_FIREBASE_CONFIG.authDomain,
-  databaseURL: viteEnv.VITE_FIREBASE_DATABASE_URL || DEFAULT_LIVE_FIREBASE_CONFIG.databaseURL,
-  projectId: viteEnv.VITE_FIREBASE_PROJECT_ID || DEFAULT_LIVE_FIREBASE_CONFIG.projectId,
-  storageBucket: viteEnv.VITE_FIREBASE_STORAGE_BUCKET || DEFAULT_LIVE_FIREBASE_CONFIG.storageBucket,
-  messagingSenderId: viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || DEFAULT_LIVE_FIREBASE_CONFIG.messagingSenderId,
-  appId: viteEnv.VITE_FIREBASE_APP_ID || DEFAULT_LIVE_FIREBASE_CONFIG.appId,
-  firestoreDatabaseId:
-    viteEnv.VITE_FIREBASE_DATABASE_ID ||
-    (hasCustomProjectOverride ? '(default)' : DEFAULT_LIVE_FIREBASE_CONFIG.firestoreDatabaseId),
-};
+export const DEFAULT_LIVE_FIREBASE_CONFIG = PUBLIC_ARCANE_FIREBASE_FALLBACK;
+
+/**
+ * Resolves Firebase web configuration by reading VITE_FIREBASE_* first
+ * and falling back to PUBLIC_ARCANE_FIREBASE_FALLBACK whenever any env var is missing or blank.
+ */
+export function resolveFirebaseConfig(env = viteEnv, fallback = DEFAULT_LIVE_FIREBASE_CONFIG) {
+  const safeEnv = env && typeof env === 'object' ? env : {};
+  const projectId = pickConfigValue(safeEnv.VITE_FIREBASE_PROJECT_ID, fallback.projectId);
+  const hasCustomProjectOverride = Boolean(
+    projectId && fallback.projectId && projectId !== fallback.projectId
+  );
+  return {
+    apiKey: pickConfigValue(safeEnv.VITE_FIREBASE_API_KEY, fallback.apiKey),
+    authDomain: pickConfigValue(safeEnv.VITE_FIREBASE_AUTH_DOMAIN, fallback.authDomain),
+    databaseURL: pickConfigValue(safeEnv.VITE_FIREBASE_DATABASE_URL, fallback.databaseURL),
+    projectId,
+    storageBucket: pickConfigValue(safeEnv.VITE_FIREBASE_STORAGE_BUCKET, fallback.storageBucket),
+    messagingSenderId: pickConfigValue(
+      safeEnv.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      fallback.messagingSenderId
+    ),
+    appId: pickConfigValue(safeEnv.VITE_FIREBASE_APP_ID, fallback.appId),
+    firestoreDatabaseId:
+      pickConfigValue(safeEnv.VITE_FIREBASE_DATABASE_ID, '') ||
+      (hasCustomProjectOverride ? '(default)' : fallback.firestoreDatabaseId || '(default)'),
+  };
+}
+
+export const FIREBASE_CONFIG = resolveFirebaseConfig(viteEnv, DEFAULT_LIVE_FIREBASE_CONFIG);
 
 export const SIM_CHANNEL_NAME = 'arcane_royale_sim';
-export const DEV_DEMO_ENABLED = true;
+/**
+ * Master reversible switch for offline-first Local Sandbox Mode.
+ * Flip to `false` to re-enable live Firebase Auth, Cloud Firestore, and RTDB without restoring deleted files.
+ */
+export const LOCAL_SANDBOX_MODE = true;
+export const DEV_DEMO_ENABLED = LOCAL_SANDBOX_MODE ? true : true;
 
 export const SANDBOX_STORAGE_KEYS = Object.freeze({
   users: 'arcane_sandbox_users_v1',
@@ -68,8 +103,6 @@ export const OperationType = Object.freeze({
   WRITE: 'write',
 });
 
-const PLACEHOLDER_RE = /your_|placeholder|remixed-project-id|xxxx|replace_me/i;
-
 export function isFirebaseConfigured(cfg = FIREBASE_CONFIG) {
   if (!cfg || typeof cfg !== 'object') return false;
   const apiKey = String(cfg.apiKey || '').trim();
@@ -83,6 +116,7 @@ export function isFirebaseConfigured(cfg = FIREBASE_CONFIG) {
 }
 
 export function isRtdbConfigured(cfg = FIREBASE_CONFIG) {
+  if (LOCAL_SANDBOX_MODE) return false;
   if (!isFirebaseConfigured(cfg)) return false;
   const url = String(cfg.databaseURL || '').trim();
   if (!url || PLACEHOLDER_RE.test(url)) return false;
@@ -90,11 +124,66 @@ export function isRtdbConfigured(cfg = FIREBASE_CONFIG) {
 }
 
 export function isSandboxMode(cfg = FIREBASE_CONFIG) {
+  if (LOCAL_SANDBOX_MODE) return true;
   return !isFirebaseConfigured(cfg);
 }
 
 export function isSimBroadcastEnabled(cfg = FIREBASE_CONFIG) {
+  if (LOCAL_SANDBOX_MODE) return true;
   return !isFirebaseConfigured(cfg);
+}
+
+/**
+ * Validates whether a reCAPTCHA v3 site key is a real non-empty key (length > 20 and not a placeholder).
+ */
+export function isValidRecaptchaSiteKey(rawKey) {
+  const key = String(rawKey ?? '').trim();
+  if (key.length <= 20) return false;
+  if (PLACEHOLDER_RE.test(key)) return false;
+  return true;
+}
+
+let appCheckStatus = { configured: false, status: 'Skipped', instance: null };
+
+export function getAppCheckStatus() {
+  return appCheckStatus;
+}
+
+/**
+ * Initializes Firebase App Check ONLY when VITE_RECAPTCHA_SITE_KEY / RECAPTCHA_V3_SITE_KEY
+ * is a real non-empty key (length > 20 and not a placeholder) and window is defined.
+ * Otherwise skips App Check cleanly without throwing or blocking Firebase Auth.
+ */
+export function initSafeAppCheck(
+  app,
+  rawSiteKey = viteEnv.VITE_RECAPTCHA_SITE_KEY ||
+    viteEnv.RECAPTCHA_V3_SITE_KEY ||
+    appletConfig.recaptchaSiteKey ||
+    '',
+  hasWindow = typeof window !== 'undefined'
+) {
+  const cleanKey = String(rawSiteKey ?? '').trim();
+  if (!hasWindow || !app || !isValidRecaptchaSiteKey(cleanKey)) {
+    appCheckStatus = { configured: false, status: 'Skipped', instance: null };
+    return appCheckStatus;
+  }
+  try {
+    const instance = initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(cleanKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+    appCheckStatus = { configured: true, status: 'Configured', instance };
+    return appCheckStatus;
+  } catch (err) {
+    recordDiagnosticEvent(
+      'app-check',
+      `App Check initialization skipped: ${err instanceof Error ? err.message : String(err)}`,
+      err?.code || 'app-check/skipped',
+      'WARN'
+    );
+    appCheckStatus = { configured: false, status: 'Skipped', instance: null };
+    return appCheckStatus;
+  }
 }
 
 let cachedServices = null;
@@ -124,6 +213,12 @@ function createFirestoreInstance(app, databaseId) {
       ? initializeFirestore(app, firestoreSettings, databaseId)
       : initializeFirestore(app, firestoreSettings);
   } catch (initErr) {
+    recordDiagnosticEvent(
+      'firestore',
+      `initializeFirestore fallback to getFirestore: ${initErr?.message || String(initErr)}`,
+      initErr?.code || 'firestore/init-fallback',
+      'WARN'
+    );
     console.warn('[FirebaseConfig] initializeFirestore fallback to getFirestore:', {
       code: initErr?.code || 'firestore-init-fallback',
       message: initErr?.message || String(initErr),
@@ -134,17 +229,49 @@ function createFirestoreInstance(app, databaseId) {
 }
 
 export function getFirebaseServices() {
+  if (LOCAL_SANDBOX_MODE) {
+    if (!cachedServices) {
+      cachedServices = {
+        app: null,
+        auth: null,
+        db: null,
+        rtdb: null,
+        appCheck: null,
+        appCheckConfigured: false,
+        liveFirestore: false,
+        liveRtdb: false,
+        sandboxMode: true,
+      };
+    }
+    return cachedServices;
+  }
   if (cachedServices) return cachedServices;
   if (!isFirebaseConfigured(FIREBASE_CONFIG)) {
+    recordDiagnosticEvent(
+      'firebase',
+      'Firebase config missing or placeholder; running in Local Sandbox Mode.',
+      'firebase/sandbox-fallback',
+      'WARN'
+    );
     console.warn('[FirebaseConfig] Firebase config missing or placeholder; running in Local Sandbox Mode.', {
       projectId: FIREBASE_CONFIG.projectId || null,
       authDomain: FIREBASE_CONFIG.authDomain || null,
     });
-    cachedServices = { app: null, auth: null, db: null, rtdb: null, liveFirestore: false, liveRtdb: false };
+    cachedServices = {
+      app: null,
+      auth: null,
+      db: null,
+      rtdb: null,
+      appCheck: null,
+      appCheckConfigured: false,
+      liveFirestore: false,
+      liveRtdb: false,
+    };
     return cachedServices;
   }
   try {
     const app = getApps().length ? getApp() : initializeApp(buildAppInitConfig(FIREBASE_CONFIG));
+    const ac = initSafeAppCheck(app);
     const auth = getAuth(app);
     const databaseId =
       FIREBASE_CONFIG.firestoreDatabaseId && FIREBASE_CONFIG.firestoreDatabaseId !== '(default)'
@@ -156,6 +283,12 @@ export function getFirebaseServices() {
       try {
         rtdb = getDatabase(app, FIREBASE_CONFIG.databaseURL);
       } catch (rtdbErr) {
+        recordDiagnosticEvent(
+          'rtdb',
+          `Realtime Database initialization skipped: ${rtdbErr?.message || String(rtdbErr)}`,
+          rtdbErr?.code || 'rtdb/init-error',
+          'WARN'
+        );
         console.warn('[FirebaseConfig] Realtime Database initialization skipped:', {
           code: rtdbErr?.code || 'rtdb-init-error',
           message: rtdbErr?.message || String(rtdbErr),
@@ -168,11 +301,19 @@ export function getFirebaseServices() {
       auth,
       db,
       rtdb,
+      appCheck: ac.instance,
+      appCheckConfigured: ac.configured,
       liveFirestore: Boolean(db),
       liveRtdb: Boolean(rtdb),
     };
     return cachedServices;
   } catch (err) {
+    recordDiagnosticEvent(
+      'firebase',
+      `Firebase client initialization failed: ${err?.message || String(err)}`,
+      err?.code || 'firebase/init-error',
+      'ERROR'
+    );
     console.error('[FirebaseConfig] Firebase client initialization failed:', {
       code: err?.code || 'firebase-init-error',
       message: err?.message || String(err),
@@ -180,7 +321,16 @@ export function getFirebaseServices() {
       authDomain: FIREBASE_CONFIG.authDomain,
       firestoreDatabaseId: FIREBASE_CONFIG.firestoreDatabaseId,
     });
-    cachedServices = { app: null, auth: null, db: null, rtdb: null, liveFirestore: false, liveRtdb: false };
+    cachedServices = {
+      app: null,
+      auth: null,
+      db: null,
+      rtdb: null,
+      appCheck: null,
+      appCheckConfigured: false,
+      liveFirestore: false,
+      liveRtdb: false,
+    };
     return cachedServices;
   }
 }
@@ -195,6 +345,7 @@ function withTimeout(promise, ms, timeoutMessage = 'timeout') {
 let connectionCheckPromise = null;
 
 export async function testFirestoreConnection() {
+  if (LOCAL_SANDBOX_MODE) return false;
   const { db } = getFirebaseServices();
   if (!db) return false;
   if (connectionCheckPromise) return connectionCheckPromise;
@@ -218,8 +369,10 @@ export async function testFirestoreConnection() {
         return true;
       }
       if (error instanceof Error && message.includes('the client is offline')) {
+        recordDiagnosticEvent('firestore', 'Please check your Firebase configuration (client offline).', code || 'firestore/offline', 'ERROR');
         console.error('Please check your Firebase configuration.');
       } else {
+        recordDiagnosticEvent('firestore', `Cloud Firestore startup probe warning: ${message}`, code || 'firestore/connection-warning', 'WARN');
         console.warn('[FirebaseConfig] Cloud Firestore startup probe did not complete cleanly:', {
           code: code || 'connection-warning',
           message,
@@ -241,9 +394,42 @@ export async function testFirestoreConnection() {
  * so the player sees clear green/red status pills and exact Firebase Console fixes.
  */
 export async function runFirebaseDiagnostics() {
-  const { auth, db, rtdb } = getFirebaseServices();
   const domain = typeof window !== 'undefined' && window.location ? window.location.hostname : 'localhost';
+  if (LOCAL_SANDBOX_MODE) {
+    const diagResult = {
+      sandboxMode: true,
+      localSandboxMode: true,
+      projectId: 'local-sandbox',
+      authDomain: domain,
+      databaseURL: '',
+      domain,
+      signedIn: true,
+      uid: 'sandbox_player',
+      appCheckConfigured: false,
+      auth: {
+        ok: true,
+        label: 'Sandbox Ready',
+        detail: 'Running in instant Local Sandbox Mode (Firebase Auth dormant).',
+      },
+      firestore: {
+        ok: true,
+        label: 'Local Save',
+        detail: 'Progress, unlocks, upgrades, and HUD layouts save instantly to localStorage.',
+      },
+      rtdb: {
+        ok: true,
+        label: 'Local Sim',
+        detail: '50-fighter Arena runs offline with zero network calls.',
+      },
+      allOk: true,
+      checkedAt: Date.now(),
+    };
+    setLastDiagnosticsSnapshot(diagResult);
+    return diagResult;
+  }
+  const { auth, db, rtdb, appCheckConfigured } = getFirebaseServices();
   const currentUser = auth?.currentUser || null;
+  if (currentUser?.uid) registerKnownUid(currentUser.uid);
 
   // 1. Auth Check
   const authResult = auth
@@ -297,6 +483,7 @@ export async function runFirebaseDiagnostics() {
             detail: 'Cloud Firestore is online and enforcing security rules (sign in to sync).',
           };
         }
+        recordDiagnosticEvent('firestore', 'Firestore permission-denied during live check.', 'firestore/permission-denied', 'ERROR');
         return {
           ok: false,
           label: 'Rules Blocked',
@@ -304,12 +491,14 @@ export async function runFirebaseDiagnostics() {
         };
       }
       if (msg === 'firestore-timeout' || msg.includes('offline') || code === 'unavailable') {
+        recordDiagnosticEvent('firestore', `Firestore timed out or offline: ${msg}`, code || 'firestore/unavailable', 'WARN');
         return {
           ok: false,
           label: 'Offline',
           detail: 'Firestore timed out. Make sure Cloud Firestore database is created in Firebase Console.',
         };
       }
+      recordDiagnosticEvent('firestore', `Firestore check failed: ${msg || code}`, code || 'firestore/error', 'ERROR');
       return {
         ok: false,
         label: 'Error',
@@ -348,6 +537,7 @@ export async function runFirebaseDiagnostics() {
         }
       };
       const timer = setTimeout(() => {
+        recordDiagnosticEvent('rtdb', 'Realtime Database probe timed out after 3.5s.', 'rtdb/timeout', 'WARN');
         finish({
           ok: false,
           label: 'Offline',
@@ -356,6 +546,7 @@ export async function runFirebaseDiagnostics() {
       }, 3500);
       try {
         onValue(connRef, handler, (err) => {
+          recordDiagnosticEvent('rtdb', `RTDB probe error: ${err?.message || String(err)}`, err?.code || 'rtdb/error', 'ERROR');
           finish({
             ok: false,
             label: 'Error',
@@ -363,6 +554,7 @@ export async function runFirebaseDiagnostics() {
           });
         });
       } catch (err) {
+        recordDiagnosticEvent('rtdb', `RTDB init error: ${err instanceof Error ? err.message : String(err)}`, 'rtdb/init-error', 'ERROR');
         finish({
           ok: false,
           label: 'Error',
@@ -374,26 +566,33 @@ export async function runFirebaseDiagnostics() {
 
   const [firestoreResult, rtdbResult] = await Promise.all([checkFirestore(), checkRtdb()]);
 
-  return {
+  const diagResult = {
     projectId: FIREBASE_CONFIG.projectId,
     authDomain: FIREBASE_CONFIG.authDomain,
     databaseURL: FIREBASE_CONFIG.databaseURL,
     domain,
     signedIn: Boolean(currentUser),
     uid: currentUser?.uid || null,
+    appCheckConfigured: Boolean(appCheckConfigured),
     auth: authResult,
     firestore: firestoreResult,
     rtdb: rtdbResult,
     allOk: Boolean(authResult.ok && firestoreResult.ok && rtdbResult.ok),
     checkedAt: Date.now(),
   };
+  setLastDiagnosticsSnapshot(diagResult);
+  return diagResult;
 }
 
 export function handleFirestoreError(error, operationType, path) {
   const { auth } = getFirebaseServices();
   const user = auth?.currentUser || null;
+  if (user?.uid) registerKnownUid(user.uid);
+  const code = String(error?.code || 'firestore/error');
+  const errMsg = error instanceof Error ? error.message : String(error);
+  recordDiagnosticEvent('firestore', `${operationType} ${path}: ${errMsg}`, code, 'ERROR');
   const errInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    error: errMsg,
     authInfo: {
       userId: user?.uid ?? null,
       email: user?.email ?? null,

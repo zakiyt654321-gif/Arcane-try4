@@ -157,15 +157,17 @@ service cloud.firestore {
         && 'uid' in existing() && incoming().uid == existing().uid
         && 'friendCode' in existing() && incoming().friendCode == existing().friendCode
         && 'createdAt' in existing() && incoming().createdAt == existing().createdAt
-        && (!('createdAtMs' in existing()) || incoming().createdAtMs == existing().createdAtMs)
+        && (!('createdAtMs' in existing()) || ('createdAtMs' in incoming() && incoming().createdAtMs == existing().createdAtMs))
         && incoming().updatedAt == request.time;
     }
 
     function isLegacyUserSchemaRepair() {
       return !isValidUserProfile(existing())
         && (!('friendCode' in existing()) || !isValidFriendCode(existing().friendCode) || incoming().friendCode == existing().friendCode)
-        && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt)
-        && (!('createdAtMs' in existing()) || !(existing().createdAtMs is number) || existing().createdAtMs < 0 || incoming().createdAtMs == existing().createdAtMs)
+        && ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? incoming().createdAt == request.time
+          : incoming().createdAt == existing().createdAt)
+        && (!('createdAtMs' in existing()) || !(existing().createdAtMs is number) || existing().createdAtMs < 0 || ('createdAtMs' in incoming() && incoming().createdAtMs == existing().createdAtMs))
         && incoming().updatedAt == request.time;
     }
 

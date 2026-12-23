@@ -26,6 +26,7 @@ import { clampFrameDeltaTime } from './mobileHudAndPerf.ts';
 import {
   FIREBASE_CONFIG,
   DEV_DEMO_ENABLED,
+  LOCAL_SANDBOX_MODE,
   SANDBOX_STORAGE_KEYS,
   CLOUD_CACHE_STORAGE_KEYS,
   isFirebaseConfigured,
@@ -217,10 +218,10 @@ test('Storage isolation & BroadcastChannel gating prevent sandbox/cloud cross-co
     messagingSenderId: '123456',
     firestoreDatabaseId: '(default)',
   };
-  // BroadcastChannel must be disabled whenever Firebase is configured
+  // BroadcastChannel is enabled in Local Sandbox Mode and disabled when live Firebase is active
   assert.equal(
     isSimBroadcastEnabled({ ...baseCfg, apiKey: 'AIzaRealKey123', projectId: 'real-proj', appId: '1:123:web:abc' }),
-    false
+    LOCAL_SANDBOX_MODE
   );
   assert.equal(
     isSimBroadcastEnabled({ ...baseCfg, apiKey: 'YOUR_FIREBASE_API_KEY', projectId: 'YOUR_PROJECT_ID', appId: 'YOUR_APP_ID' }),
@@ -318,7 +319,7 @@ test('Zero-config live Firebase config boots directly from firebase-applet-confi
   assert.equal(FIREBASE_CONFIG.appId, appletCfg.appId);
   assert.equal(FIREBASE_CONFIG.firestoreDatabaseId, appletCfg.firestoreDatabaseId);
   assert.equal(isFirebaseConfigured(), true);
-  assert.equal(isSandboxMode(), false);
+  assert.equal(isSandboxMode(), LOCAL_SANDBOX_MODE);
   assert.equal(typeof isRtdbConfigured(), 'boolean');
 });
 

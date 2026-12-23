@@ -4,10 +4,13 @@ import { squadMultiplayer } from '../squadMultiplayer.js';
 import {
   DEV_DEMO_ENABLED,
   FIREBASE_CONFIG,
+  LOCAL_SANDBOX_MODE,
+  getAppCheckStatus,
   getFirebaseServices,
   isFirebaseConfigured,
   runFirebaseDiagnostics,
 } from '../firebaseConfig.js';
+import { recordDiagnosticEvent } from '../debugReport.js';
 import firestoreRulesRaw from '../../firestore.rules?raw';
 import databaseRulesRaw from '../../database.rules.json?raw';
 import '../apkBridge.js';
@@ -42,11 +45,14 @@ function logFirebaseClientConnection() {
   const inIframe = typeof window !== 'undefined' ? window.top !== window.self : false;
   const authInstance = services.auth as { currentUser?: { uid?: string } | null; config?: { authDomain?: string; apiKey?: string } } | null;
   const initIssues: string[] = [];
-  if (!configured) initIssues.push('auth/configuration-missing');
-  if (configured && !services.auth) initIssues.push('auth/sdk-init-failed');
-  if (configured && !services.liveFirestore) initIssues.push('firestore/sdk-init-failed');
+  if (!LOCAL_SANDBOX_MODE) {
+    if (!configured) initIssues.push('auth/configuration-missing');
+    if (configured && !services.auth) initIssues.push('auth/sdk-init-failed');
+    if (configured && !services.liveFirestore) initIssues.push('firestore/sdk-init-failed');
+  }
 
   console.info('[CloudSync] Firebase client connection check:', {
+    localSandboxMode: Boolean(LOCAL_SANDBOX_MODE),
     configured,
     projectId: FIREBASE_CONFIG.projectId,
     authDomain: authInstance?.config?.authDomain || FIREBASE_CONFIG.authDomain,
@@ -110,7 +116,17 @@ authService.subscribe((state: Record<string, unknown>) => {
     }
   }
 
-  emitBus('ar:cloud:state', state);
+  const enrichedState: Record<string, unknown> = {
+    ...state,
+    localSandboxMode: Boolean(LOCAL_SANDBOX_MODE),
+    projectId: FIREBASE_CONFIG.projectId,
+    authDomain: FIREBASE_CONFIG.authDomain,
+    appCheckConfigured: getAppCheckStatus().configured,
+    appCheckStatus: getAppCheckStatus().status,
+    devDemoEnabled: Boolean(DEV_DEMO_ENABLED),
+  };
+
+  emitBus('ar:cloud:state', enrichedState);
   const uid = (state.uid as string) || null;
   if (uid && uid !== lastSignedInUid) {
     lastSignedInUid = uid;
@@ -165,6 +181,13 @@ document.addEventListener('ar:cloud:request', async (ev: Event) => {
           p.confirmPassword,
           (p.seedLocal as Record<string, unknown>) || {}
         )) as Record<string, unknown>;
+        break;
+      case 'enterSandbox':
+        authService.ensureDefaultSandboxProfile(
+          String(p.preferredName || 'ArcaneHero'),
+          (p.seedLocal as Record<string, unknown>) || {}
+        );
+        result = { ok: true, sandbox: true, state: authService.getState() };
         break;
       case 'playAsGuest':
       case 'signInGuest':
@@ -238,7 +261,11 @@ document.addEventListener('ar:cloud:request', async (ev: Event) => {
         result = authService.resetLocalCacheAndHud() as Record<string, unknown>;
         break;
       case 'getDevFlags':
-        result = { ok: true, devDemoEnabled: Boolean(DEV_DEMO_ENABLED) };
+        result = {
+          ok: true,
+          devDemoEnabled: Boolean(DEV_DEMO_ENABLED),
+          localSandboxMode: Boolean(LOCAL_SANDBOX_MODE),
+        };
         break;
       case 'runFirebaseDiagnostics':
         result = { ok: true, diagnostics: await runFirebaseDiagnostics() };
@@ -389,6 +416,7 @@ document.addEventListener('ar:cloud:request', async (ev: Event) => {
     const errObj = err as { code?: string; message?: string } | null;
     const code = typeof errObj?.code === 'string' ? errObj.code : 'cloudsync-exception';
     const message = err instanceof Error ? err.message : 'CloudSync error';
+    recordDiagnosticEvent('cloudsync', `Action "${detail.action}" threw: ${message}`, code, 'ERROR');
     console.error(`[CloudSync] Action "${detail.action}" threw an exception:`, { code, message });
     result = { ok: false, code, error: message };
   }
