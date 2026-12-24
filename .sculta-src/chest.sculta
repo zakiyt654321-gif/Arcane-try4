@@ -1,0 +1,9 @@
+# Domed arcane treasure chest with gold straps & glowing seam
+body = box(1.24, 0.82, 0.54) | bevel("vertical", 0.04, 1) | align_z0(0) | mat("wood", color=(0.44, 0.25, 0.14), roughness=0.72, metallic=0.04)
+lid = cyl(0.41, 1.24, segs=10, axis=x) | move(0, 0, 0.54) | mat("wood", color=(0.44, 0.25, 0.14), roughness=0.72, metallic=0.04)
+trim_l = box(0.14, 0.88, 0.62) | move(-0.38, 0, 0.31) | mat("gold", color=(0.95, 0.74, 0.22), roughness=0.24, metallic=0.90)
+trim_r = box(0.14, 0.88, 0.62) | move(0.38, 0, 0.31) | mat("gold", color=(0.95, 0.74, 0.22), roughness=0.24, metallic=0.90)
+band_base = box(1.28, 0.86, 0.09) | align_z0(0) | mat("gold", color=(0.95, 0.74, 0.22), roughness=0.24, metallic=0.90)
+band_lid = box(1.28, 0.86, 0.08) | align_z0(0.50) | mat("gold", color=(0.95, 0.74, 0.22), roughness=0.24, metallic=0.90)
+clasp = box(0.24, 0.16, 0.28) | move(0, 0.44, 0.48) | mat("gold", color=(0.95, 0.74, 0.22), roughness=0.24, metallic=0.90)
+gem = box(0.12, 0.10, 0.12) | rot(0, 45, 0) | move(0, 0.50, 0.50) | mat("gem", color=(0.28, 0.94, 1.0), emissive=(0.22, 0.86, 1.0), roughness=0.14)

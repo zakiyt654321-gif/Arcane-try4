@@ -16,6 +16,9 @@ import {
   computeFogVignetteDrawRect,
   computeNameplateCacheKey,
   formatFpsDiagnostics,
+  ZeroGcSnapshotPool,
+  EliminationReplayRing,
+  buildStaticPropSpatialGrid,
 } from './matchPerfEngine';
 
 test('SpatialHashGrid query3x3 returns only 3x3 neighborhood props and deduplicates multi-cell obstacles', () => {
@@ -169,16 +172,115 @@ test('Pre-baked 512x512 fog vignette, 256x184 squashed tiles, minimap cap, namep
   assert.equal(slow.color, '#fb7185');
 });
 
-test('Static HTML audit: hardware canvas context, in-match zero backdrop-filter, zero per-frame destination-out fog', () => {
+test('ZeroGcSnapshotPool writes contiguous TypedArrays and reuses exact slot identities across frames', () => {
+  const pool = new ZeroGcSnapshotPool(4, 4);
+  const entBuf: ReturnType<typeof Array.prototype.slice> = [];
+  const partBuf: ReturnType<typeof Array.prototype.slice> = [];
+
+  pool.beginFrame();
+  assert.equal(
+    pool.writeEntity(
+      {
+        id: 'p1',
+        isPlayer: true,
+        charKey: 'TIDECALLER',
+        x: 1200,
+        y: 3400,
+        z: 18,
+        hp: 95,
+        maxHp: 120,
+        kills: 4,
+      },
+      entBuf
+    ),
+    true
+  );
+  pool.writeParticle({ x: 100, y: 200, z: 5, radius: 6, alpha: 0.75, color: '#38bdf8' }, partBuf);
+
+  assert.equal(entBuf.length, 1);
+  assert.equal(pool.entityF32[0], 1200);
+  assert.equal(pool.entityF32[1], 3400);
+  assert.equal(pool.entityF32[6], 95);
+  assert.ok((pool.entityFlags[0] & 2) !== 0, 'isPlayer bit set');
+  assert.ok((pool.entityFlags[0] & 128) !== 0, 'hasBounty bit set for >= 3 kills');
+
+  const firstEntityRef = entBuf[0];
+  const firstParticleRef = partBuf[0];
+
+  // Frame 2 reuses the exact same pre-allocated slot object identity
+  entBuf.length = 0;
+  partBuf.length = 0;
+  pool.beginFrame();
+  pool.writeEntity(
+    { id: 'bot2', isPlayer: false, charKey: 'SHADOW', x: 500, y: 600, hp: 50, kills: 0 },
+    entBuf
+  );
+  pool.writeParticle({ x: 10, y: 20, alpha: 0.4 }, partBuf);
+
+  assert.equal(entBuf[0], firstEntityRef);
+  assert.equal(partBuf[0], firstParticleRef);
+  assert.equal(entBuf[0].id, 'bot2');
+  assert.equal(entBuf[0].isPlayer, false);
+  assert.equal(entBuf[0].hasBounty, false);
+  assert.equal(partBuf[0].x, 10);
+
+  // Respects capacity ceiling safely
+  for (let i = 0; i < 6; i++) {
+    pool.writeEntity({ id: i, x: i, y: i }, entBuf);
+  }
+  assert.equal(pool.entityCount, 4);
+  assert.equal(entBuf.length, 4);
+});
+
+test('EliminationReplayRing stores bounded circular points and reuses output array elements', () => {
+  const ring = new EliminationReplayRing(5);
+  ring.reset(100, 100);
+  assert.equal(ring.pushIfMoved(105, 105, 28), false, 'skips sub-threshold jitter');
+  for (let i = 1; i <= 7; i++) {
+    assert.equal(ring.pushIfMoved(100 + i * 40, 100, 28), true);
+  }
+  // Ring capacity is 5, so pushing 7 times keeps newest 5 samples: x = 220, 260, 300, 340, 380
+  const out: Array<{ x: number; y: number }> = [{ x: 0, y: 0 }];
+  const existingFirst = out[0];
+  const len = ring.exportPoints(out, 410, 105);
+  assert.equal(len, 6);
+  assert.equal(out[0], existingFirst, 'reuses pre-existing element in outPoints');
+  assert.deepEqual(
+    out.map((p) => p.x),
+    [220, 260, 300, 340, 380, 410]
+  );
+  assert.equal(out[5].y, 105);
+});
+
+test('buildStaticPropSpatialGrid indexes static props for viewport frustum queries', () => {
+  const props = [
+    { id: 'a', x: 500, y: 500, radius: 40 },
+    { id: 'b', x: 900, y: 900, radius: 40 },
+    { id: 'c', x: 6500, y: 6500, radius: 40 },
+  ];
+  const grid = buildStaticPropSpatialGrid(props);
+  const out: typeof props = [];
+  grid.queryBounds(400, 400, 1000, 1000, out);
+  assert.deepEqual(
+    out.map((p) => p.id).sort(),
+    ['a', 'b']
+  );
+});
+
+test('Static HTML audit: 3D-only WebGL + transparent HUD overlay, 4 Hz telemetry throttle, in-match zero backdrop-filter', () => {
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
   assert.ok(
-    indexHtml.includes("getContext('2d', { alpha: false, desynchronized: true })"),
-    'Main canvas must request hardware-friendly { alpha: false, desynchronized: true } context'
+    indexHtml.includes('id="threeGameCanvas"') && indexHtml.includes('id="hudOverlayCanvas"'),
+    'HTML must define #threeGameCanvas and #hudOverlayCanvas'
   );
   assert.equal(
-    /CANVAS\.getContext\([^)]*willReadFrequently\s*:\s*true/.test(indexHtml),
+    indexHtml.includes('id="gameCanvas"') || indexHtml.includes('id="pixiGameCanvas"'),
     false,
-    'Main canvas must never use willReadFrequently: true'
+    'Legacy 2.5D canvases must be removed'
+  );
+  assert.ok(
+    indexHtml.includes('fpsTimer >= 0.25'),
+    'FPS HUD DOM updates must throttle cleanly to 4 Hz (0.25s)'
   );
   assert.ok(
     indexHtml.includes('body.in-match'),

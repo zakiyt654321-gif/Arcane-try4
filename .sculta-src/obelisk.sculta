@@ -1,0 +1,8 @@
+# Tapered arcane crystal obelisk with glowing cyan runic bands
+base_tier1 = cyl(0.95, 0.28, segs=6) | align_z0(0) | mat("obsidian", color=(0.17, 0.20, 0.29), roughness=0.50, metallic=0.18)
+base_tier2 = cyl(0.72, 0.24, segs=6) | align_z0(0.28) | mat("gold", color=(0.94, 0.75, 0.26), roughness=0.25, metallic=0.90)
+spire_low = cone(0.54, 0.42, 1.15, segs=4) | rot(0, 0, 45) | align_z0(0.52) | mat("obsidian", color=(0.17, 0.20, 0.29), roughness=0.50, metallic=0.18)
+band_mid = cyl(0.47, 0.20, segs=4) | rot(0, 0, 45) | align_z0(1.67) | mat("crystal", color=(0.24, 0.90, 1.0), emissive=(0.18, 0.82, 1.0), roughness=0.16, metallic=0.12)
+spire_high = cone(0.42, 0.24, 1.35, segs=4) | rot(0, 0, 45) | align_z0(1.87) | mat("obsidian", color=(0.17, 0.20, 0.29), roughness=0.50, metallic=0.18)
+band_top = cyl(0.30, 0.16, segs=4) | rot(0, 0, 45) | align_z0(3.22) | mat("gold", color=(0.94, 0.75, 0.26), roughness=0.25, metallic=0.90)
+tip = cone(0.24, 0.03, 0.65, segs=4) | rot(0, 0, 45) | align_z0(3.38) | mat("crystal", color=(0.24, 0.90, 1.0), emissive=(0.18, 0.82, 1.0), roughness=0.16, metallic=0.12)

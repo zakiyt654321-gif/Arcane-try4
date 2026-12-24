@@ -1,0 +1,6 @@
+# Octagonal glowing cyan arcane jump pad
+outer_base = cyl(1.25, 0.16, segs=8) | align_z0(0) | mat("slate", color=(0.18, 0.22, 0.30), roughness=0.58, metallic=0.22)
+rim = pipe(1.14, 0.94, 0.10) | align_z0(0.14) | mat("gold", color=(0.90, 0.72, 0.26), roughness=0.28, metallic=0.86)
+core_pad = cyl(0.92, 0.08, segs=12) | align_z0(0.12) | mat("portal", color=(0.20, 0.92, 1.0), emissive=(0.22, 0.88, 1.0), roughness=0.14)
+inner_ring = pipe(0.60, 0.48, 0.06) | align_z0(0.18) | mat("slate", color=(0.18, 0.22, 0.30), roughness=0.58, metallic=0.22)
+center_orb = cyl(0.28, 0.09, segs=10) | align_z0(0.18) | mat("portal", color=(0.20, 0.92, 1.0), emissive=(0.22, 0.88, 1.0), roughness=0.14)

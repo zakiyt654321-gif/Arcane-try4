@@ -60,14 +60,11 @@ export const BUILD_SYNC_INFO: BuildSyncManifest = Object.freeze({
     'tile_grove.png',
     'tile_obsidian.png',
     'tile_tidal.png',
-    'props_structures.png',
-    'props_nature_loot.png',
   ]),
 });
 
 export const LIVE_ASSET_PROBES: readonly string[] = Object.freeze([
   'assets/Image/tile_citadel.png',
-  'assets/Image/props_structures.png',
   'assets/Image/Beserker_Portrait.png',
   'google13f3d000d1f9c862.html',
 ]);

@@ -1,7 +1,7 @@
 {
   "name": "Arcane Royale",
   "short_name": "ArcaneRoyale",
-  "description": "50-Player 2.5D Mobile Arcane Battle Royale with Real-Time Friend-Squad Multiplayer.",
+  "description": "50-Player 3D Mobile Arcane Battle Royale with Real-Time Friend-Squad Multiplayer.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

@@ -14,18 +14,6 @@ import {
 import { authService } from '../authService.js';
 import { generateDebugMarkdownReport } from '../debugReport.js';
 import {
-  FRUSTUM_CULL_MARGIN,
-  POOL_LIMITS,
-  PixiWorldRenderer,
-  TILT_Y_SCALE,
-  createEmptyPoolTelemetry,
-  cullAndProjectEntity25D,
-  getTargetDprForQuality,
-  resolveSpriteFrameDescriptor,
-  screenToWorld25D,
-  worldToScreen25D,
-} from './pixiRenderer.ts';
-import {
   SpatialHashGrid,
   evaluateStaggeredBotSchedule,
 } from './matchPerfEngine.ts';
@@ -120,71 +108,6 @@ test('authService auto-provisions persistent sandbox_player and handles local sp
   assert.equal(authService.getState().profile?.coins, 300);
 });
 
-test('PixiWorldRenderer falls back cleanly to Canvas 2D in headless Node without throwing', async () => {
-  const renderer = new PixiWorldRenderer();
-  assert.equal(renderer.isReady(), false);
-  assert.equal(renderer.getRendererMode(), 'C2D');
-
-  const initRes = await renderer.init(null, { width: 1280, height: 720, quality: 'high' });
-  assert.equal(initRes.ok, false);
-  assert.equal(initRes.rendererMode, 'C2D');
-  assert.equal(renderer.getGpuRendererString(), 'Canvas 2D Fallback');
-
-  const pools = renderer.getPoolTelemetry();
-  assert.equal(pools.fightersMax, 50);
-  assert.equal(pools.propsMax, POOL_LIMITS.props);
-  assert.equal(pools.projectilesMax, POOL_LIMITS.projectiles);
-  assert.equal(pools.vfxMax, POOL_LIMITS.vfx);
-  renderer.destroy();
-});
-
-test('Pixi renderer enforces exact 0.72 tilt math, DPR caps, frustum culling, and pool limits', () => {
-  assert.equal(TILT_Y_SCALE, 0.72);
-  assert.equal(FRUSTUM_CULL_MARGIN, 120);
-
-  // DPR caps: Low = 1.0, Medium = 1.25, High <= 1.5
-  assert.equal(getTargetDprForQuality('low', 3.0), 1.0);
-  assert.equal(getTargetDprForQuality('medium', 3.0), 1.25);
-  assert.equal(getTargetDprForQuality('high', 3.0), 1.5);
-  assert.equal(getTargetDprForQuality('high', 1.0), 1.0);
-
-  // Exact round-trip 0.72 oblique projection & reverse-tilt aim mapping
-  const worldX = 10420;
-  const worldY = 9830;
-  const camX = 10000;
-  const camY = 10000;
-  const zoom = 1.15;
-  const focalX = 640;
-  const focalY = 360;
-  const sc = worldToScreen25D(worldX, worldY, 0, camX, camY, zoom, focalX, focalY);
-  const back = screenToWorld25D(sc.sx, sc.sy, camX, camY, zoom, focalX, focalY);
-  assert.ok(Math.abs(back.wx - worldX) < 0.001, 'reverse-tilt X mismatch');
-  assert.ok(Math.abs(back.wy - worldY) < 0.001, 'reverse-tilt Y mismatch');
-
-  // Frustum culling with 120u margin & zHeight elevation
-  const inside = cullAndProjectEntity25D(500, 400, 50, 0, 0, 1000, 800, 120, 0);
-  assert.equal(inside.visible, true);
-  assert.ok(Math.abs(inside.footY - 400 * 0.72) < 0.001);
-  assert.ok(Math.abs(inside.screenY - (400 * 0.72 - 50)) < 0.001);
-  assert.ok(inside.shadowScale < 1, 'shadow must shrink when airborne');
-
-  const outside = cullAndProjectEntity25D(1500, 400, 0, 0, 0, 1000, 800, 120, 0);
-  assert.equal(outside.visible, false);
-
-  const empty = createEmptyPoolTelemetry();
-  assert.equal(empty.fightersActive, 0);
-  assert.equal(empty.fightersMax, 50);
-
-  // Frame descriptors cover all 3 champions cleanly
-  for (const key of ['BERSERKER', 'TIDECALLER', 'SHADOW']) {
-    for (let s = 0; s < 8; s++) {
-      const desc = resolveSpriteFrameDescriptor(key, (s * Math.PI) / 4, 1);
-      assert.equal(desc.sector, s);
-      assert.ok(desc.row >= 0 && desc.col >= 0);
-    }
-  }
-});
-
 test('Spatial hash grid and staggered offscreen bot schedule stay accurate and bounded', () => {
   const grid = new SpatialHashGrid<{ id: string }>(256);
   const a = { id: 'pillar-a' };
@@ -218,8 +141,8 @@ test('Spatial hash grid and staggered offscreen bot schedule stay accurate and b
 test('Debug report markdown export includes Mode, Renderer, GPU string, S/D/H, and pool counts', () => {
   const md = generateDebugMarkdownReport({
     firebaseMode: 'Local Sandbox Mode',
-    rendererMode: 'GL',
-    rendererName: 'PixiJS v8 WebGL',
+    rendererMode: '3D',
+    rendererName: 'Three.js WebGL 3D',
     gpuRenderer: 'ANGLE (Qualcomm, Adreno 610)',
     fps: 60,
     simMs: 2.1,
@@ -243,12 +166,12 @@ test('Debug report markdown export includes Mode, Renderer, GPU string, S/D/H, a
     },
   });
   assert.ok(md.includes('Local Sandbox Mode'));
-  assert.ok(md.includes('PixiJS v8 WebGL'));
+  assert.ok(md.includes('Three.js WebGL 3D'));
   assert.ok(md.includes('Adreno 610'));
-  assert.ok(md.includes('60 FPS · GL · S:2 D:4 H:0'));
+  assert.ok(md.includes('60 FPS · 3D · S:2 D:4 H:0'));
   assert.ok(md.includes('fighters 14/50'));
 
-  // Confirm all 12 required exact case-sensitive asset PNGs exist
+  // Confirm all 10 required exact case-sensitive asset PNGs exist and 2.5D sheets are removed
   const required = [
     'Beserker_Portrait.png',
     'Beserker_Sprite.png',
@@ -260,12 +183,12 @@ test('Debug report markdown export includes Mode, Renderer, GPU string, S/D/H, a
     'tile_grove.png',
     'tile_obsidian.png',
     'tile_tidal.png',
-    'props_structures.png',
-    'props_nature_loot.png',
   ];
   const imgDir = path.join(process.cwd(), 'assets', 'Image');
   const present = new Set(fs.readdirSync(imgDir));
   for (const file of required) {
     assert.ok(present.has(file), `Missing case-sensitive asset: ${file}`);
   }
+  assert.equal(present.has('props_structures.png'), false);
+  assert.equal(present.has('props_nature_loot.png'), false);
 });

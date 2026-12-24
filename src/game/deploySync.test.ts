@@ -42,7 +42,7 @@ test('deploy-pages.yml coexists alongside deploy.yml as manual workflow_dispatch
   assert.ok(yml.includes('actions/deploy-pages@v4'), 'deploy-pages.yml must use deploy-pages@v4');
 });
 
-test('public/sync-version.json matches BUILD_SYNC_INFO, index.html stamp, and all 12 runtime PNG assets', () => {
+test('public/sync-version.json matches BUILD_SYNC_INFO, index.html stamp, and all 10 runtime PNG assets', () => {
   const manifestPath = path.join(ROOT, 'public', 'sync-version.json');
   assert.equal(fs.existsSync(manifestPath), true, 'public/sync-version.json must exist');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -50,7 +50,7 @@ test('public/sync-version.json matches BUILD_SYNC_INFO, index.html stamp, and al
   assert.equal(manifest.buildId, BUILD_SYNC_INFO.buildId);
   assert.equal(manifest.targetPagesUrl, BUILD_SYNC_INFO.targetPagesUrl);
   assert.equal(manifest.verificationFile, 'google13f3d000d1f9c862.html');
-  assert.equal(manifest.requiredAssets.length, 12);
+  assert.equal(manifest.requiredAssets.length, 10);
 
   for (const img of manifest.requiredAssets) {
     const imgPath = path.join(ROOT, 'assets', 'Image', img);
@@ -129,5 +129,5 @@ test('evaluatePagesSyncResult returns exact in-sync, out-of-sync, asset-missing,
   assert.equal(offline.status, 'unreachable');
   assert.equal(offline.badgeText, 'Unreachable');
   assert.equal(normalizePagesBaseUrl('https://zakiyt654321-gif.github.io/Arcane-try4'), 'https://zakiyt654321-gif.github.io/Arcane-try4/');
-  assert.equal(LIVE_ASSET_PROBES.length, 4);
+  assert.equal(LIVE_ASSET_PROBES.length, 3);
 });

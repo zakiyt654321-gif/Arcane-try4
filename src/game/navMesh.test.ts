@@ -7,7 +7,7 @@ import {
   smoothPathFunnel,
   type NavPoint,
 } from './navMesh.ts';
-import { generateIsland25DWorld } from './island25d.ts';
+import { generateIslandWorld } from './islandWorld.ts';
 
 function pathLength(start: NavPoint, waypoints: ReadonlyArray<NavPoint>): number {
   let len = 0;
@@ -250,8 +250,8 @@ test('smoothPathFunnel pulls straight line taut through wide corridor portals', 
   assert.deepEqual(pts[0], { x: 400, y: 100 });
 });
 
-test('Full 20,000x20,000 Arcane Royale 2.5D island builds NavMesh and runs A* within mobile budget', () => {
-  const world = generateIsland25DWorld(20000, 20000, 1337);
+test('Full 20,000x20,000 Arcane Royale 3D island builds NavMesh and runs A* within mobile budget', () => {
+  const world = generateIslandWorld(20000, 20000, 1337);
   const t0 = performance.now();
   const mesh = new NavMesh({
     worldWidth: 20000,

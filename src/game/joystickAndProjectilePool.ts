@@ -272,12 +272,40 @@ export class Projectile {
   public trailCount = 0;
   public lastTrailX = 0;
   public lastTrailY = 0;
+  private readonly _hitMetaScratch: {
+    kind: string;
+    projectileType: string;
+    color: string;
+    originX: number;
+    originY: number;
+    hitX: number;
+    hitY: number;
+    vx: number;
+    vy: number;
+    trailPoints: Vector2[];
+    trailCount: number;
+    damage: number;
+  };
 
   constructor(maxTrailPoints = DEFAULT_MAX_PROJECTILE_TRAIL) {
     this.trailPoints = [];
     for (let i = 0; i < maxTrailPoints; i++) {
       this.trailPoints.push({ x: 0, y: 0 });
     }
+    this._hitMetaScratch = {
+      kind: 'PROJECTILE',
+      projectileType: 'NORMAL',
+      color: '#ffffff',
+      originX: 0,
+      originY: 0,
+      hitX: 0,
+      hitY: 0,
+      vx: 0,
+      vy: 0,
+      trailPoints: this.trailPoints,
+      trailCount: 0,
+      damage: 0,
+    };
   }
 
   public init(opts: ProjectileInitOptions): this {
@@ -437,25 +465,21 @@ export class Projectile {
       return true;
     }
 
-    const trajPoints: Vector2[] = [];
-    for (let i = 0; i < this.trailCount; i++) {
-      trajPoints.push({ x: this.trailPoints[i].x, y: this.trailPoints[i].y });
-    }
-    trajPoints.push({ x: fighter.x, y: fighter.y });
+    const meta = this._hitMetaScratch;
+    meta.kind = 'PROJECTILE';
+    meta.projectileType = this.type;
+    meta.color = this.color;
+    meta.originX = this.originX;
+    meta.originY = this.originY;
+    meta.hitX = fighter.x;
+    meta.hitY = fighter.y;
+    meta.vx = this.vx;
+    meta.vy = this.vy;
+    meta.trailPoints = this.trailPoints;
+    meta.trailCount = this.trailCount;
+    meta.damage = this.damage;
 
-    fighter.takeDamage(this.damage, this.owner, true, 12, {
-      kind: 'PROJECTILE',
-      projectileType: this.type,
-      color: this.color,
-      originX: this.originX,
-      originY: this.originY,
-      hitX: fighter.x,
-      hitY: fighter.y,
-      vx: this.vx,
-      vy: this.vy,
-      points: trajPoints,
-      damage: this.damage,
-    });
+    fighter.takeDamage(this.damage, this.owner, true, 12, meta);
 
     callbacks?.onFighterHit?.(this, fighter);
 

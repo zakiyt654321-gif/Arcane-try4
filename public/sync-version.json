@@ -14,8 +14,6 @@
     "tile_citadel.png",
     "tile_grove.png",
     "tile_obsidian.png",
-    "tile_tidal.png",
-    "props_structures.png",
-    "props_nature_loot.png"
+    "tile_tidal.png"
   ]
 }

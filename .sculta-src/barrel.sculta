@@ -1,0 +1,6 @@
+# Stout timber supply barrel with iron hoops
+belly = revolve([(0.34, 0.0), (0.43, 0.24), (0.46, 0.52), (0.43, 0.80), (0.34, 1.04)], segs=12) | mat("wood", color=(0.50, 0.31, 0.17), roughness=0.78, metallic=0.02)
+cap_top = cyl(0.32, 0.05, segs=12) | align_z0(1.01) | mat("lid_wood", color=(0.40, 0.24, 0.13), roughness=0.80, metallic=0.02)
+hoop_low = pipe(0.45, 0.40, 0.09) | align_z0(0.19) | mat("iron", color=(0.24, 0.27, 0.33), roughness=0.42, metallic=0.78)
+hoop_mid = pipe(0.48, 0.43, 0.08) | align_z0(0.48) | mat("iron", color=(0.24, 0.27, 0.33), roughness=0.42, metallic=0.78)
+hoop_high = pipe(0.45, 0.40, 0.09) | align_z0(0.76) | mat("iron", color=(0.24, 0.27, 0.33), roughness=0.42, metallic=0.78)

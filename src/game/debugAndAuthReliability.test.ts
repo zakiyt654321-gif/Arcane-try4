@@ -223,7 +223,7 @@ test('Part B.6: Privacy & Secret Redaction masks emails, UIDs, passwords, Bearer
   assert.ok(!scrubbed.includes('eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9'), 'JWT token must not appear');
 });
 
-test('Part B.7: generateDebugMarkdownReport outputs all 5 required sections and 12-asset table cleanly in headless Node', () => {
+test('Part B.7: generateDebugMarkdownReport outputs all 5 required sections and 10-asset table cleanly in headless Node', () => {
   clearDiagnosticEvents();
   recordDiagnosticEvent(
     'auth',
@@ -238,8 +238,8 @@ test('Part B.7: generateDebugMarkdownReport outputs all 5 required sections and 
     },
     failed: new Set(['sprite_SHADOW']),
   });
-  assert.equal(table.length, 12);
-  assert.equal(REQUIRED_12_IMAGE_ASSETS.length, 12);
+  assert.equal(table.length, 10);
+  assert.equal(REQUIRED_12_IMAGE_ASSETS.length, 10);
   assert.equal(table[0].file, 'Beserker_Portrait.png');
   assert.equal(table[0].status, 'OK');
   assert.equal(table[0].dimensions, '256x256');
@@ -255,10 +255,10 @@ test('Part B.7: generateDebugMarkdownReport outputs all 5 required sections and 
   assert.ok(md.includes('## 1. Build & Sync Snapshot'));
   assert.ok(md.includes('## 2. Device & Match FPS Telemetry'));
   assert.ok(md.includes('## 3. Firebase & Auth Diagnostics'));
-  assert.ok(md.includes('## 4. 12-Asset Load Table'));
+  assert.ok(md.includes('## 4. 10-Asset Load Table'));
   assert.ok(md.includes('## 5. Recent Errors & Warnings (Max 80)'));
 
-  // Verify all 12 asset filenames appear in the markdown table
+  // Verify all 10 asset filenames appear in the markdown table
   for (const item of REQUIRED_12_IMAGE_ASSETS) {
     assert.ok(md.includes(item.file), `Markdown report must list ${item.file}`);
   }

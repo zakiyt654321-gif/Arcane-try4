@@ -1,0 +1,5 @@
+# Faceted low-poly rock boulder cluster
+main = icosphere(0.92, subdiv=1) | scale(1.18, 0.95, 0.78) | rot(0, 12, 24) | align_z0(0) | mat("rock", color=(0.45, 0.48, 0.54), roughness=0.88, metallic=0.04)
+side_a = icosphere(0.58, subdiv=1) | scale(1.05, 0.90, 0.85) | move(0.72, 0.32, 0) | align_z0(0) | mat("rock_dark", color=(0.31, 0.34, 0.40), roughness=0.90, metallic=0.04)
+side_b = icosphere(0.46, subdiv=1) | scale(1.0, 1.15, 0.72) | move(-0.68, -0.28, 0) | align_z0(0) | mat("rock_dark", color=(0.31, 0.34, 0.40), roughness=0.90, metallic=0.04)
+cap = icosphere(0.44, subdiv=1) | scale(1.2, 1.0, 0.32) | move(-0.1, 0.05, 1.18) | mat("moss", color=(0.28, 0.56, 0.34), roughness=0.86, metallic=0.02)

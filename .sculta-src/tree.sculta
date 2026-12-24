@@ -1,0 +1,6 @@
+# Stylized low-poly arcane grove tree
+roots = cone(0.58, 0.30, 0.48, segs=7) | align_z0(0) | mat("bark", color=(0.38, 0.25, 0.16), roughness=0.88, metallic=0.02)
+trunk = cone(0.30, 0.19, 1.85, segs=7) | align_z0(0.42) | mat("bark", color=(0.38, 0.25, 0.16), roughness=0.88, metallic=0.02)
+tier1 = cone(1.48, 0.56, 1.32, segs=7) | align_z0(1.62) | mat("canopy_dark", color=(0.14, 0.46, 0.28), roughness=0.78, metallic=0.02)
+tier2 = cone(1.18, 0.40, 1.18, segs=7) | rot(0, 0, 26) | align_z0(2.58) | mat("canopy_mid", color=(0.22, 0.62, 0.34), roughness=0.74, metallic=0.02)
+tier3 = cone(0.84, 0.06, 1.12, segs=7) | rot(0, 0, 52) | align_z0(3.40) | mat("canopy_bright", color=(0.36, 0.76, 0.40), roughness=0.70, metallic=0.02)

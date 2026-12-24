@@ -393,34 +393,6 @@ export function bakeRadialFogVignetteCanvas(
   return canvas;
 }
 
-/**
- * Pre-scales and pre-squashes a floor tile image ONCE at boot into a 256x184
- * offscreen canvas (matching the 0.72 camera pitch and saving 28% mobile VRAM).
- */
-export function createSquashedBiomeTileCanvas(
-  img: HTMLImageElement | HTMLCanvasElement,
-  width = BIOME_TILE_SQUASHED_WIDTH,
-  height = BIOME_TILE_SQUASHED_HEIGHT
-): HTMLCanvasElement | null {
-  if (typeof document === 'undefined') return null;
-  const srcW = (img as HTMLImageElement).naturalWidth || img.width || 0;
-  const srcH = (img as HTMLImageElement).naturalHeight || img.height || 0;
-  if (srcW < 16 || srcH < 16) return null;
-  const targetW = Math.max(64, Math.min(256, Math.round(width)));
-  const targetH = Math.max(48, Math.min(256, Math.round(height)));
-  const off = document.createElement('canvas');
-  off.width = targetW;
-  off.height = targetH;
-  const octx = off.getContext('2d', { alpha: false });
-  if (!octx) return null;
-  octx.imageSmoothingEnabled = true;
-  if ('imageSmoothingQuality' in octx) {
-    octx.imageSmoothingQuality = 'high';
-  }
-  octx.drawImage(img, 0, 0, srcW, srcH, 0, 0, targetW, targetH);
-  return off;
-}
-
 export interface NameplateCacheInput {
   hp: number;
   maxHp: number;
@@ -480,6 +452,342 @@ export function formatFpsDiagnostics(fps: number, avgFrameMs: number): FpsDiagno
 }
 
 // ============================================================================
+// ZERO-GC TYPEDARRAY SNAPSHOT POOL & BOUNDED ELIMINATION REPLAY RING BUFFER
+// ============================================================================
+export const ZERO_GC_MAX_ENTITIES = 64;
+export const ZERO_GC_MAX_PARTICLES = 256;
+export const KILLCAM_TRAJECTORY_RING_CAP = 32;
+
+export interface SnapshotEntitySlot {
+  id: number | string;
+  alive: boolean;
+  isPlayer: boolean;
+  isSquadMate: boolean;
+  charKey: string;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  facingAngle: number;
+  animState: string;
+  animFrame: number;
+  squashAmount: number;
+  invuln: number;
+  hitFlash: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  maxShield: number;
+  elims: number;
+  inBush: boolean;
+  invisible: boolean;
+  shieldActive: boolean;
+  ultReady: boolean;
+  isDashing: boolean;
+  hasBounty: boolean;
+}
+
+export interface SnapshotParticleSlot {
+  active: boolean;
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  alpha: number;
+  color: string;
+}
+
+/**
+ * Contiguous Float32Array/Uint8Array + pre-allocated object-view pool eliminating
+ * ~270+ per-frame JS object allocations inside populateWorldSnapshot().
+ */
+export class ZeroGcSnapshotPool {
+  public readonly maxEntities: number;
+  public readonly maxParticles: number;
+  public readonly entityF32: Float32Array;
+  public readonly entityFlags: Uint8Array;
+  public readonly particleF32: Float32Array;
+  private readonly entitySlots: SnapshotEntitySlot[];
+  private readonly particleSlots: SnapshotParticleSlot[];
+  public entityCount = 0;
+  public particleCount = 0;
+
+  constructor(maxEntities = ZERO_GC_MAX_ENTITIES, maxParticles = ZERO_GC_MAX_PARTICLES) {
+    this.maxEntities = maxEntities;
+    this.maxParticles = maxParticles;
+    this.entityF32 = new Float32Array(maxEntities * 10);
+    this.entityFlags = new Uint8Array(maxEntities);
+    this.particleF32 = new Float32Array(maxParticles * 5);
+    this.entitySlots = Array.from({ length: maxEntities }, () => ({
+      id: 0,
+      alive: false,
+      isPlayer: false,
+      isSquadMate: false,
+      charKey: 'BERSERKER',
+      x: 0,
+      y: 0,
+      z: 0,
+      radius: 22,
+      facingAngle: 0,
+      animState: 'idle',
+      animFrame: 0,
+      squashAmount: 0,
+      invuln: 0,
+      hitFlash: 0,
+      hp: 0,
+      maxHp: 100,
+      shield: 0,
+      maxShield: 0,
+      elims: 0,
+      inBush: false,
+      invisible: false,
+      shieldActive: false,
+      ultReady: false,
+      isDashing: false,
+      hasBounty: false,
+    }));
+    this.particleSlots = Array.from({ length: maxParticles }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      z: 0,
+      size: 4,
+      alpha: 0,
+      color: '#ffffff',
+    }));
+  }
+
+  public beginFrame(): void {
+    this.entityCount = 0;
+    this.particleCount = 0;
+  }
+
+  public writeEntity(
+    src: {
+      id: number | string;
+      isPlayer?: boolean;
+      isSquadMate?: boolean;
+      charKey?: string;
+      x: number;
+      y: number;
+      z?: number;
+      radius?: number;
+      facingAngle?: number;
+      animState?: string;
+      animFrame?: number;
+      squashAmount?: number;
+      invuln?: number;
+      hitFlash?: number;
+      hp?: number;
+      maxHp?: number;
+      shield?: number;
+      maxShield?: number;
+      kills?: number;
+      inBush?: boolean;
+      invisible?: boolean;
+      shieldActive?: boolean;
+      ultReady?: boolean;
+      isDashing?: boolean;
+      isBountyLeader?: boolean;
+    },
+    outList: SnapshotEntitySlot[]
+  ): boolean {
+    if (this.entityCount >= this.maxEntities) return false;
+    const idx = this.entityCount++;
+    const base = idx * 10;
+    const x = src.x || 0;
+    const y = src.y || 0;
+    const z = src.z || 0;
+    const radius = src.radius || 22;
+    const facing = src.facingAngle || 0;
+    const hitFlash = src.hitFlash || 0;
+    const hp = src.hp || 0;
+    const maxHp = src.maxHp || 100;
+    const shield = src.shield || 0;
+    const maxShield = src.maxShield || 0;
+
+    this.entityF32[base] = x;
+    this.entityF32[base + 1] = y;
+    this.entityF32[base + 2] = z;
+    this.entityF32[base + 3] = radius;
+    this.entityF32[base + 4] = facing;
+    this.entityF32[base + 5] = hitFlash;
+    this.entityF32[base + 6] = hp;
+    this.entityF32[base + 7] = maxHp;
+    this.entityF32[base + 8] = shield;
+    this.entityF32[base + 9] = maxShield;
+
+    const isPlayer = Boolean(src.isPlayer);
+    const isSquadMate = Boolean(src.isSquadMate);
+    const inBush = Boolean(src.inBush);
+    const invisible = Boolean(src.invisible);
+    const shieldActive = Boolean(src.shieldActive);
+    const ultReady = Boolean(src.ultReady);
+    const isDashing = Boolean(src.isDashing);
+    const elims = src.kills || 0;
+    const hasBounty = Boolean(src.isBountyLeader || elims >= 3);
+
+    this.entityFlags[idx] =
+      1 |
+      (isPlayer ? 2 : 0) |
+      (isSquadMate ? 4 : 0) |
+      (inBush ? 8 : 0) |
+      (invisible ? 16 : 0) |
+      (shieldActive ? 32 : 0) |
+      (ultReady ? 64 : 0) |
+      (hasBounty ? 128 : 0);
+
+    const slot = this.entitySlots[idx];
+    slot.id = src.id;
+    slot.alive = true;
+    slot.isPlayer = isPlayer;
+    slot.isSquadMate = isSquadMate;
+    slot.charKey = src.charKey || 'BERSERKER';
+    slot.x = x;
+    slot.y = y;
+    slot.z = z;
+    slot.radius = radius;
+    slot.facingAngle = facing;
+    slot.animState = src.animState || 'idle';
+    slot.animFrame = src.animFrame || 0;
+    slot.squashAmount = src.squashAmount || 0;
+    slot.invuln = src.invuln || 0;
+    slot.hitFlash = hitFlash;
+    slot.hp = hp;
+    slot.maxHp = maxHp;
+    slot.shield = shield;
+    slot.maxShield = maxShield;
+    slot.elims = elims;
+    slot.inBush = inBush;
+    slot.invisible = invisible;
+    slot.shieldActive = shieldActive;
+    slot.ultReady = ultReady;
+    slot.isDashing = isDashing;
+    slot.hasBounty = hasBounty;
+    outList.push(slot);
+    return true;
+  }
+
+  public writeParticle(
+    src: { x: number; y: number; z?: number; radius?: number; alpha: number; color?: string },
+    outList: SnapshotParticleSlot[]
+  ): boolean {
+    if (this.particleCount >= this.maxParticles) return false;
+    const idx = this.particleCount++;
+    const base = idx * 5;
+    const x = src.x || 0;
+    const y = src.y || 0;
+    const z = src.z || 0;
+    const size = src.radius || 4;
+    const alpha = src.alpha || 0;
+
+    this.particleF32[base] = x;
+    this.particleF32[base + 1] = y;
+    this.particleF32[base + 2] = z;
+    this.particleF32[base + 3] = size;
+    this.particleF32[base + 4] = alpha;
+
+    const slot = this.particleSlots[idx];
+    slot.active = true;
+    slot.x = x;
+    slot.y = y;
+    slot.z = z;
+    slot.size = size;
+    slot.alpha = alpha;
+    slot.color = src.color || '#ffffff';
+    outList.push(slot);
+    return true;
+  }
+}
+
+/**
+ * Bounded circular Float32Array trajectory ring buffer for Elimination Cam / 0.45X slow-mo replay.
+ * Zero per-frame or per-hit heap allocations during combat; materializes points only on lethal KO.
+ */
+export class EliminationReplayRing {
+  public readonly capacity: number;
+  public readonly coords: Float32Array;
+  public count = 0;
+  private writeHead = 0;
+  private lastX = 0;
+  private lastY = 0;
+
+  constructor(capacity = KILLCAM_TRAJECTORY_RING_CAP) {
+    this.capacity = Math.max(4, capacity);
+    this.coords = new Float32Array(this.capacity * 2);
+  }
+
+  public reset(x: number, y: number): void {
+    this.count = 1;
+    this.writeHead = 1 % this.capacity;
+    this.coords[0] = x;
+    this.coords[1] = y;
+    this.lastX = x;
+    this.lastY = y;
+  }
+
+  public pushIfMoved(x: number, y: number, minStep = 28): boolean {
+    const dx = x - this.lastX;
+    const dy = y - this.lastY;
+    if (this.count > 0 && dx * dx + dy * dy < minStep * minStep) return false;
+    const idx = this.writeHead * 2;
+    this.coords[idx] = x;
+    this.coords[idx + 1] = y;
+    this.writeHead = (this.writeHead + 1) % this.capacity;
+    if (this.count < this.capacity) this.count++;
+    this.lastX = x;
+    this.lastY = y;
+    return true;
+  }
+
+  public exportPoints(
+    outPoints: Array<{ x: number; y: number }>,
+    impactX?: number,
+    impactY?: number
+  ): number {
+    let len = 0;
+    const start = this.count < this.capacity ? 0 : this.writeHead;
+    for (let i = 0; i < this.count; i++) {
+      const ringIdx = ((start + i) % this.capacity) * 2;
+      const px = this.coords[ringIdx];
+      const py = this.coords[ringIdx + 1];
+      if (len < outPoints.length) {
+        outPoints[len].x = px;
+        outPoints[len].y = py;
+      } else {
+        outPoints.push({ x: px, y: py });
+      }
+      len++;
+    }
+    if (Number.isFinite(impactX) && Number.isFinite(impactY)) {
+      if (len < outPoints.length) {
+        outPoints[len].x = impactX as number;
+        outPoints[len].y = impactY as number;
+      } else {
+        outPoints.push({ x: impactX as number, y: impactY as number });
+      }
+      len++;
+    }
+    outPoints.length = len;
+    return len;
+  }
+}
+
+export function buildStaticPropSpatialGrid<T extends { x: number; y: number; w?: number; h?: number; radius?: number }>(
+  staticProps: readonly T[],
+  cellSize = SPATIAL_HASH_CELL_SIZE
+): SpatialHashGrid<T> {
+  const grid = new SpatialHashGrid<T>(cellSize);
+  for (let i = 0; i < staticProps.length; i++) {
+    const p = staticProps[i];
+    if (!p) continue;
+    const r = Number.isFinite(p.radius) ? (p.radius as number) : Math.max(p.w || 64, p.h || 64) * 0.55;
+    grid.insertCircle(p, p.x, p.y, Math.max(24, r));
+  }
+  return grid;
+}
+
+// ============================================================================
 // WINDOW BRIDGE FOR ARCANE ROYALE ENGINE (index.html)
 // ============================================================================
 export const MatchPerfBridge = {
@@ -494,12 +802,17 @@ export const MatchPerfBridge = {
   ADAPTIVE_RES_SLOW_FRAME_MS,
   ADAPTIVE_RES_SUSTAIN_SEC,
   ADAPTIVE_RES_DEGRADED_SCALE,
+  ZERO_GC_MAX_ENTITIES,
+  ZERO_GC_MAX_PARTICLES,
+  KILLCAM_TRAJECTORY_RING_CAP,
   SpatialHashGrid,
   AdaptiveResolutionGuard,
+  ZeroGcSnapshotPool,
+  EliminationReplayRing,
+  buildStaticPropSpatialGrid,
   evaluateStaggeredBotSchedule,
   computeFogVignetteDrawRect,
   bakeRadialFogVignetteCanvas,
-  createSquashedBiomeTileCanvas,
   computeNameplateCacheKey,
   formatFpsDiagnostics,
 };
@@ -508,3 +821,4 @@ if (typeof window !== 'undefined') {
   (window as unknown as { __AR_MATCH_PERF__?: typeof MatchPerfBridge }).__AR_MATCH_PERF__ = MatchPerfBridge;
   window.dispatchEvent(new CustomEvent('ar:match-perf-ready', { detail: MatchPerfBridge }));
 }
+

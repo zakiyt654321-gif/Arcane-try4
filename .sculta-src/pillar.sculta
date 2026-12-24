@@ -1,0 +1,9 @@
+# Arcane Citadel fluted marble pillar with stepped plinth & gold trim ring
+plinth_base = box(1.38, 1.38, 0.22) | bevel("top_rim", 0.04, 1) | align_z0(0) | mat("slate", color=(0.30, 0.34, 0.42), roughness=0.72, metallic=0.08)
+plinth_mid = box(1.12, 1.12, 0.24) | bevel("top_rim", 0.03, 1) | align_z0(0.22) | mat("marble", color=(0.82, 0.80, 0.76), roughness=0.62, metallic=0.04)
+base_ring = cyl(0.50, 0.14, segs=12) | align_z0(0.46) | mat("gold", color=(0.92, 0.72, 0.24), roughness=0.26, metallic=0.88)
+shaft = cyl(0.40, 2.35, segs=10) | align_z0(0.60) | mat("marble", color=(0.82, 0.80, 0.76), roughness=0.62, metallic=0.04)
+rune_band = pipe(0.43, 0.37, 0.18) | align_z0(1.68) | mat("rune", color=(0.25, 0.88, 1.0), emissive=(0.18, 0.82, 1.0), roughness=0.18)
+neck_ring = cyl(0.48, 0.12, segs=12) | align_z0(2.95) | mat("gold", color=(0.92, 0.72, 0.24), roughness=0.26, metallic=0.88)
+cap_bell = cone(0.44, 0.62, 0.32, segs=8) | align_z0(3.07) | mat("marble", color=(0.82, 0.80, 0.76), roughness=0.62, metallic=0.04)
+cap_top = box(1.26, 1.26, 0.22) | bevel("top_rim", 0.04, 1) | align_z0(3.39) | mat("slate", color=(0.30, 0.34, 0.42), roughness=0.72, metallic=0.08)

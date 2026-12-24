@@ -1,0 +1,207 @@
+{
+  "version": "ar-pack-3a658a516dfc",
+  "totalBytes": 4542456,
+  "entryCount": 28,
+  "entries": [
+    {
+      "id": "assets/Image/Beserker_Portrait.webp",
+      "url": "./assets/Image/Beserker_Portrait.webp",
+      "category": "image",
+      "bytes": 163768,
+      "hash": "2278b7a8e4ad770f",
+      "uiPersistent": true
+    },
+    {
+      "id": "assets/Image/Beserker_Sprite.webp",
+      "url": "./assets/Image/Beserker_Sprite.webp",
+      "category": "image",
+      "bytes": 225738,
+      "hash": "aae940f9b520c985"
+    },
+    {
+      "id": "assets/Image/Shadow_Portrait.webp",
+      "url": "./assets/Image/Shadow_Portrait.webp",
+      "category": "image",
+      "bytes": 142134,
+      "hash": "822413d7413725ca",
+      "uiPersistent": true
+    },
+    {
+      "id": "assets/Image/Shadow_Sprite.webp",
+      "url": "./assets/Image/Shadow_Sprite.webp",
+      "category": "image",
+      "bytes": 1036404,
+      "hash": "c4df63ce531c7ee4"
+    },
+    {
+      "id": "assets/Image/Tidecaller_Portrait.webp",
+      "url": "./assets/Image/Tidecaller_Portrait.webp",
+      "category": "image",
+      "bytes": 195340,
+      "hash": "17321831d7dc5d36",
+      "uiPersistent": true
+    },
+    {
+      "id": "assets/Image/Tidecaller_Sprite.webp",
+      "url": "./assets/Image/Tidecaller_Sprite.webp",
+      "category": "image",
+      "bytes": 259074,
+      "hash": "539edd1351e488ba"
+    },
+    {
+      "id": "assets/Image/ground.webp",
+      "url": "./assets/Image/ground.webp",
+      "category": "image",
+      "bytes": 482720,
+      "hash": "284ff4ae1aa530ab"
+    },
+    {
+      "id": "assets/Image/grove_moonlit.webp",
+      "url": "./assets/Image/grove_moonlit.webp",
+      "category": "image",
+      "bytes": 125426,
+      "hash": "7d65ee79bcaf9e76"
+    },
+    {
+      "id": "assets/Image/obsidian_moonlit.webp",
+      "url": "./assets/Image/obsidian_moonlit.webp",
+      "category": "image",
+      "bytes": 65672,
+      "hash": "c05ac261e27973f0"
+    },
+    {
+      "id": "assets/Image/tidal_moonlit.webp",
+      "url": "./assets/Image/tidal_moonlit.webp",
+      "category": "image",
+      "bytes": 70024,
+      "hash": "208f11bf014ccbf6"
+    },
+    {
+      "id": "assets/Image/tile_citadel.png",
+      "url": "./assets/Image/tile_citadel.png",
+      "category": "image",
+      "bytes": 276274,
+      "hash": "e5d58907d8e1dc3c"
+    },
+    {
+      "id": "assets/Image/tile_grove.png",
+      "url": "./assets/Image/tile_grove.png",
+      "category": "image",
+      "bytes": 230171,
+      "hash": "11f3bd634bccf585"
+    },
+    {
+      "id": "assets/Image/tile_obsidian.png",
+      "url": "./assets/Image/tile_obsidian.png",
+      "category": "image",
+      "bytes": 248129,
+      "hash": "9cf9b0ae85df1404"
+    },
+    {
+      "id": "assets/Image/tile_tidal.png",
+      "url": "./assets/Image/tile_tidal.png",
+      "category": "image",
+      "bytes": 263842,
+      "hash": "ff067a53063029d5"
+    },
+    {
+      "id": "assets/arcane/ground-runic.webp",
+      "url": "./assets/arcane/ground-runic.webp",
+      "category": "image",
+      "bytes": 1912,
+      "hash": "064f96ad75984136"
+    },
+    {
+      "id": "assets/arcane/icon-192.png",
+      "url": "./assets/arcane/icon-192.png",
+      "category": "image",
+      "bytes": 61042,
+      "hash": "f78b28fc220d779f",
+      "uiPersistent": true
+    },
+    {
+      "id": "assets/arcane/audio/arena-combat.mp3",
+      "url": "./assets/arcane/audio/arena-combat.mp3",
+      "category": "audio",
+      "bytes": 124595,
+      "hash": "72c8631046c22aca"
+    },
+    {
+      "id": "assets/arcane/audio/lobby-theme.mp3",
+      "url": "./assets/arcane/audio/lobby-theme.mp3",
+      "category": "audio",
+      "bytes": 80710,
+      "hash": "b1aa1d20ddeb332a"
+    },
+    {
+      "id": "assets/arcane/audio/storm-climax.mp3",
+      "url": "./assets/arcane/audio/storm-climax.mp3",
+      "category": "audio",
+      "bytes": 110385,
+      "hash": "3d328026778f5f8f"
+    },
+    {
+      "id": "assets/models/barrel.glb",
+      "url": "./assets/models/barrel.glb",
+      "category": "model",
+      "bytes": 40396,
+      "hash": "55cfbf1f4e5af76d"
+    },
+    {
+      "id": "assets/models/boulder.glb",
+      "url": "./assets/models/boulder.glb",
+      "category": "model",
+      "bytes": 23688,
+      "hash": "c70e0f74026e94d4"
+    },
+    {
+      "id": "assets/models/bush.glb",
+      "url": "./assets/models/bush.glb",
+      "category": "model",
+      "bytes": 54760,
+      "hash": "2d458129f87da52b"
+    },
+    {
+      "id": "assets/models/chest.glb",
+      "url": "./assets/models/chest.glb",
+      "category": "model",
+      "bytes": 33380,
+      "hash": "289a276bdc997e58"
+    },
+    {
+      "id": "assets/models/dead_tree.glb",
+      "url": "./assets/models/dead_tree.glb",
+      "category": "model",
+      "bytes": 28976,
+      "hash": "7f5b32bd50e958eb"
+    },
+    {
+      "id": "assets/models/obelisk.glb",
+      "url": "./assets/models/obelisk.glb",
+      "category": "model",
+      "bytes": 34992,
+      "hash": "81ae74dc36fc9b47"
+    },
+    {
+      "id": "assets/models/pillar.glb",
+      "url": "./assets/models/pillar.glb",
+      "category": "model",
+      "bytes": 59204,
+      "hash": "2bf0c5085fc4069e"
+    },
+    {
+      "id": "assets/models/tree.glb",
+      "url": "./assets/models/tree.glb",
+      "category": "model",
+      "bytes": 59908,
+      "hash": "46c591d42711e273"
+    },
+    {
+      "id": "assets/models/wall.glb",
+      "url": "./assets/models/wall.glb",
+      "category": "model",
+      "bytes": 43792,
+      "hash": "2869a7cea7016e5e"
+    }
+  ]
+}

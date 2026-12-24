@@ -24,8 +24,6 @@ export const REQUIRED_12_IMAGE_ASSETS = Object.freeze([
   { file: 'tile_grove.png', key: 'tile_grove', path: './assets/Image/tile_grove.png' },
   { file: 'tile_obsidian.png', key: 'tile_obsidian', path: './assets/Image/tile_obsidian.png' },
   { file: 'tile_tidal.png', key: 'tile_tidal', path: './assets/Image/tile_tidal.png' },
-  { file: 'props_structures.png', key: 'props_structures', path: './assets/Image/props_structures.png' },
-  { file: 'props_nature_loot.png', key: 'props_nature_loot', path: './assets/Image/props_nature_loot.png' },
 ]);
 
 const ringBuffer = [];
@@ -446,19 +444,28 @@ export function generateDebugMarkdownReport(overrides = {}) {
   const simMs = Number(merged.simMs ?? 0).toFixed(1);
   const drawMs = Number(merged.drawMs ?? 0).toFixed(1);
   const hudMs = Number(merged.hudMs ?? 0).toFixed(1);
-  const rendererModeTag = String(merged.rendererMode || 'C2D');
+  const rendererModeTag = String(merged.rendererMode || '3D');
   const rendererName = String(
-    merged.rendererName ||
-      (rendererModeTag === 'GL' ? 'PixiJS v8 WebGL' : 'Canvas 2D Fallback')
+    merged.rendererName || 'Three.js WebGL 3D'
   );
   const gpuRenderer = redactSensitiveText(
-    merged.gpuRenderer ||
-      (rendererModeTag === 'GL' ? 'WebGL 2D GPU' : 'Canvas 2D Fallback')
+    merged.gpuRenderer || 'WebGL 3D GPU'
   );
   const poolCounts = merged.poolCounts && typeof merged.poolCounts === 'object' ? merged.poolCounts : null;
+  const drawCalls =
+    merged.drawCalls !== undefined && merged.drawCalls !== null
+      ? Number(merged.drawCalls)
+      : poolCounts && poolCounts.drawCalls !== undefined
+        ? Number(poolCounts.drawCalls)
+        : null;
+  const dcSegment = drawCalls !== null && Number.isFinite(drawCalls) ? ` · DC:${Math.round(drawCalls)}` : '';
+  const dressingPart =
+    poolCounts && poolCounts.grassActive !== undefined
+      ? `, grass ${poolCounts.grassActive ?? 0}, crystals ${poolCounts.crystalsActive ?? 0}, mush ${poolCounts.mushroomsActive ?? 0}, rubble ${poolCounts.rubbleActive ?? 0}, curbs ${poolCounts.curbsActive ?? 0} (rebuilds ${poolCounts.dressingRebuilds ?? 0})`
+      : '';
   const poolSummary = poolCounts
-    ? `fighters ${poolCounts.fightersActive ?? 0}/${poolCounts.fightersMax ?? 50}, props ${poolCounts.propsActive ?? 0}/${poolCounts.propsMax ?? 160}, dest ${poolCounts.destructiblesActive ?? 0}/${poolCounts.destructiblesMax ?? 48}, loot ${poolCounts.lootActive ?? 0}/${poolCounts.lootMax ?? 80}, proj ${poolCounts.projectilesActive ?? 0}/${poolCounts.projectilesMax ?? 120}, vfx ${poolCounts.vfxActive ?? 0}/${poolCounts.vfxMax ?? 220}, crowns ${poolCounts.crownsActive ?? 0}`
-    : 'N/A (Canvas 2D Fallback)';
+    ? `fighters ${poolCounts.fightersActive ?? 0}/${poolCounts.fightersMax ?? 50}, props ${poolCounts.propsActive ?? 0}/${poolCounts.propsMax ?? 160}, dest ${poolCounts.destructiblesActive ?? 0}/${poolCounts.destructiblesMax ?? 48}, loot ${poolCounts.lootActive ?? 0}/${poolCounts.lootMax ?? 80}, proj ${poolCounts.projectilesActive ?? 0}/${poolCounts.projectilesMax ?? 120}, vfx ${poolCounts.vfxActive ?? 0}/${poolCounts.vfxMax ?? 220}, crowns ${poolCounts.crownsActive ?? 0}${dressingPart}`
+    : 'N/A (Three.js 3D Idle)';
 
   // --- Section 3: Firebase & Auth Diagnostics ---
   const fbMode = merged.firebaseMode || (merged.sandboxMode ? 'Local Sandbox Mode' : 'Live Cloud');
@@ -530,7 +537,7 @@ export function generateDebugMarkdownReport(overrides = {}) {
     `- **30 FPS Battery Saver**: \`${batterySaver30 ? 'ON' : 'OFF'}\``,
     `- **Active Canvas Scale**: \`${canvasScale}x\``,
     `- **Web Audio State & Latency**: \`${audioState}\` (${audioLatencyMs})`,
-    `- **Latest Measured FPS & Breakdown**: \`${currentFps} FPS · ${rendererModeTag} · S:${Math.round(Number(simMs))} D:${Math.round(Number(drawMs))} H:${Math.round(Number(hudMs))}\` (avg \`${avgFrameTimeMs}ms\`)`,
+    `- **Latest Measured FPS & Breakdown**: \`${currentFps} FPS · ${rendererModeTag}${dcSegment} · S:${Math.round(Number(simMs))} D:${Math.round(Number(drawMs))} H:${Math.round(Number(hudMs))}\` (avg \`${avgFrameTimeMs}ms\`)`,
     `- **Active Sprite Pool Counts**: \`${poolSummary}\``,
     '',
     '## 3. Firebase & Auth Diagnostics',
@@ -544,7 +551,7 @@ export function generateDebugMarkdownReport(overrides = {}) {
     `- **Test Live — Firestore**: ${fsTestLine}`,
     `- **Test Live — RTDB**: ${rtdbTestLine}`,
     '',
-    '## 4. 12-Asset Load Table',
+    '## 4. 10-Asset Load Table',
     ...assetTableLines,
     '',
     '## 5. Recent Errors & Warnings (Max 80)',

@@ -1,0 +1,8 @@
+# Fortified arcane citadel battlement wall segment
+footing = box(3.20, 0.92, 0.28) | bevel("top_rim", 0.04, 1) | align_z0(0) | mat("slate", color=(0.28, 0.32, 0.40), roughness=0.68, metallic=0.10)
+body = box(3.00, 0.72, 1.65) | bevel("vertical", 0.04, 1) | align_z0(0.28) | mat("stone", color=(0.66, 0.68, 0.73), roughness=0.72, metallic=0.05)
+ledge = box(3.16, 0.88, 0.16) | bevel("top_rim", 0.03, 1) | align_z0(1.93) | mat("slate", color=(0.28, 0.32, 0.40), roughness=0.68, metallic=0.10)
+merlon_l = box(0.76, 0.76, 0.46) | bevel("top_rim", 0.03, 1) | move(-1.02, 0, 2.32) | mat("stone", color=(0.66, 0.68, 0.73), roughness=0.72, metallic=0.05)
+merlon_c = box(0.76, 0.76, 0.46) | bevel("top_rim", 0.03, 1) | move(0.0, 0, 2.32) | mat("stone", color=(0.66, 0.68, 0.73), roughness=0.72, metallic=0.05)
+merlon_r = box(0.76, 0.76, 0.46) | bevel("top_rim", 0.03, 1) | move(1.02, 0, 2.32) | mat("stone", color=(0.66, 0.68, 0.73), roughness=0.72, metallic=0.05)
+crest = box(0.44, 0.82, 0.44) | rot(0, 45, 0) | move(0, 0, 1.15) | mat("bronze", color=(0.88, 0.68, 0.26), roughness=0.28, metallic=0.84)
