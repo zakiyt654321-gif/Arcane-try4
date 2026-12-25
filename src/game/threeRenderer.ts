@@ -1178,7 +1178,7 @@ export class ThreeWorldRenderer {
 
   // Storm wall (safe zone & 520u vision ring live inside moonlitGround shader = 0 extra DCs)
   private stormWallMesh: THREE.Mesh | null = null;
-  private stormWallMat: THREE.MeshBasicMaterial | null = null;
+  private stormWallMat: THREE.ShaderMaterial | null = null;
 
   // Unified Sculta .glb prop pools: ONE BatchedMesh (1 DC!) when WEBGL_multi_draw is supported, else 8 InstancedMeshes
   private propBatchMesh: THREE.BatchedMesh | null = null;
@@ -1429,7 +1429,7 @@ export class ThreeWorldRenderer {
     const h = Math.max(1, options?.height || window.innerHeight || 720);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.16;
     renderer.setPixelRatio(getThreeTargetDpr(this.currentQuality, window.devicePixelRatio || 1, this.isSoftwareGl));
     renderer.setSize(w, h, false);
     renderer.shadowMap.enabled = false; // Baked contact shadows preserve crisp 60 FPS with zero shadow-pass DC
@@ -1437,8 +1437,8 @@ export class ThreeWorldRenderer {
     this.renderer = renderer;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x09122b);
-    scene.fog = new THREE.FogExp2(0x09122b, 0.0028);
+    scene.background = new THREE.Color(0x070f24);
+    scene.fog = new THREE.FogExp2(0x070f24, 0.0024);
     this.scene = scene;
 
     try {
@@ -1452,22 +1452,22 @@ export class ThreeWorldRenderer {
       // Optional IBL
     }
 
-    // Max 3 Moonlit Scene Lights: deep nocturnal fill + silvery-cyan moonlight key + arcane amethyst rim
-    const hemi = new THREE.HemisphereLight(0x6395f2, 0x100d24, 0.74);
+    // Max 3 Moonlit Scene Lights: deep nocturnal fill + silvery-cyan moonlight key + sculpted arcane amethyst rim
+    const hemi = new THREE.HemisphereLight(0x6ea0f7, 0x140e29, 0.78);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xdcebff, 1.82);
+    const keyLight = new THREE.DirectionalLight(0xe6f0ff, 1.92);
     keyLight.position.set(145, 195, 110);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x9d6bff, 1.08);
+    const rimLight = new THREE.DirectionalLight(0x9c72ff, 1.18);
     rimLight.position.set(-155, 85, -140);
     scene.add(rimLight);
 
     // Max 3 Pooled Dynamic Ember Lights for Sanctuary Rune Braziers (intensity 0 unless near player/camera)
     this.pooledPointLights = [];
     for (let li = 0; li < MAX_POOLED_DYNAMIC_LIGHTS; li++) {
-      const pt = new THREE.PointLight(0xffb74d, 0, 26, 1.7);
+      const pt = new THREE.PointLight(0xffa940, 0, 30, 1.65);
       pt.castShadow = false;
       pt.position.set(0, 4.2, 0);
       scene.add(pt);
@@ -1891,18 +1891,51 @@ export class ThreeWorldRenderer {
   }
 
   private buildStormAndRings(parent: THREE.Group): void {
-    const wallGeo = new THREE.CylinderGeometry(1, 1, 22, 64, 1, true);
-    const wallMat = new THREE.MeshBasicMaterial({
-      color: 0x9333ea,
+    const wallGeo = new THREE.CylinderGeometry(1, 1, 24, 72, 1, true);
+    const wallMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uOpacity: { value: 0.34 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        uniform float uTime;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float vertFade = smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.32, 1.0, vUv.y));
+          float baseRim = exp(-vUv.y * 18.0) * 1.15;
+          float waveA = sin(vUv.x * 84.0 + uTime * 1.9 + sin(vUv.y * 12.0 - uTime * 2.4));
+          float waveB = sin(vUv.x * 140.0 - uTime * 1.2 + vUv.y * 18.0);
+          float streak = smoothstep(0.38, 0.96, 0.5 + 0.5 * (waveA * 0.65 + waveB * 0.35));
+          float pulseBand = 0.5 + 0.5 * sin(vUv.y * 26.0 - uTime * 3.1);
+          vec3 deepViolet = vec3(0.45, 0.14, 0.88);
+          vec3 brightArcane = vec3(0.84, 0.48, 1.0);
+          vec3 col = mix(deepViolet, brightArcane, streak * 0.65 + baseRim * 0.45 + pulseBand * 0.18);
+          float alpha = (vertFade * (0.34 + streak * 0.52) + baseRim * 0.55) * uOpacity;
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
       transparent: true,
-      opacity: 0.26,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const wallMesh = new THREE.Mesh(wallGeo, wallMat);
     wallMesh.name = 'StormWall';
-    wallMesh.position.y = 11;
+    wallMesh.position.y = 12;
     wallMesh.frustumCulled = false;
     parent.add(wallMesh);
     this.stormWallMesh = wallMesh;
@@ -2086,7 +2119,7 @@ export class ThreeWorldRenderer {
     this.lootMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     parent.add(this.lootMesh);
 
-    const projGeo = new THREE.SphereGeometry(0.85, 8, 8);
+    const projGeo = new THREE.SphereGeometry(0.75, 10, 8);
     const projMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       toneMapped: false,
@@ -2098,11 +2131,11 @@ export class ThreeWorldRenderer {
     this.projectileMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     parent.add(this.projectileMesh);
 
-    const partGeo = new THREE.SphereGeometry(0.5, 6, 6);
+    const partGeo = new THREE.OctahedronGeometry(0.45, 0);
     const partMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.9,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
@@ -2649,16 +2682,20 @@ export class ThreeWorldRenderer {
     // 3. Single merged path mesh
     if (snap.paths) this.syncPathMeshes(snap.paths);
 
-    // 4. Storm wall + ground-shader safe zone ring & 520u vision ring (0 extra DCs!)
+    // 4. Storm wall GLSL shader + border ward breathing + ground-shader safe zone & 520u vision ring (0 extra DCs!)
+    if (this.borderWardMesh && this.borderWardMesh.material instanceof THREE.LineBasicMaterial) {
+      this.borderWardMesh.material.opacity = snap.reducedMotion ? 0.78 : 0.68 + 0.22 * Math.sin(t * 2.1);
+    }
     if (this.stormWallMesh && this.stormWallMat && snap.storm) {
       const sr = Math.max(1, (snap.storm.radius || 10000) * WORLD_TO_3D_SCALE);
       this.stormWallMesh.position.set(
         (snap.storm.x || 10000) * WORLD_TO_3D_SCALE,
-        11,
+        12,
         (snap.storm.y || 10000) * WORLD_TO_3D_SCALE
       );
       this.stormWallMesh.scale.set(sr, 1, sr);
-      this.stormWallMat.opacity = snap.reducedMotion ? 0.24 : 0.22 + 0.08 * Math.sin(t * 2.8);
+      this.stormWallMat.uniforms.uTime.value = snap.reducedMotion ? 0 : t;
+      this.stormWallMat.uniforms.uOpacity.value = snap.reducedMotion ? 0.34 : 0.38 + 0.1 * Math.sin(t * 2.8);
     }
     const fogRadius = Number.isFinite(snap.fogRadius) && snap.fogRadius > 0 ? snap.fogRadius : FOG_VISION_RADIUS;
     const playerX = snap.player?.alive ? snap.player.x : snap.cameraX;
@@ -2701,8 +2738,10 @@ export class ThreeWorldRenderer {
           const b = this.brazierAnchorWorldCoords[bi];
           const pt = this.pooledPointLights[slot];
           pt.position.set(b.wx, 4.15, b.wz);
-          const flicker = snap.reducedMotion ? 1.0 : 0.88 + 0.16 * Math.sin(t * 7.2 + bi * 1.9);
-          pt.intensity = 2.6 * flicker;
+          const flicker = snap.reducedMotion
+            ? 1.0
+            : 0.88 + 0.14 * Math.sin(t * 6.8 + bi * 1.9) + 0.06 * Math.sin(t * 14.3 + bi * 3.1);
+          pt.intensity = 2.95 * flicker;
           slot++;
         }
       }
@@ -2823,13 +2862,22 @@ export class ThreeWorldRenderer {
       fightersActive++;
       const p3 = worldTo3D(e.x, e.y, e.z || 0);
       const sq = Math.max(-0.22, Math.min(0.28, e.squashAmount || 0));
-      const bob = !snap.reducedMotion && e.animState === 'walk' ? Math.abs(Math.sin(t * 14 + i)) * 0.16 : 0;
+      const isWalk = e.animState === 'walk';
+      const isAttack = e.animState === 'attack';
+      const breath = snap.reducedMotion ? 0 : Math.sin(t * 2.8 + i * 1.1) * 0.024;
+      const dashStretch = e.isDashing && !snap.reducedMotion ? 0.12 : 0;
+      const atkPulse = isAttack && !snap.reducedMotion ? 0.08 : 0;
+      const bob = !snap.reducedMotion && isWalk ? Math.abs(Math.sin(t * 14.5 + i)) * 0.2 : (!snap.reducedMotion ? breath * 1.4 : 0);
 
-      // Unified sprite instance
+      // Unified sprite instance (idle breathing, stride bob, dash stretch, attack snap)
       const slotIdx = this.fighterPool.count++;
       _v3A.set(p3.x, 2.05 + p3.y + bob, p3.z);
       _quat.identity();
-      _scale.set(1 + sq * 0.55, 1 - sq * 0.45, 1);
+      _scale.set(
+        1 + sq * 0.55 - breath * 0.55 + dashStretch + atkPulse,
+        1 - sq * 0.45 + breath + atkPulse * 0.35,
+        1
+      );
       _mat4.compose(_v3A, _quat, _scale);
       this.fighterPool.mesh.setMatrixAt(slotIdx, _mat4);
 
@@ -2922,18 +2970,19 @@ export class ThreeWorldRenderer {
       }
     }
 
-    // 7. Loot crystals
+    // 7. Loot crystals (dual-axis shimmer tilt & glint pulse)
     let lootActive = 0;
     if (this.lootMesh) {
       const loot = snap.loot || [];
       for (let i = 0; i < loot.length && lootActive < POOL_CAPS.loot; i++) {
         const l = loot[i];
         if (!l || l.active === false) continue;
-        const bob = snap.reducedMotion ? 0 : Math.sin(t * 4.2 + i * 1.3) * 0.28;
-        _v3A.set(l.x * WORLD_TO_3D_SCALE, 1.05 + bob + (l.z || 0) * WORLD_TO_3D_SCALE, l.y * WORLD_TO_3D_SCALE);
-        _euler.set(0, t * 2.0 + i, 0);
+        const bob = snap.reducedMotion ? 0 : Math.sin(t * 4.2 + i * 1.3) * 0.32;
+        const glint = snap.reducedMotion ? 1.0 : 0.94 + 0.12 * Math.sin(t * 5.6 + i * 2.1);
+        _v3A.set(l.x * WORLD_TO_3D_SCALE, 1.08 + bob + (l.z || 0) * WORLD_TO_3D_SCALE, l.y * WORLD_TO_3D_SCALE);
+        _euler.set(snap.reducedMotion ? 0 : Math.sin(t * 2.2 + i) * 0.2, t * 2.3 + i, snap.reducedMotion ? 0 : Math.cos(t * 1.9 + i) * 0.14);
         _quat.setFromEuler(_euler);
-        _scale.set(0.95, 1.25, 0.95);
+        _scale.set(0.95 * glint, 1.32 * glint, 0.95 * glint);
         _mat4.compose(_v3A, _quat, _scale);
         this.lootMesh.setMatrixAt(lootActive, _mat4);
         _color.set(l.color || (l.rarity === 'epic' ? '#c084fc' : l.rarity === 'rare' ? '#38bdf8' : '#fbbf24'));
@@ -2947,7 +2996,7 @@ export class ThreeWorldRenderer {
       }
     }
 
-    // 8. Projectiles
+    // 8. Projectiles (velocity-aligned stretched energy bolts)
     let projectilesActive = 0;
     if (this.projectileMesh) {
       const projs = snap.projectiles || [];
@@ -2955,9 +3004,18 @@ export class ThreeWorldRenderer {
         const pr = projs[i];
         if (!pr || pr.active === false) continue;
         const rad = Math.max(0.45, Math.min(1.6, (pr.radius || 10) * WORLD_TO_3D_SCALE * 1.25));
+        const vx = pr.vx || 0;
+        const vy = pr.vy || 0;
+        const speedSq = vx * vx + vy * vy;
         _v3A.set(pr.x * WORLD_TO_3D_SCALE, 1.65 + (pr.z || 0) * WORLD_TO_3D_SCALE, pr.y * WORLD_TO_3D_SCALE);
-        _quat.identity();
-        _scale.set(rad, rad, rad);
+        if (speedSq > 1e-2) {
+          _euler.set(0, -Math.atan2(vy, vx), 0);
+          _quat.setFromEuler(_euler);
+          _scale.set(rad * 1.85, rad * 0.78, rad * 0.78);
+        } else {
+          _quat.identity();
+          _scale.set(rad, rad, rad);
+        }
         _mat4.compose(_v3A, _quat, _scale);
         this.projectileMesh.setMatrixAt(projectilesActive, _mat4);
         _color.set(pr.color || '#38bdf8');
@@ -2971,7 +3029,7 @@ export class ThreeWorldRenderer {
       }
     }
 
-    // 9. Particles
+    // 9. Particles (faceted tumbling sparks with ember buoyancy & alpha-eased scale)
     let particlesActive = 0;
     if (this.particleMesh) {
       const parts = snap.particles || [];
@@ -2980,13 +3038,20 @@ export class ThreeWorldRenderer {
         if (!pt || pt.active === false) continue;
         const alpha = Math.max(0, Math.min(1, pt.alpha ?? 1));
         if (alpha <= 0.02) continue;
-        const s = Math.max(0.18, Math.min(1.6, (pt.size || 5) * WORLD_TO_3D_SCALE * (0.6 + alpha * 0.9)));
-        _v3A.set(pt.x * WORLD_TO_3D_SCALE, 0.9 + (pt.z || 0) * WORLD_TO_3D_SCALE, pt.y * WORLD_TO_3D_SCALE);
-        _quat.identity();
-        _scale.set(s, s, s);
+        const ease = alpha * (2.0 - alpha);
+        const s = Math.max(0.18, Math.min(1.65, (pt.size || 5) * WORLD_TO_3D_SCALE * (0.45 + ease * 1.05)));
+        const lift = snap.reducedMotion ? 0 : (1.0 - alpha) * 0.55;
+        _v3A.set(pt.x * WORLD_TO_3D_SCALE, 0.9 + (pt.z || 0) * WORLD_TO_3D_SCALE + lift, pt.y * WORLD_TO_3D_SCALE);
+        if (snap.reducedMotion) {
+          _quat.identity();
+        } else {
+          _euler.set(t * 3.8 + i * 1.1, t * 4.5 + i * 0.7, i * 0.9);
+          _quat.setFromEuler(_euler);
+        }
+        _scale.set(s, s * 1.18, s);
         _mat4.compose(_v3A, _quat, _scale);
         this.particleMesh.setMatrixAt(particlesActive, _mat4);
-        _color.set(pt.color || '#fde047').multiplyScalar(0.7 + alpha * 0.6);
+        _color.set(pt.color || '#fde047').multiplyScalar(0.75 + ease * 0.65);
         this.particleMesh.setColorAt(particlesActive, _color);
         particlesActive++;
       }

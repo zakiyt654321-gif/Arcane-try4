@@ -36,6 +36,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <script type="module" src="/src/game/creditsModal.ts"></script>
     <script type="module" src="/src/game/lobbyIdle.ts"></script>
+    <script type="module" src="/src/game/fullscreen.ts"></script>
     <style>
       * {
         box-sizing: border-box;
@@ -5238,12 +5239,92 @@
         transition: none !important;
       }
       @keyframes obsiHaloPulse {
-        0%, 100% { transform: scale(1); opacity: 0.92; }
-        50% { transform: scale(1.018); opacity: 1; }
+        0%, 100% { transform: scale(1); opacity: 0.94; box-shadow: inset 0 0 0 3px rgba(11, 12, 15, 0.85), inset 0 0 0 4px rgba(201, 162, 82, 0.22), 0 0 28px rgba(201, 162, 82, 0.08); }
+        50% { transform: scale(1.018); opacity: 1; box-shadow: inset 0 0 0 3px rgba(11, 12, 15, 0.85), inset 0 0 0 4px rgba(226, 194, 120, 0.36), 0 0 42px rgba(201, 162, 82, 0.16); }
+      }
+      @keyframes obsiPortraitFloat {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-4px) scale(1.012); }
+      }
+      @keyframes obsiRiseIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes obsiHeroSwitch {
+        0% { opacity: 0.32; transform: translateY(7px) scale(0.96); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @keyframes obsiBrassSheen {
+        0%, 62% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+        72% { opacity: 0.34; }
+        100% { transform: translateX(240%) skewX(-20deg); opacity: 0; }
+      }
+      @keyframes obsiModalIn {
+        from { opacity: 0; transform: translateY(12px) scale(0.975); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      #lobby-screen:not(.hidden) .lobby-left-panel {
+        animation: obsiRiseIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #lobby-screen:not(.hidden) #champion-stage {
+        animation: obsiRiseIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+      }
+      #lobby-screen:not(.hidden) .lobby-right-dock {
+        animation: obsiRiseIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+      }
+      #lobby-screen .hero-portrait-img {
+        animation: obsiPortraitFloat 5.4s ease-in-out infinite;
+        filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.55));
+        will-change: transform;
+      }
+      #lobby-screen #champion-stage.is-switching .hero-portrait-img,
+      #lobby-screen #champion-stage.is-switching .showcase-identity {
+        animation: obsiHeroSwitch 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #lobby-screen .lobby-compact-pill,
+      #lobby-screen .squad-compact-card,
+      #lobby-screen .lobby-quick-tool-btn,
+      #lobby-screen .showcase-arrow-btn {
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+      }
+      #lobby-screen .lobby-compact-pill:hover,
+      #lobby-screen .squad-compact-card:hover {
+        transform: translateY(-1px);
+        box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.07), 0 8px 20px rgba(0, 0, 0, 0.35);
+      }
+      #lobby-screen .lobby-compact-pill:active,
+      #lobby-screen .lobby-quick-tool-btn:active,
+      #lobby-screen .showcase-arrow-btn:active {
+        transform: scale(0.96);
+      }
+      .lobby-icon-btn.fs-active {
+        border-color: var(--ob-brass) !important;
+        background: #211c12 !important;
+        color: var(--ob-brass-hi) !important;
+      }
+      #settings-screen:not(.hidden) .split-modal-shell,
+      #pause-screen:not(.hidden) .gameover-box,
+      #missions-modal:not(.hidden) .missions-drawer-shell,
+      #credits-modal:not(.hidden) .credits-modal-shell {
+        animation: obsiModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      /* Engraved obsidian depth on Lobby surface panels */
+      #lobby-screen .lobby-compact-pill,
+      #lobby-screen .squad-compact-card {
+        background: linear-gradient(180deg, rgba(25, 28, 35, 0.96) 0%, rgba(18, 20, 26, 0.96) 100%);
+        box-shadow: inset 0 1px 0 rgba(226, 194, 120, 0.06), 0 4px 14px rgba(0, 0, 0, 0.3);
       }
       @media (prefers-reduced-motion: reduce) {
         #lobby-screen .showcase-avatar-ring,
-        #lobby-screen .hero-portrait-img {
+        #lobby-screen .hero-portrait-img,
+        #lobby-screen .lobby-left-panel,
+        #lobby-screen #champion-stage,
+        #lobby-screen .lobby-right-dock,
+        #lobby-screen .lobby-play-cta::after,
+        #settings-screen .split-modal-shell,
+        #pause-screen .gameover-box,
+        #missions-modal .missions-drawer-shell,
+        #credits-modal .credits-modal-shell {
           animation: none !important;
         }
       }
@@ -5819,12 +5900,14 @@
         color: var(--ob-brass-hi);
       }
       .lobby-play-cta {
+        position: relative;
+        overflow: hidden;
         min-height: clamp(48px, 13dvh, 58px) !important;
         padding: 10px 16px !important;
         border-radius: 3px !important;
-        background: linear-gradient(180deg, #cda656 0%, #9b7733 100%) !important;
-        border: 1px solid #e6cb86 !important;
-        box-shadow: inset 0 1px 0 rgba(255, 245, 214, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+        background: linear-gradient(180deg, #d7b160 0%, #b18a3d 55%, #8f6c2b 100%) !important;
+        border: 1px solid #edd28f !important;
+        box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.45), inset 0 -1px 0 rgba(62, 42, 12, 0.45), 0 6px 18px rgba(0, 0, 0, 0.5) !important;
         color: #11100c !important;
         font-family: 'Cinzel', Georgia, 'Palatino Linotype', serif !important;
         font-size: clamp(15px, 3.8dvh, 19px) !important;
@@ -5837,10 +5920,23 @@
         gap: 10px !important;
         white-space: nowrap !important;
         cursor: pointer;
-        transition: filter 0.14s ease, transform 0.12s ease;
+        transition: filter 0.16s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
       }
-      .lobby-play-cta:hover { filter: brightness(1.07); }
-      .lobby-play-cta:active { transform: scale(0.985); }
+      .lobby-play-cta::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 44%;
+        background: linear-gradient(90deg, transparent 0%, rgba(255, 249, 225, 0.85) 50%, transparent 100%);
+        pointer-events: none;
+        animation: obsiBrassSheen 5.2s ease-in-out infinite;
+      }
+      .lobby-play-cta:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+        box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.55), 0 8px 24px rgba(201, 162, 82, 0.24) !important;
+      }
+      .lobby-play-cta:active { transform: scale(0.97); }
 
       /* 5-Tab Bottom Navigation Bar */
       #lobby-bottom-nav {
@@ -5950,9 +6046,20 @@
         margin-bottom: 2px;
       }
       html[data-device-profile="mobile-portrait"] .lobby-freeze-btn {
-        width: 34px !important;
-        min-width: 34px !important;
+        width: 31px !important;
+        height: 31px !important;
+        min-width: 31px !important;
+        min-height: 31px !important;
         padding: 0 !important;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-icon-btn {
+        width: 31px !important;
+        height: 31px !important;
+        min-width: 31px !important;
+        min-height: 31px !important;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-topbar-actions {
+        gap: 4px !important;
       }
       html[data-device-profile="mobile-portrait"] #lobby-bottom-nav {
         margin: 0 -10px;
@@ -5961,7 +6068,7 @@
         max-height: 50px;
       }
       html[data-device-profile="mobile-portrait"] .lobby-currency-strip {
-        gap: 8px !important;
+        gap: 6px !important;
         font-size: 11px !important;
       }
       html[data-device-profile="mobile-portrait"] .lobby-shell-grid {
@@ -6586,6 +6693,9 @@
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
               <span id="lobby-freeze-label" class="lobby-freeze-label">Freeze</span>
             </button>
+            <button type="button" id="btn-lobby-fullscreen" class="lobby-icon-btn" data-ar-click="toggleFullscreenMode" title="Enter fullscreen (F)" aria-label="Enter fullscreen" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
             <button type="button" id="btn-quick-mute" class="lobby-icon-btn" data-ar-click="toggleQuickMute" title="Mute audio" aria-label="Toggle audio mute" aria-pressed="false">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>
             </button>
@@ -7004,6 +7114,7 @@
           <h2 id="pause-title" class="go-title" style="color: #f8fafc;">PAUSED</h2>
           <p style="color: #a7b4ca; font-size: 13px; line-height: 1.5;">The arena and storm are frozen until you return.</p>
           <button type="button" class="btn-lobby-main" data-ar-click="resumeGame" style="width: 100%; min-height: 48px;">▶ Resume Battle</button>
+          <button type="button" id="btn-pause-fullscreen" class="btn-lobby-sec" data-ar-click="toggleFullscreenMode" aria-pressed="false" style="width: 100%; min-height: 44px; justify-content: center;">Enter Fullscreen</button>
           <button type="button" class="btn-lobby-sec" data-ar-click="openSettings" style="width: 100%; min-height: 44px; justify-content: center;">⚙️ Settings &amp; Controls</button>
           <button type="button" class="btn-lobby-sec" data-ar-click="leaveMatchToLobby" style="width: 100%; min-height: 44px; justify-content: center; color: #ff9aa6;">Leave Match</button>
         </div>
@@ -7159,6 +7270,15 @@
                   <button type="button" id="orient-btn-landscape" class="quality-btn" data-ar-click="setOrientationPref" data-ar-arg="landscape" aria-pressed="false">Lock Landscape</button>
                   <button type="button" id="orient-btn-portrait" class="quality-btn" data-ar-click="setOrientationPref" data-ar-arg="portrait" aria-pressed="false">Lock Portrait</button>
                 </div>
+              </div>
+
+              <div class="settings-tile span-2">
+                <div class="settings-tile-head">
+                  <span class="settings-tile-label">Fullscreen Mode</span>
+                  <span id="settings-fullscreen-status" style="font-size: 11px; color: #7dd3fc;">Windowed</span>
+                </div>
+                <span class="settings-tile-desc">Expand the arena to fill your entire display (shortcut: F).</span>
+                <button type="button" id="btn-settings-fullscreen" class="btn-lobby-sec" data-ar-click="toggleFullscreenMode" aria-pressed="false" style="width: 100%; justify-content: center; border-color: rgba(201, 162, 82, 0.55); color: #f6e3b4;">Enter Fullscreen</button>
               </div>
             </div>
 
@@ -20038,6 +20158,14 @@
           }
         }
         updateLobbyShowcase();
+        const stage = document.getElementById('champion-stage');
+        if (stage && !PlayerData.reducedMotion && !_lobbyFrozen) {
+          stage.classList.remove('is-switching');
+          void stage.offsetWidth;
+          stage.classList.add('is-switching');
+          clearTimeout(stage._switchTimer);
+          stage._switchTimer = setTimeout(() => stage.classList.remove('is-switching'), 340);
+        }
       }
 
       function drawLobbyHeroFrame(heroKey, timeSec) {
@@ -20905,6 +21033,7 @@
         updateQualityButtonsUI();
         updateDeviceModeUI();
         updateOrientationButtonsUI();
+        syncFullscreenUI();
         if (typeof CloudBridge !== 'undefined') CloudBridge.refreshUI();
         toggleImportSavePanel(false);
         switchSettingsTab(initialTab);
@@ -24698,6 +24827,7 @@
         clearResourcePackUI: () => clearResourcePackUI(),
         toggleAutoAim: () => toggleAutoAim(),
         toggleFollowLeader: () => toggleFollowLeader(),
+        toggleFullscreenMode: () => toggleFullscreenMode(),
         toggleHudEditorSnap: () => toggleHudEditorSnap(),
         toggleImportSavePanel: () => toggleImportSavePanel(),
         toggleItemDetails: () => toggleItemDetails(),
@@ -24764,6 +24894,16 @@
       });
 
       document.addEventListener('keydown', (event) => {
+        if (event.key && event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          const el = event.target;
+          const tag = el && el.tagName ? el.tagName.toUpperCase() : '';
+          const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable);
+          if (!typing) {
+            event.preventDefault();
+            toggleFullscreenMode();
+            return;
+          }
+        }
         if (event.key !== 'Enter') return;
         const target = event.target && event.target.closest ? event.target.closest('[data-ar-enter]') : null;
         if (!target) return;
@@ -24773,6 +24913,49 @@
         else if (act === 'authSubmitSignUp') authSubmitSignUp();
       });
 
+      function syncFullscreenUI() {
+        const fs = window.ArcaneFullscreen;
+        if (!fs) return;
+        const st = fs.getUiState();
+        const lobbyBtn = document.getElementById('btn-lobby-fullscreen');
+        if (lobbyBtn) {
+          lobbyBtn.innerHTML = st.active ? fs.icons.exit : fs.icons.enter;
+          lobbyBtn.classList.toggle('fs-active', st.active);
+          lobbyBtn.setAttribute('aria-pressed', st.ariaPressed);
+          lobbyBtn.setAttribute('aria-label', st.ariaLabel);
+          lobbyBtn.title = st.title;
+        }
+        const settingsBtn = document.getElementById('btn-settings-fullscreen');
+        if (settingsBtn) {
+          settingsBtn.textContent = st.label;
+          settingsBtn.setAttribute('aria-pressed', st.ariaPressed);
+        }
+        const settingsStatus = document.getElementById('settings-fullscreen-status');
+        if (settingsStatus) {
+          settingsStatus.textContent = st.active ? 'Fullscreen' : (st.supported ? 'Windowed' : 'Unavailable');
+        }
+        const pauseBtn = document.getElementById('btn-pause-fullscreen');
+        if (pauseBtn) {
+          pauseBtn.textContent = st.label;
+          pauseBtn.setAttribute('aria-pressed', st.ariaPressed);
+        }
+      }
+
+      async function toggleFullscreenMode() {
+        const fs = window.ArcaneFullscreen;
+        if (!fs) return;
+        const res = await fs.toggle();
+        syncFullscreenUI();
+        if (!res.ok) {
+          if (typeof showToast === 'function') {
+            showToast('Fullscreen is unavailable or blocked in this window.', '#c9a252');
+          }
+        }
+      }
+
+      document.addEventListener('fullscreenchange', syncFullscreenUI);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+      syncFullscreenUI();
       syncLobbyPowerState();
       })();
     </script>
