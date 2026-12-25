@@ -10224,8 +10224,8 @@
           { key: 'tile_grove', type: 'img', path: './assets/Image/tile_grove.png' },
           { key: 'tile_obsidian', type: 'img', path: './assets/Image/tile_obsidian.png' },
           { key: 'tile_tidal', type: 'img', path: './assets/Image/tile_tidal.png' },
-          { key: 'ground_runic', type: 'img', path: './assets/arcane/ground-runic.webp', fallbackPath: '/assets/arcane/ground-runic.webp' },
-          { key: 'app_icon', type: 'img', path: './assets/arcane/icon-192.png', fallbackPath: '/assets/arcane/icon-192.png' },
+          { key: 'ground_runic', type: 'img', path: './assets/arcane/ground-runic.webp' },
+          { key: 'app_icon', type: 'img', path: './assets/arcane/icon-192.png' },
           { key: 'bgm_lobby', type: 'audio', path: './assets/arcane/audio/lobby-theme.mp3' },
           { key: 'bgm_combat', type: 'audio', path: './assets/arcane/audio/arena-combat.mp3' },
           { key: 'bgm_climax', type: 'audio', path: './assets/arcane/audio/storm-climax.mp3' }
@@ -22254,6 +22254,9 @@
               if (loginEl) loginEl.classList.remove('hidden');
               const lobbyEl = document.getElementById('lobby-screen');
               if (lobbyEl) lobbyEl.classList.add('hidden');
+              if (initRes && initRes.ok === false && initRes.error && typeof showAuthFeedback === 'function') {
+                showAuthFeedback(initRes.error, true, initRes.code || 'auth/init-failed');
+              }
             }
           });
         }
@@ -22347,7 +22350,23 @@
               if (pending.has(id)) {
                 pending.delete(id);
                 console.warn('[CloudBridge] Request timed out:', { action, timeoutMs, bridgeReady });
-                resolve({ ok: false, code: 'auth/timeout', fallback: true, mode: 'local', error: 'Sign-in failed (auth/timeout): Connection timed out after 15 seconds. Please check your network and try again.' });
+                if (!bridgeReady) {
+                  resolve({
+                    ok: false,
+                    code: 'auth/bridge-unavailable',
+                    fallback: true,
+                    mode: 'local',
+                    error: 'Game modules failed to initialize (auth/bridge-unavailable). On GitHub Pages, make sure Pages Source is set to "GitHub Actions" so the built dist/ bundle is deployed instead of raw source files.'
+                  });
+                } else {
+                  resolve({
+                    ok: false,
+                    code: 'auth/timeout',
+                    fallback: true,
+                    mode: 'local',
+                    error: 'Sign-in failed (auth/timeout): Connection timed out after 15 seconds. Please check your network and try again.'
+                  });
+                }
               }
             }, timeoutMs);
             pending.set(id, (res) => {

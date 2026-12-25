@@ -42,7 +42,7 @@ test('deploy-pages.yml coexists alongside deploy.yml as manual workflow_dispatch
   assert.ok(yml.includes('actions/deploy-pages@v4'), 'deploy-pages.yml must use deploy-pages@v4');
 });
 
-test('public/sync-version.json matches BUILD_SYNC_INFO, index.html stamp, and all 10 runtime PNG assets', () => {
+test('public/sync-version.json matches BUILD_SYNC_INFO, index.html stamp, and all 16 runtime image assets (10 PNG + 6 WebP)', () => {
   const manifestPath = path.join(ROOT, 'public', 'sync-version.json');
   assert.equal(fs.existsSync(manifestPath), true, 'public/sync-version.json must exist');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -50,11 +50,17 @@ test('public/sync-version.json matches BUILD_SYNC_INFO, index.html stamp, and al
   assert.equal(manifest.buildId, BUILD_SYNC_INFO.buildId);
   assert.equal(manifest.targetPagesUrl, BUILD_SYNC_INFO.targetPagesUrl);
   assert.equal(manifest.verificationFile, 'google13f3d000d1f9c862.html');
-  assert.equal(manifest.requiredAssets.length, 10);
+  assert.equal(manifest.requiredAssets.length, 16);
+  assert.ok(manifest.requiredAssets.length >= 12, 'Must satisfy deploy.yml requiredAssets.length >= 12 audit');
 
   for (const img of manifest.requiredAssets) {
-    const imgPath = path.join(ROOT, 'assets', 'Image', img);
-    assert.equal(fs.existsSync(imgPath), true, `Missing required source PNG: ${img}`);
+    const rawPath = path.join(ROOT, 'assets', 'Image', img);
+    const pubPath = path.join(ROOT, 'public', 'assets', 'Image', img);
+    assert.equal(fs.existsSync(rawPath) || fs.existsSync(pubPath), true, `Missing required source image: ${img}`);
+    const distDir = path.join(ROOT, 'dist', 'assets', 'Image');
+    if (fs.existsSync(distDir)) {
+      assert.equal(fs.existsSync(path.join(distDir, img)), true, `Missing built dist image: ${img}`);
+    }
   }
 
   const verifyPath = path.join(ROOT, 'public', 'google13f3d000d1f9c862.html');
