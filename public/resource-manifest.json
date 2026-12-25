@@ -1,6 +1,6 @@
 {
-  "version": "ar-pack-3a658a516dfc",
-  "totalBytes": 4542456,
+  "version": "ar-pack-348c5995226e",
+  "totalBytes": 4547848,
   "entryCount": 28,
   "entries": [
     {
@@ -144,64 +144,64 @@
       "id": "assets/models/barrel.glb",
       "url": "./assets/models/barrel.glb",
       "category": "model",
-      "bytes": 40396,
-      "hash": "55cfbf1f4e5af76d"
+      "bytes": 31692,
+      "hash": "99b193039797fdae"
     },
     {
       "id": "assets/models/boulder.glb",
       "url": "./assets/models/boulder.glb",
       "category": "model",
-      "bytes": 23688,
-      "hash": "c70e0f74026e94d4"
+      "bytes": 32056,
+      "hash": "2b27b838e73a0790"
     },
     {
       "id": "assets/models/bush.glb",
       "url": "./assets/models/bush.glb",
       "category": "model",
-      "bytes": 54760,
-      "hash": "2d458129f87da52b"
+      "bytes": 48480,
+      "hash": "66b2c423d3385e1e"
     },
     {
       "id": "assets/models/chest.glb",
       "url": "./assets/models/chest.glb",
       "category": "model",
-      "bytes": 33380,
-      "hash": "289a276bdc997e58"
+      "bytes": 41704,
+      "hash": "f9288d0761f65d0b"
     },
     {
       "id": "assets/models/dead_tree.glb",
       "url": "./assets/models/dead_tree.glb",
       "category": "model",
-      "bytes": 28976,
-      "hash": "7f5b32bd50e958eb"
+      "bytes": 50064,
+      "hash": "f0ece3e36237de4f"
     },
     {
       "id": "assets/models/obelisk.glb",
       "url": "./assets/models/obelisk.glb",
       "category": "model",
-      "bytes": 34992,
-      "hash": "81ae74dc36fc9b47"
+      "bytes": 37424,
+      "hash": "dbd169dbd57667c7"
     },
     {
       "id": "assets/models/pillar.glb",
       "url": "./assets/models/pillar.glb",
       "category": "model",
-      "bytes": 59204,
-      "hash": "2bf0c5085fc4069e"
+      "bytes": 48604,
+      "hash": "e3f6fb5455a0448b"
     },
     {
       "id": "assets/models/tree.glb",
       "url": "./assets/models/tree.glb",
       "category": "model",
-      "bytes": 59908,
-      "hash": "46c591d42711e273"
+      "bytes": 31876,
+      "hash": "c7e12e69844d9fbb"
     },
     {
       "id": "assets/models/wall.glb",
       "url": "./assets/models/wall.glb",
       "category": "model",
-      "bytes": 43792,
-      "hash": "2869a7cea7016e5e"
+      "bytes": 62588,
+      "hash": "cea6e7c5915661d1"
     }
   ]
 }

@@ -1,0 +1,52 @@
+# Fortification Masonry Wall — Staggered Ashlar, Buttresses & Coping (QA Iter 2)
+flat()
+pivot("origin")
+
+# Wide grounded plinth footing
+plinth_low = box(4.14, 1.50, 0.30) | bevel("top_rim", 0.06, 1) | align_z0(0.0) | mat("obsidian", color=(0.12, 0.16, 0.23), roughness=0.82, metallic=0.10)
+plinth_step = box(3.86, 1.24, 0.22) | bevel("top_rim", 0.04, 1) | align_z0(0.30) | mat("slate_dark", color=(0.20, 0.25, 0.33), roughness=0.76, metallic=0.08)
+
+# Recessed dark mortar core body
+mortar_core = box(3.52, 0.86, 1.20) | align_z0(0.52) | mat("mortar", color=(0.06, 0.09, 0.16), roughness=0.90, metallic=0.04)
+
+# Brighter weathered staggered ashlar masonry relief blocks for clear contrast against mortar
+ashlar = union([
+  box(0.80, 1.02, 0.33) | bevel("sharp", 0.025, 1) | move(-1.32 + i * 0.88, 0, 0.70)
+  for i in range(4)
+] + [
+  box(0.78, 1.06, 0.33) | bevel("sharp", 0.025, 1) | move(-0.98 + i * 0.98, 0, 1.07)
+  for i in range(3)
+] + [
+  box(0.80, 1.00, 0.32) | bevel("sharp", 0.025, 1) | move(-1.32 + i * 0.88, 0, 1.44)
+  for i in range(4)
+]) | mat("slate_mid", color=(0.35, 0.42, 0.52), roughness=0.72, metallic=0.06)
+
+# End buttress piers with recessed vertical rib detail on outer ends
+piers = union([
+  box(0.68, 1.38, 1.82) | bevel("top_rim", 0.05, 1) | move(sx * 1.66, 0, 0) | align_z0(0.0)
+  for sx in [-1, 1]
+]) | mat("obsidian", color=(0.14, 0.19, 0.28), roughness=0.80, metallic=0.10)
+
+pier_ribs = union([
+  box(0.10, 0.56, 1.32) | bevel("sharp", 0.02, 1) | move(sx * 2.01, 0, 0.98)
+  for sx in [-1, 1]
+]) | mat("slate_mid", color=(0.35, 0.42, 0.52), roughness=0.72, metallic=0.08)
+
+pier_caps = union([
+  box(0.84, 1.52, 0.22) | bevel("top_rim", 0.06, 1) | move(sx * 1.66, 0, 0) | align_z0(1.82)
+  for sx in [-1, 1]
+]) | mat("coping", color=(0.45, 0.52, 0.62), roughness=0.64, metallic=0.08)
+
+# Horizontal coping ledge + antique brass frieze
+brass_strip = box(3.56, 1.12, 0.09) | align_z0(1.59) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)
+coping_ledge = box(3.48, 1.22, 0.20) | bevel("top_rim", 0.05, 1) | align_z0(1.68) | mat("coping", color=(0.45, 0.52, 0.62), roughness=0.64, metallic=0.08)
+
+# Bold sloped merlon battlements along the top edge
+merlons = union([
+  box(0.76, 1.06, 0.46) | bevel("top_rim", 0.08, 1) | move(mx, 0, 0) | align_z0(1.88)
+  for mx in [-0.90, 0.0, 0.90]
+]) | mat("slate_light", color=(0.54, 0.61, 0.71), roughness=0.62, metallic=0.06)
+
+# Recessed arcane ward bar seated cleanly along front & back coping frieze (symmetric)
+ward_inlay = box(1.16, 1.15, 0.14) | bevel("sharp", 0.02, 1) | align_z0(1.00) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.18, metallic=0.05)
+ward_frame = box(1.28, 1.11, 0.26) | bevel("sharp", 0.02, 1) | align_z0(0.94) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)

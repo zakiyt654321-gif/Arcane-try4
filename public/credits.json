@@ -1,22 +1,31 @@
 {
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "entries": [
     {
-      "title": "Arcane Royale Procedural Citadel Architecture & Fantasy Props",
+      "title": "Arcane Royale Midnight Arcane 3D Arena Props",
+      "author": "Arcane Royale Art & Tech Team",
+      "sourceUrl": "https://github.com/zakiyt654321-gif/Arcane-try4",
+      "license": "Original Game Assets",
+      "licenseUrl": "https://github.com/zakiyt654321-gif/Arcane-try4",
+      "notes": "Original stylized low-poly uncompressed glTF 2.0 (.glb) assets authored for all 9 active arena prop slots: pillar, wall (masonry/ruin alias), obelisk, chest (crate alias), barrel, boulder (rock alias), tree, dead_tree, and bush. Grounded at y=0, <= 200 KB each, and <= 3,600 non-indexed vertices per single-material BatchedMesh/InstancedMesh batch.",
+      "category": "Original · 3D Arena Props"
+    },
+    {
+      "title": "Arcane Royale Sanctuary Architecture & Animated Jump Pads",
       "author": "Arcane Royale 3D Engine (Three.js)",
       "sourceUrl": "https://threejs.org/",
-      "license": "CC0 1.0 / MIT",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "notes": "Sculpted beveled stone sanctuary dais, rune braziers, emissive jump pads, and fallback procedural geometries for offline/sandbox slots: rock, tree, dead_tree, bush, pillar, ruin, crate, pedestal, torch. Normalized to <= 3,600 verts per single-material instanced batch.",
-      "category": "Engine · 3D Architecture & Props"
+      "license": "Original Game Assets / MIT",
+      "licenseUrl": "https://opensource.org/licenses/MIT",
+      "notes": "Procedural beveled stone Sanctuary dais, 4 merged rune braziers sharing the global 3-light dynamic pool, and animated emissive jump_pad rune discs.",
+      "category": "Engine · Procedural 3D Landmarks"
     },
     {
       "title": "Arcane Royale Champion Sprites & Biome Moonlit Textures",
       "author": "Arcane Royale Art Pack",
-      "sourceUrl": "https://poly.pizza/",
+      "sourceUrl": "https://github.com/zakiyt654321-gif/Arcane-try4",
       "license": "Original Game Assets",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "notes": "Custom painted Moonlit Arcane Citadel, Whispering Grove, Obsidian Forge, and Tidal Ruins terrain tiles plus Berserker, Tidecaller, and Shadow character sheets.",
+      "licenseUrl": "https://github.com/zakiyt654321-gif/Arcane-try4",
+      "notes": "Custom painted Moonlit Arcane Citadel, Whispering Grove, Obsidian Forge, and Tidal Ruins terrain tiles plus The Berserker, Tidecaller, and Shadow character sheets.",
       "category": "2D Art & Biome Surfaces"
     },
     {

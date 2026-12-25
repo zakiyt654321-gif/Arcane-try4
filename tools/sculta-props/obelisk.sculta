@@ -1,0 +1,40 @@
+# Tidal Ruins Obelisk — Tapered Sea-Basalt Monolith & Floating Crystal (QA Iter 2)
+flat()
+pivot("origin")
+
+# Wide octagonal stepped stone dais
+dais_low = cyl(0.98, 0.28, segs=8) | bevel("top_rim", 0.05, 1) | align_z0(0.0) | mat("silver_stone", color=(0.45, 0.52, 0.62), roughness=0.70, metallic=0.08)
+dais_mid = cyl(0.76, 0.24, segs=8) | bevel("top_rim", 0.04, 1) | align_z0(0.28) | mat("basalt", color=(0.14, 0.18, 0.26), roughness=0.72, metallic=0.14)
+dais_trim = cyl(0.65, 0.10, segs=8) | align_z0(0.52) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)
+
+# 4 angled stone buttress cradles gripping the monolith base
+cradles = union([
+  box(0.24, 0.46, 0.90) | bevel("top_rim", 0.04, 1) | move(0, 0.50, 0) | rot(0, 0, k * 90 + 45) | align_z0(0.28)
+  for k in range(4)
+]) | mat("silver_stone", color=(0.45, 0.52, 0.62), roughness=0.68, metallic=0.08)
+
+# Tapered 4-sided chamfered sea-basalt monolith shaft
+# Face apothem at z=0.62 is 0.54*cos(45)=0.382; at z=2.00 is 0.297; at z=3.22 is 0.177 (~4.5 deg slope)
+shaft_lower = cone(0.54, 0.42, 1.38, segs=4) | rot(0, 0, 45) | align_z0(0.62) | mat("basalt", color=(0.14, 0.18, 0.26), roughness=0.66, metallic=0.16)
+rune_ring = cyl(0.47, 0.20, segs=4) | rot(0, 0, 45) | align_z0(2.00) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.16, metallic=0.05)
+shaft_upper = cone(0.40, 0.26, 1.02, segs=4) | rot(0, 0, 45) | align_z0(2.20) | mat("basalt", color=(0.14, 0.18, 0.26), roughness=0.66, metallic=0.16)
+
+# Sloped flush glowing violet rune strips matched cleanly to the monolith face angle!
+rune_grooves = union([
+  box(0.11, 0.08, 1.08) | rot(3.6, 0, 0) | move(0, 0.31, 1.38) | rot(0, 0, k * 90)
+  for k in range(4)
+] + [
+  box(0.09, 0.07, 0.86) | rot(5.6, 0, 0) | move(0, 0.22, 2.66) | rot(0, 0, k * 90)
+  for k in range(4)
+]) | mat("rune_violet", color=(0.66, 0.33, 0.97), emissive=(0.66, 0.33, 0.97), roughness=0.16, metallic=0.05)
+
+# Carved crown collar with 4 beveled gold prongs framing the crystal air gap
+crown_collar = cyl(0.42, 0.16, segs=4) | rot(0, 0, 45) | align_z0(3.22) | mat("silver_stone", color=(0.50, 0.56, 0.66), roughness=0.64, metallic=0.10)
+crown_prongs = union([
+  box(0.11, 0.11, 0.32) | bevel("top_rim", 0.02, 1) | move(0, 0.31, 0) | rot(0, 0, k * 90 + 45) | align_z0(3.26)
+  for k in range(4)
+]) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)
+
+# Hovering faceted arcane crystal with clean separation above crown collar
+apex_core = icosphere(0.32, subdiv=0) | scale(0.86, 0.86, 1.62) | rot(0, 0, 22) | align_z0(3.72) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.14, metallic=0.05)
+apex_shard = icosphere(0.15, subdiv=0) | scale(0.88, 0.88, 1.32) | rot(16, -12, 35) | move(0.28, 0.12, 3.92) | mat("rune_violet", color=(0.66, 0.33, 0.97), emissive=(0.66, 0.33, 0.97), roughness=0.16, metallic=0.05)

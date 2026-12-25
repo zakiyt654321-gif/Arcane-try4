@@ -37,6 +37,70 @@ export const SCULTA_PROP_KEYS = [
 ] as const;
 
 export const MAX_POOLED_DYNAMIC_LIGHTS = 3;
+export const MAX_DYNAMIC_LIGHTS = MAX_POOLED_DYNAMIC_LIGHTS;
+
+export interface DynamicLightCandidate {
+  x: number;
+  y: number;
+  wx: number;
+  wy: number;
+  wz: number;
+  priority: number;
+  colorHex: number;
+  intensity: number;
+  distance: number;
+  decay: number;
+  active: boolean;
+}
+
+/**
+ * Selects up to `maxSlots` highest-scoring dynamic light candidates using
+ * `priority / (distSq + 1)` with zero heap allocations.
+ */
+export function selectPriorityDynamicLightIndices(
+  candidates: ReadonlyArray<DynamicLightCandidate>,
+  camX: number,
+  camY: number,
+  outIndices: Int32Array,
+  outScores: Float32Array,
+  maxSlots: number = MAX_DYNAMIC_LIGHTS
+): number {
+  const slots = Math.max(0, Math.min(maxSlots, outIndices.length, outScores.length));
+  for (let s = 0; s < slots; s++) {
+    outIndices[s] = -1;
+    outScores[s] = -1;
+  }
+  if (slots === 0) return 0;
+
+  let chosen = 0;
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    if (!c || !c.active || c.intensity <= 0.001) continue;
+    const dx = c.x - camX;
+    const dy = c.y - camY;
+    const distSq = dx * dx + dy * dy;
+    const score = Math.max(0, c.priority) / (distSq + 1);
+    if (score <= 0) continue;
+
+    // Insert into fixed descending top-K list (slots <= 3)
+    let insertAt = -1;
+    for (let s = 0; s < slots; s++) {
+      if (score > outScores[s]) {
+        insertAt = s;
+        break;
+      }
+    }
+    if (insertAt < 0) continue;
+    for (let s = slots - 1; s > insertAt; s--) {
+      outIndices[s] = outIndices[s - 1];
+      outScores[s] = outScores[s - 1];
+    }
+    outIndices[insertAt] = i;
+    outScores[insertAt] = score;
+    if (chosen < slots) chosen++;
+  }
+  return chosen;
+}
 
 export type ScultaPropKey = (typeof SCULTA_PROP_KEYS)[number];
 export type ChampionKey = 'BERSERKER' | 'TIDECALLER' | 'SHADOW';
@@ -981,47 +1045,81 @@ export function splitMultiPropVariations(root: THREE.Object3D): THREE.Object3D[]
   });
   if (children.length <= 1) return [root];
 
-  const childBoxes: Array<{ obj: THREE.Object3D; box: THREE.Box3; center: THREE.Vector3; span: number }> = [];
+  const childBoxes: Array<{ obj: THREE.Object3D; box: THREE.Box3; minX: number; maxX: number; minZ: number; maxZ: number }> = [];
   for (const ch of children) {
     const b = new THREE.Box3().setFromObject(ch);
-    const c = new THREE.Vector3();
-    const s = new THREE.Vector3();
-    b.getCenter(c);
-    b.getSize(s);
-    childBoxes.push({ obj: ch, box: b, center: c, span: Math.max(0.05, Math.max(s.x, s.z)) });
+    childBoxes.push({ obj: ch, box: b, minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z });
   }
 
-  // Check if children are spatially distinct horizontally (multi-prop pack sheet)
-  let disjointPairs = 0;
-  for (let i = 0; i < childBoxes.length; i++) {
-    for (let j = i + 1; j < childBoxes.length; j++) {
-      const a = childBoxes[i];
+  // Group children by overlapping/touching XZ bounding boxes (union-find).
+  // Composite single props (wall piers/merlons, obelisk hovering crystal, pillar spurs)
+  // share overlapping XZ footprints with their parent body and stay 1 connected prop;
+  // disjoint multi-prop packs (e.g. two trees side-by-side) split cleanly.
+  const n = childBoxes.length;
+  const parent = new Int32Array(n);
+  for (let i = 0; i < n; i++) parent[i] = i;
+  const find = (x: number): number => {
+    let r = x;
+    while (parent[r] !== r) r = parent[r];
+    let c = x;
+    while (parent[c] !== r) {
+      const next = parent[c];
+      parent[c] = r;
+      c = next;
+    }
+    return r;
+  };
+  const unite = (a: number, b: number) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+
+  const touchPad = 0.12;
+  for (let i = 0; i < n; i++) {
+    const a = childBoxes[i];
+    for (let j = i + 1; j < n; j++) {
       const b = childBoxes[j];
-      const distXZ = Math.hypot(a.center.x - b.center.x, a.center.z - b.center.z);
-      if (distXZ > (a.span + b.span) * 0.38) {
-        disjointPairs++;
+      const overlapX = a.maxX + touchPad >= b.minX && b.maxX + touchPad >= a.minX;
+      const overlapZ = a.maxZ + touchPad >= b.minZ && b.maxZ + touchPad >= a.minZ;
+      if (overlapX && overlapZ) {
+        unite(i, j);
       }
     }
   }
-  if (disjointPairs === 0) return [root];
+
+  const components = new Map<number, THREE.Object3D[]>();
+  for (let i = 0; i < n; i++) {
+    const r = find(i);
+    let list = components.get(r);
+    if (!list) {
+      list = [];
+      components.set(r, list);
+    }
+    list.push(childBoxes[i].obj);
+  }
+  if (components.size <= 1) return [root];
 
   const splitGroups: THREE.Object3D[] = [];
-  for (const item of childBoxes) {
-    const clone = item.obj.clone(true);
-    clone.position.set(0, 0, 0);
-    clone.rotation.set(0, 0, 0);
-    clone.scale.set(1, 1, 1);
+  components.forEach((objs) => {
     const wrapper = new THREE.Group();
-    wrapper.name = item.obj.name || `Variation_${splitGroups.length}`;
-    wrapper.add(clone);
+    wrapper.name = objs[0]?.name || `Variation_${splitGroups.length}`;
+    for (const src of objs) {
+      const clone = src.clone(true);
+      wrapper.add(clone);
+    }
     wrapper.updateMatrixWorld(true);
     const lb = new THREE.Box3().setFromObject(wrapper);
     const lc = new THREE.Vector3();
     lb.getCenter(lc);
-    clone.position.set(-lc.x, -lb.min.y, -lc.z);
+    for (const ch of wrapper.children) {
+      ch.position.x -= lc.x;
+      ch.position.y -= lb.min.y;
+      ch.position.z -= lc.z;
+    }
     wrapper.updateMatrixWorld(true);
     splitGroups.push(wrapper);
-  }
+  });
   return splitGroups.length > 0 ? splitGroups : [root];
 }
 
@@ -1226,9 +1324,13 @@ export class ThreeWorldRenderer {
   private staticShadowMatCache = new Float32Array(POOL_CAPS.contactShadows * 16);
   private staticShadowStretchCache = new Float32Array(POOL_CAPS.contactShadows * 2);
 
-  // Pooled Max 3 Dynamic Brazier PointLights (no shadows = 0 extra draw calls)
+  // Single global dynamic light pool: strictly MAX_DYNAMIC_LIGHTS (3) PointLights total (zero shadows, zero add/remove)
   private pooledPointLights: THREE.PointLight[] = [];
-  private brazierAnchorWorldCoords: Array<{ x: number; y: number; wx: number; wz: number }> = [];
+  private pooledPointLightIntensities = new Float32Array(MAX_DYNAMIC_LIGHTS);
+  private dynamicLightCandidates: DynamicLightCandidate[] = [];
+  private dynamicLightBestIndices = new Int32Array(MAX_DYNAMIC_LIGHTS);
+  private dynamicLightBestScores = new Float32Array(MAX_DYNAMIC_LIGHTS);
+  private lastLightFrameTime = 0;
 
   // Telemetry & lifecycle
   private onContextLostCb: ((reason: string) => void) | null = null;
@@ -1278,6 +1380,10 @@ export class ThreeWorldRenderer {
 
   public getGlbLoadedCount(): number {
     return this.glbLoadedCount;
+  }
+
+  public getMountedDynamicLightCount(): number {
+    return this.pooledPointLights.length;
   }
 
   public getDrawCallStats(): DrawCallStatsSnapshot {
@@ -1464,9 +1570,11 @@ export class ThreeWorldRenderer {
     rimLight.position.set(-155, 85, -140);
     scene.add(rimLight);
 
-    // Max 3 Pooled Dynamic Ember Lights for Sanctuary Rune Braziers (intensity 0 unless near player/camera)
+    // Single Global Dynamic Light Pool: strictly MAX_DYNAMIC_LIGHTS (3) PointLights total (shared by braziers + bursts)
     this.pooledPointLights = [];
-    for (let li = 0; li < MAX_POOLED_DYNAMIC_LIGHTS; li++) {
+    this.pooledPointLightIntensities.fill(0);
+    this.lastLightFrameTime = 0;
+    for (let li = 0; li < MAX_DYNAMIC_LIGHTS; li++) {
       const pt = new THREE.PointLight(0xffa940, 0, 30, 1.65);
       pt.castShadow = false;
       pt.position.set(0, 4.2, 0);
@@ -1477,12 +1585,25 @@ export class ThreeWorldRenderer {
     const cxW = this.arenaW * 0.5;
     const cyW = this.arenaH * 0.5;
     const brazierWorldOffset = 18.5 / WORLD_TO_3D_SCALE;
-    this.brazierAnchorWorldCoords = [
-      { x: cxW + brazierWorldOffset, y: cyW + brazierWorldOffset, wx: (cxW + brazierWorldOffset) * WORLD_TO_3D_SCALE, wz: (cyW + brazierWorldOffset) * WORLD_TO_3D_SCALE },
-      { x: cxW - brazierWorldOffset, y: cyW + brazierWorldOffset, wx: (cxW - brazierWorldOffset) * WORLD_TO_3D_SCALE, wz: (cyW + brazierWorldOffset) * WORLD_TO_3D_SCALE },
-      { x: cxW + brazierWorldOffset, y: cyW - brazierWorldOffset, wx: (cxW + brazierWorldOffset) * WORLD_TO_3D_SCALE, wz: (cyW - brazierWorldOffset) * WORLD_TO_3D_SCALE },
-      { x: cxW - brazierWorldOffset, y: cyW - brazierWorldOffset, wx: (cxW - brazierWorldOffset) * WORLD_TO_3D_SCALE, wz: (cyW - brazierWorldOffset) * WORLD_TO_3D_SCALE },
+    const brazierCoords: Array<[number, number]> = [
+      [cxW + brazierWorldOffset, cyW + brazierWorldOffset],
+      [cxW - brazierWorldOffset, cyW + brazierWorldOffset],
+      [cxW + brazierWorldOffset, cyW - brazierWorldOffset],
+      [cxW - brazierWorldOffset, cyW - brazierWorldOffset],
     ];
+    this.dynamicLightCandidates = brazierCoords.map(([bx, by]) => ({
+      x: bx,
+      y: by,
+      wx: bx * WORLD_TO_3D_SCALE,
+      wy: 4.15,
+      wz: by * WORLD_TO_3D_SCALE,
+      priority: 1.0,
+      colorHex: 0xffa940,
+      intensity: 2.95,
+      distance: 30,
+      decay: 1.65,
+      active: false,
+    }));
 
     const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, w / h, 0.8, 1200);
     this.camera = camera;
@@ -2716,34 +2837,50 @@ export class ThreeWorldRenderer {
     const sProps = snap.staticProps || [];
     const sanctuaryNear = Math.hypot(snap.cameraX - this.arenaW * 0.5, snap.cameraY - this.arenaH * 0.5) < 2200;
     if (this.pooledPointLights.length > 0) {
-      if (!sanctuaryNear) {
-        for (let li = 0; li < this.pooledPointLights.length; li++) {
-          this.pooledPointLights[li].intensity = 0;
-        }
-      } else {
-        // Assign Max 3 pooled PointLights to nearest Sanctuary Rune Braziers (zero allocations)
-        let farthestIdx = 0;
-        let maxD = -1;
-        for (let bi = 0; bi < this.brazierAnchorWorldCoords.length; bi++) {
-          const b = this.brazierAnchorWorldCoords[bi];
-          const d = (b.x - snap.cameraX) * (b.x - snap.cameraX) + (b.y - snap.cameraY) * (b.y - snap.cameraY);
-          if (d > maxD) {
-            maxD = d;
-            farthestIdx = bi;
-          }
-        }
-        let slot = 0;
-        for (let bi = 0; bi < this.brazierAnchorWorldCoords.length && slot < this.pooledPointLights.length; bi++) {
-          if (bi === farthestIdx) continue;
-          const b = this.brazierAnchorWorldCoords[bi];
-          const pt = this.pooledPointLights[slot];
-          pt.position.set(b.wx, 4.15, b.wz);
+      const dtLight =
+        this.lastLightFrameTime > 0 && t > this.lastLightFrameTime
+          ? Math.min(0.1, t - this.lastLightFrameTime)
+          : 0.016;
+      this.lastLightFrameTime = t;
+      const lerpAlpha = 1 - Math.exp(-8.5 * dtLight);
+
+      for (let bi = 0; bi < this.dynamicLightCandidates.length; bi++) {
+        const c = this.dynamicLightCandidates[bi];
+        c.active = sanctuaryNear;
+        if (sanctuaryNear) {
           const flicker = snap.reducedMotion
             ? 1.0
             : 0.88 + 0.14 * Math.sin(t * 6.8 + bi * 1.9) + 0.06 * Math.sin(t * 14.3 + bi * 3.1);
-          pt.intensity = 2.95 * flicker;
-          slot++;
+          c.intensity = 2.95 * flicker;
         }
+      }
+
+      const activeSlots = selectPriorityDynamicLightIndices(
+        this.dynamicLightCandidates,
+        snap.cameraX,
+        snap.cameraY,
+        this.dynamicLightBestIndices,
+        this.dynamicLightBestScores,
+        this.pooledPointLights.length
+      );
+
+      for (let slot = 0; slot < this.pooledPointLights.length; slot++) {
+        const pt = this.pooledPointLights[slot];
+        const candIdx = slot < activeSlots ? this.dynamicLightBestIndices[slot] : -1;
+        let targetIntensity = 0;
+        if (candIdx >= 0) {
+          const c = this.dynamicLightCandidates[candIdx];
+          pt.position.set(c.wx, c.wy, c.wz);
+          pt.color.setHex(c.colorHex);
+          pt.distance = c.distance;
+          pt.decay = c.decay;
+          targetIntensity = c.intensity;
+        }
+        const cur = this.pooledPointLightIntensities[slot];
+        const next = cur + (targetIntensity - cur) * lerpAlpha;
+        const clamped = next < 0.01 && targetIntensity === 0 ? 0 : next;
+        this.pooledPointLightIntensities[slot] = clamped;
+        pt.intensity = clamped;
       }
     }
     let propsActive = 0;
@@ -3202,7 +3339,11 @@ export class ThreeWorldRenderer {
       }
     }
     this.pooledPointLights = [];
-    this.brazierAnchorWorldCoords = [];
+    this.pooledPointLightIntensities.fill(0);
+    this.dynamicLightCandidates = [];
+    this.dynamicLightBestIndices.fill(-1);
+    this.dynamicLightBestScores.fill(-1);
+    this.lastLightFrameTime = 0;
 
     if (this.renderer) {
       this.renderer.dispose();

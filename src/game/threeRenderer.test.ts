@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {
   CAMERA_PITCH_RAD,
   GLB_PROP_KEYS,
+  MAX_DYNAMIC_LIGHTS,
   MAX_POOLED_DYNAMIC_LIGHTS,
   PROP_TARGET_SPECS,
   SCULTA_PROP_KEYS,
@@ -19,6 +20,7 @@ import {
   getThreeTargetDpr,
   resolvePropModelKey,
   screenToWorld3DWithCamera,
+  selectPriorityDynamicLightIndices,
   splitMultiPropVariations,
   worldTo3D,
 } from './threeRenderer.ts';
@@ -203,22 +205,40 @@ describe('Sculta-generated & CC0 .glb models and normalization', () => {
       'jump_pad must remain strictly procedural as an animated emissive rune disc'
     );
     assert.equal(MAX_POOLED_DYNAMIC_LIGHTS, 3, 'Max pooled dynamic lights must stay locked at 3');
+    assert.equal(MAX_DYNAMIC_LIGHTS, 3, 'Global MAX_DYNAMIC_LIGHTS must stay locked at 3');
+
+    const srcText = fs.readFileSync(path.resolve(process.cwd(), 'src/game/threeRenderer.ts'), 'utf8');
+    const pointLightMatches = srcText.match(/new THREE\.PointLight\(/g) || [];
+    const spotLightMatches = srcText.match(/new THREE\.SpotLight\(/g) || [];
+    assert.equal(pointLightMatches.length, 1, 'Only one shared MAX_DYNAMIC_LIGHTS PointLight pool loop may exist');
+    assert.equal(spotLightMatches.length, 0, 'No extra SpotLight instances may be mounted');
+    assert.ok(srcText.includes('for (let li = 0; li < MAX_DYNAMIC_LIGHTS; li++)'));
 
     for (const key of GLB_PROP_KEYS) {
       const filePath = path.join(modelsDir, `${key}.glb`);
       assert.ok(fs.existsSync(filePath), `Missing prop model: ${key}.glb`);
       const buf = fs.readFileSync(filePath);
       assert.ok(buf.length > 1024, `${key}.glb is unexpectedly small (${buf.length} bytes)`);
-      assert.ok(buf.length < 600 * 1024, `${key}.glb must stay under 600 KB`);
+      assert.ok(buf.length <= 200 * 1024, `${key}.glb must stay <= 200 KB`);
       // Binary glTF magic header: ASCII "glTF" (0x46546C67 little-endian)
       assert.equal(buf.readUInt32LE(0), 0x46546c67, `${key}.glb missing glTF magic header`);
       assert.equal(buf.readUInt32LE(4), 2, `${key}.glb must be glTF version 2`);
       assert.equal(buf.readUInt32LE(8), buf.length, `${key}.glb length header mismatch`);
 
-      // Parse JSON chunk to enforce BatchedMesh <= 3600 non-indexed vertex lock
+      // Parse JSON chunk to enforce uncompressed glTF, y=0 grounding, and BatchedMesh <= 3600 non-indexed vertex lock
       const jsonLen = buf.readUInt32LE(12);
       const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+      const exts = [...(gltf.extensionsUsed || []), ...(gltf.extensionsRequired || [])];
+      for (const ext of exts) {
+        assert.equal(
+          /draco|ktx|basis/i.test(ext),
+          false,
+          `${key}.glb must not require compressed decoder extension (${ext})`
+        );
+      }
+
       let nonIdxVerts = 0;
+      let minY = Infinity;
       for (const mesh of gltf.meshes || []) {
         for (const prim of mesh.primitives || []) {
           if (typeof prim.indices === 'number' && gltf.accessors?.[prim.indices]) {
@@ -226,13 +246,33 @@ describe('Sculta-generated & CC0 .glb models and normalization', () => {
           } else if (typeof prim.attributes?.POSITION === 'number' && gltf.accessors?.[prim.attributes.POSITION]) {
             nonIdxVerts += gltf.accessors[prim.attributes.POSITION].count;
           }
+          const posAcc = typeof prim.attributes?.POSITION === 'number' ? gltf.accessors?.[prim.attributes.POSITION] : null;
+          if (Array.isArray(posAcc?.min) && Number.isFinite(posAcc.min[1])) {
+            minY = Math.min(minY, posAcc.min[1]);
+          }
         }
       }
       assert.ok(
         nonIdxVerts > 0 && nonIdxVerts <= 3600,
         `${key}.glb non-indexed vertex count (${nonIdxVerts}) must stay strictly <= 3600`
       );
+      assert.ok(Math.abs(minY) < 1e-3, `${key}.glb must be grounded cleanly at y=0 (got minY=${minY})`);
     }
+  });
+
+  it('scores global dynamic light candidates by priority / (distSq + 1) within MAX_DYNAMIC_LIGHTS = 3', () => {
+    const outIdx = new Int32Array(MAX_DYNAMIC_LIGHTS);
+    const outScores = new Float32Array(MAX_DYNAMIC_LIGHTS);
+    const candidates = [
+      { x: 100, y: 0, wx: 5, wy: 4, wz: 0, priority: 1, colorHex: 0xffa940, intensity: 3, distance: 30, decay: 1.65, active: true },
+      { x: 10, y: 0, wx: 0.5, wy: 4, wz: 0, priority: 1, colorHex: 0xffa940, intensity: 3, distance: 30, decay: 1.65, active: true },
+      { x: 50, y: 0, wx: 2.5, wy: 4, wz: 0, priority: 4, colorHex: 0x38bdf8, intensity: 4, distance: 25, decay: 2, active: true },
+      { x: 20, y: 0, wx: 1, wy: 4, wz: 0, priority: 1, colorHex: 0xffa940, intensity: 3, distance: 30, decay: 1.65, active: true },
+      { x: 1, y: 0, wx: 0.05, wy: 4, wz: 0, priority: 10, colorHex: 0xff0000, intensity: 5, distance: 20, decay: 2, active: false },
+    ];
+    const picked = selectPriorityDynamicLightIndices(candidates, 0, 0, outIdx, outScores, MAX_DYNAMIC_LIGHTS);
+    assert.equal(picked, 3);
+    assert.deepEqual(Array.from(outIdx), [1, 3, 2]);
   });
 
   it('splits multi-prop variation packs into XZ-centered y=0 grounded entries while keeping composite props intact', () => {
@@ -263,6 +303,17 @@ describe('Sculta-generated & CC0 .glb models and normalization', () => {
     canopy.position.set(0, 2.4, 0);
     compositeRoot.add(trunk, canopy);
     assert.equal(splitMultiPropVariations(compositeRoot).length, 1);
+
+    // Composite wide wall with disjoint left/right piers BOTH touching a shared plinth must stay 1 entry
+    const wallRoot = new THREE.Group();
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 1.5), new THREE.MeshStandardMaterial());
+    plinth.position.set(0, 0.15, 0);
+    const leftPier = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 1.4), new THREE.MeshStandardMaterial());
+    leftPier.position.set(-1.7, 0.9, 0);
+    const rightPier = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 1.4), new THREE.MeshStandardMaterial());
+    rightPier.position.set(1.7, 0.9, 0);
+    wallRoot.add(plinth, leftPier, rightPier);
+    assert.equal(splitMultiPropVariations(wallRoot).length, 1, 'Wide wall piers touching shared plinth must stay intact');
   });
 
   it('normalizes multi-material props into 1 single vertex-colored BufferGeometry & pairs obelisk crystal apex', () => {

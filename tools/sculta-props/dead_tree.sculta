@@ -1,0 +1,31 @@
+# Obsidian Forge — Charred Twisted Dead Tree with Connected Limbs & Ember Crack (QA Iter 2)
+flat()
+pivot("origin")
+
+# Wide gnarled root buttresses gripping outward cleanly down to z=0
+roots = union([
+  tube([(0.0, 0.0, 0.82), (0.0, 0.44, 0.36), (0.0, 0.82, 0.06)], r=0.17) | rot(0, 0, k * 90 + 28)
+  for k in range(4)
+] + [
+  cone(0.60, 0.38, 0.82, segs=6) | align_z0(0.0)
+]) | bisect(normal=(0,0,-1), offset=0.0, clear_inner=false) | align_z0(0.0) | mat("char_dark", color=(0.15, 0.15, 0.16), roughness=0.92, metallic=0.06)
+
+# Twisted split charred trunk (center at z=2.0 approx (-0.05, 0.04))
+trunk_low = cone(0.42, 0.30, 1.78, segs=6) | rot(3, -3, 12) | align_z0(0.48) | mat("char_dark", color=(0.15, 0.15, 0.16), roughness=0.90, metallic=0.06)
+trunk_hi = cone(0.30, 0.16, 1.72, segs=6) | rot(-3, 4, 32) | move(-0.04, 0.02, 0.0) | align_z0(2.05) | mat("char_mid", color=(0.25, 0.25, 0.27), roughness=0.86, metallic=0.06)
+
+# Left main limb + connected fork twig (originating directly from inside limb_l1 upper shaft!)
+branch_l1 = tube([(-0.08, 0.02, 2.28), (-0.58, 0.14, 2.86), (-1.12, 0.22, 3.44)], r=0.14) | mat("char_mid", color=(0.25, 0.25, 0.27), roughness=0.86, metallic=0.06)
+branch_l2 = tube([(-0.58, 0.14, 2.86), (-0.98, 0.02, 3.72), (-1.28, -0.06, 4.18)], r=0.07) | mat("ash_tip", color=(0.44, 0.44, 0.48), roughness=0.82, metallic=0.04)
+
+# Right main limb + connected jagged tip
+branch_r1 = tube([(0.04, -0.02, 2.48), (0.56, -0.18, 3.04), (1.06, -0.32, 3.58)], r=0.13) | mat("char_mid", color=(0.25, 0.25, 0.27), roughness=0.86, metallic=0.06)
+branch_r2 = tube([(0.56, -0.18, 3.04), (0.96, -0.10, 3.86)], r=0.065) | mat("ash_tip", color=(0.44, 0.44, 0.48), roughness=0.82, metallic=0.04)
+
+# Rear crooked branch + crown splinter both emerging strictly from trunk_hi
+branch_b = tube([(-0.02, 0.06, 2.66), (0.14, 0.62, 3.24), (0.28, 0.96, 3.68)], r=0.095) | mat("ash_tip", color=(0.44, 0.44, 0.48), roughness=0.82, metallic=0.04)
+splinter_top = tube([(-0.06, 0.02, 3.50), (-0.22, 0.12, 4.12)], r=0.085) | mat("ash_tip", color=(0.44, 0.44, 0.48), roughness=0.80, metallic=0.04)
+
+# Glowing molten ember crack nestled in split root base + upper scar spark
+ember_crack = icosphere(0.15, subdiv=0) | scale(0.9, 0.72, 1.65) | move(0.28, 0.28, 0.56) | mat("ember_orange", color=(0.98, 0.45, 0.09), emissive=(0.98, 0.45, 0.09), roughness=0.22, metallic=0.04)
+ember_spark = icosphere(0.09, subdiv=0) | scale(0.9, 0.9, 1.25) | move(-0.22, 0.22, 1.92) | mat("ember_orange", color=(0.98, 0.45, 0.09), emissive=(0.98, 0.45, 0.09), roughness=0.22, metallic=0.04)

@@ -1,0 +1,17 @@
+# Faceted Angular Cliff Boulder Cluster (Midnight Arcane, QA Iter 2)
+flat()
+pivot("origin")
+
+# Primary faceted angular boulder with flat bottom seated cleanly at z=0
+main_rock = icosphere(0.98, subdiv=1) | scale(1.18, 0.94, 0.88) | rot(8, -10, 22) | bisect(normal=(0,0,-1), offset=0.22, clear_inner=false) | align_z0(0.0) | mat("stone_mid", color=(0.38, 0.44, 0.54), roughness=0.88, metallic=0.04)
+
+# Brighter weathered angular ridge cap for crisp 45-deg top-down value separation
+top_ridge = icosphere(0.58, subdiv=1) | scale(1.18, 0.84, 0.62) | rot(-10, 14, 24) | move(-0.10, -0.06, 0.86) | mat("stone_light", color=(0.58, 0.64, 0.74), roughness=0.80, metallic=0.04)
+
+# Two smaller wedged dark base rocks forming a broad grounded footprint
+wedge_a = icosphere(0.60, subdiv=1) | scale(1.10, 0.94, 0.78) | rot(10, 14, -20) | bisect(normal=(0,0,-1), offset=0.14, clear_inner=false) | move(0.74, 0.30, 0.0) | align_z0(0.0) | mat("stone_dark", color=(0.20, 0.25, 0.33), roughness=0.90, metallic=0.05)
+wedge_b = icosphere(0.52, subdiv=1) | scale(1.04, 1.12, 0.76) | rot(-12, -8, 35) | bisect(normal=(0,0,-1), offset=0.12, clear_inner=false) | move(-0.70, -0.26, 0.0) | align_z0(0.0) | mat("stone_dark", color=(0.20, 0.25, 0.33), roughness=0.90, metallic=0.05)
+
+# Angular arcane mana crystal shards emerging cleanly from upper rock crevice
+crystal_a = cone(0.18, 0.02, 0.88, segs=5) | rot(18, -22, 14) | move(0.42, 0.24, 1.02) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.16, metallic=0.05)
+crystal_b = cone(0.13, 0.02, 0.62, segs=5) | rot(26, 16, -18) | move(0.68, 0.14, 0.82) | mat("rune_violet", color=(0.66, 0.33, 0.97), emissive=(0.66, 0.33, 0.97), roughness=0.16, metallic=0.05)

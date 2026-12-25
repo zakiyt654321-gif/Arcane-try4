@@ -1,0 +1,47 @@
+# Arcane Supply Chest — Dark Oak, Forged Iron Braces & Gold Clasp (QA Iter 2)
+flat()
+pivot("origin")
+
+# Grounded forged iron base plinth
+base_skid = box(1.48, 1.04, 0.12) | bevel("top_rim", 0.03, 1) | align_z0(0.0) | mat("iron", color=(0.20, 0.25, 0.33), roughness=0.44, metallic=0.74)
+
+# Oak lower body + proud mid-oak plank relief panels
+body_core = box(1.32, 0.88, 0.56) | align_z0(0.12) | mat("oak_dark", color=(0.47, 0.21, 0.06), roughness=0.80, metallic=0.04)
+planks = union([
+  box(1.20, 0.94, 0.18) | move(0, 0, 0.24),
+  box(1.20, 0.94, 0.18) | move(0, 0, 0.46)
+]) | mat("oak_mid", color=(0.57, 0.25, 0.05), roughness=0.76, metallic=0.04)
+
+# Vaulted arched top lid cleanly clipped flush at z=0.64 so nothing pokes below rim
+lid_arch = cyl(0.46, 1.32, segs=8, axis=x) | scale(1.0, 1.0, 0.78) | move(0, 0, 0.68) | bisect(normal=(0,0,1), offset=0.62, clear_inner=true) | mat("oak_dark", color=(0.47, 0.21, 0.06), roughness=0.78, metallic=0.04)
+lid_ridge = box(1.30, 0.40, 0.08) | bevel("top_rim", 0.03, 1) | align_z0(0.99) | mat("oak_mid", color=(0.57, 0.25, 0.05), roughness=0.74, metallic=0.04)
+
+# Forged dark-iron waist rim + 4 corner vertical braces + arched iron straps
+iron_rim = box(1.42, 0.98, 0.10) | bevel("top_rim", 0.02, 1) | align_z0(0.60) | mat("iron", color=(0.20, 0.25, 0.33), roughness=0.42, metallic=0.76)
+corner_braces = union([
+  box(0.16, 0.16, 0.60) | bevel("vertical", 0.02, 1) | move(sx * 0.64, 0.42, 0.38)
+  for sx in [-1, 1]
+] + [
+  box(0.16, 0.16, 0.60) | bevel("vertical", 0.02, 1) | move(sx * 0.64, -0.42, 0.38)
+  for sx in [-1, 1]
+]) | mat("iron", color=(0.20, 0.25, 0.33), roughness=0.42, metallic=0.76)
+
+lid_straps = union([
+  cyl(0.495, 0.14, segs=8, axis=x) | scale(1.0, 1.0, 0.78) | move(sx * 0.48, 0, 0.68) | bisect(normal=(0,0,1), offset=0.62, clear_inner=true)
+  for sx in [-1, 1]
+]) | mat("iron", color=(0.20, 0.25, 0.33), roughness=0.42, metallic=0.76)
+
+# Center arched bright gold lid band + side handles + front & back clasps for 360-deg top-down readability
+gold_band = cyl(0.505, 0.18, segs=8, axis=x) | scale(1.0, 1.0, 0.78) | move(0, 0, 0.68) | bisect(normal=(0,0,1), offset=0.62, clear_inner=true) | mat("gold", color=(0.98, 0.80, 0.08), roughness=0.24, metallic=0.90)
+handles = union([
+  box(0.10, 0.32, 0.18) | bevel("sharp", 0.02, 1) | move(sx * 0.72, 0, 0.40)
+  for sx in [-1, 1]
+]) | mat("gold", color=(0.98, 0.80, 0.08), roughness=0.26, metallic=0.88)
+
+clasp_plates = union([
+  box(0.32, 0.14, 0.30) | bevel("sharp", 0.025, 1) | move(0, sy * 0.47, 0.64)
+  for sy in [-1, 1]
+]) | mat("gold", color=(0.98, 0.80, 0.08), roughness=0.24, metallic=0.90)
+
+clasp_gem = icosphere(0.09, subdiv=0) | scale(1.0, 0.75, 1.25) | move(0, 0.54, 0.65) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.14, metallic=0.05)
+clasp_crest = icosphere(0.09, subdiv=0) | scale(1.1, 1.1, 0.65) | move(0, 0.0, 1.08) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.14, metallic=0.05)
