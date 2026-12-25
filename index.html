@@ -1734,10 +1734,11 @@
       .overlay-screen {
         padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
         background:
-          radial-gradient(circle at 50% 25%, rgba(88, 50, 142, 0.2), transparent 45%),
-          linear-gradient(145deg, rgba(4, 7, 17, 0.86), rgba(8, 12, 25, 0.96));
-        backdrop-filter: blur(18px) saturate(1.15);
-        -webkit-backdrop-filter: blur(18px) saturate(1.15);
+          radial-gradient(circle at 50% 24%, rgba(201, 162, 82, 0.08), transparent 46%),
+          radial-gradient(circle at 50% 80%, rgba(88, 50, 142, 0.14), transparent 52%),
+          linear-gradient(155deg, rgba(6, 8, 14, 0.94), rgba(5, 7, 11, 0.98));
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
         scrollbar-width: thin;
         scrollbar-color: rgba(168, 121, 255, 0.55) transparent;
         touch-action: pan-y;
@@ -3867,8 +3868,11 @@
         align-items: center !important;
         justify-content: center !important;
         padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
-        background: rgba(4, 7, 15, 0.88) !important;
-        backdrop-filter: blur(8px);
+        background:
+          radial-gradient(circle at 50% 22%, rgba(201, 162, 82, 0.07), transparent 48%),
+          rgba(5, 7, 12, 0.92) !important;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
         overflow: hidden !important;
       }
       #shop-screen.hidden,
@@ -6367,6 +6371,425 @@
         box-shadow: 0 0 22px rgba(251, 191, 36, 0.85);
         transform: scale(1.03);
       }
+
+      /* =====================================================================
+         COHESIVE MATTE OBSIDIAN & ANTIQUE BRASS UI POLISH
+         (Login, Combat Guide, Post-Match, and In-Match HUD — GPU-Safe!)
+         ===================================================================== */
+      :root {
+        --ar-ob-bg: #0c0e13;
+        --ar-ob-surface: #14171e;
+        --ar-ob-surface-hi: #1b1f29;
+        --ar-ob-inset: #090b0f;
+        --ar-ob-border: rgba(201, 162, 82, 0.28);
+        --ar-ob-border-hi: rgba(226, 194, 120, 0.56);
+        --ar-ob-brass: #c9a252;
+        --ar-ob-brass-hi: #e2c278;
+        --ar-ob-text: #efe9dc;
+        --ar-ob-muted: #9b9384;
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--ar-ob-brass-hi) !important;
+        outline-offset: 2px !important;
+      }
+
+      /* Login Gate — Obsidian & Brass */
+      #login-screen .auth-gate-shell {
+        background: linear-gradient(168deg, rgba(20, 23, 30, 0.97), rgba(10, 12, 16, 0.985)) !important;
+        border: 1px solid rgba(201, 162, 82, 0.36) !important;
+        border-radius: 14px !important;
+        box-shadow: 0 26px 64px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(226, 194, 120, 0.14) !important;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        padding: 18px 20px !important;
+        gap: 11px !important;
+      }
+      #login-screen .auth-gate-title {
+        font-family: 'Cinzel', Georgia, serif !important;
+        font-size: 20px !important;
+        letter-spacing: 0.12em !important;
+        background: linear-gradient(180deg, #f7ead0 0%, #c9a252 100%) !important;
+        -webkit-background-clip: text !important;
+        background-clip: text !important;
+        color: transparent !important;
+      }
+      #login-screen .sandbox-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 6px !important;
+        padding: 3px 8px !important;
+        background: rgba(201, 162, 82, 0.1) !important;
+        border: 1px solid rgba(201, 162, 82, 0.32) !important;
+        color: #e2c278 !important;
+        letter-spacing: 0.03em;
+      }
+      #login-screen .auth-tab-bar {
+        background: var(--ar-ob-inset) !important;
+        border: 1px solid rgba(201, 162, 82, 0.2) !important;
+        border-radius: 8px !important;
+      }
+      #login-screen .auth-tab-btn {
+        border-radius: 6px !important;
+        color: var(--ar-ob-muted) !important;
+        transition: color 0.15s ease, background 0.15s ease;
+      }
+      #login-screen .auth-tab-btn.active {
+        background: linear-gradient(180deg, rgba(201, 162, 82, 0.22), rgba(201, 162, 82, 0.08)) !important;
+        color: var(--ar-ob-text) !important;
+        box-shadow: inset 0 0 0 1px rgba(201, 162, 82, 0.44) !important;
+      }
+      #login-screen .auth-input {
+        background: var(--ar-ob-inset) !important;
+        border: 1px solid rgba(148, 163, 184, 0.22) !important;
+        border-radius: 8px !important;
+        color: var(--ar-ob-text) !important;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      #login-screen .auth-input:focus {
+        border-color: var(--ar-ob-brass) !important;
+        box-shadow: 0 0 0 2px rgba(201, 162, 82, 0.2) !important;
+      }
+      #login-screen .auth-link-btn {
+        color: var(--ar-ob-brass-hi) !important;
+      }
+      #login-screen .btn-lobby-main {
+        border-radius: 8px !important;
+        font-family: 'Cinzel', Georgia, serif !important;
+        letter-spacing: 0.08em !important;
+        background: linear-gradient(180deg, #dfbe74 0%, #b48636 100%) !important;
+        border: 1px solid rgba(255, 240, 198, 0.45) !important;
+        color: #14110b !important;
+        text-shadow: none !important;
+        box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.5), 0 6px 18px rgba(0, 0, 0, 0.42) !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #login-screen #btn-enter-sandbox {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        letter-spacing: 0.03em !important;
+        background: linear-gradient(180deg, #1b4338 0%, #122d26 100%) !important;
+        border: 1px solid rgba(110, 231, 183, 0.4) !important;
+        color: #d1fae5 !important;
+      }
+      #login-screen .btn-lobby-sec {
+        border-radius: 8px !important;
+        background: #171a22 !important;
+        border: 1px solid rgba(201, 162, 82, 0.26) !important;
+        color: var(--ar-ob-text) !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #login-screen .auth-pw-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--ar-ob-muted) !important;
+      }
+
+      /* Shared Back Button & Arcane Combat Guide */
+      .modal-back-btn {
+        border-radius: 8px !important;
+        border: 1px solid rgba(201, 162, 82, 0.36) !important;
+        background: linear-gradient(180deg, #1e212a 0%, #14161c 100%) !important;
+        color: #efe9dc !important;
+        box-shadow: none !important;
+        outline: none !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        letter-spacing: 0.06em !important;
+        transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+      }
+      .modal-back-btn:hover {
+        border-color: rgba(226, 194, 120, 0.72) !important;
+        background: linear-gradient(180deg, #272b36 0%, #1a1d26 100%) !important;
+      }
+      #tutorial-overlay .tutorial-card,
+      #gameover-screen .gameover-split-box {
+        background: linear-gradient(168deg, rgba(20, 23, 30, 0.975), rgba(10, 12, 16, 0.985)) !important;
+        border: 1px solid rgba(201, 162, 82, 0.36) !important;
+        border-radius: 14px !important;
+        box-shadow: 0 26px 64px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(226, 194, 120, 0.12) !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      }
+      #tutorial-overlay:not(.hidden) .tutorial-card,
+      #gameover-screen:not(.hidden) .gameover-split-box,
+      #login-screen:not(.hidden) .auth-gate-shell {
+        animation: obsiModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #tutorial-overlay #tutorial-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-family: 'Cinzel', Georgia, serif !important;
+        font-size: clamp(15px, 2.2vw, 19px) !important;
+        letter-spacing: 0.08em !important;
+        color: #efe9dc !important;
+      }
+      #tutorial-overlay .tutorial-head {
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(201, 162, 82, 0.2);
+      }
+      #tutorial-overlay .tutorial-item {
+        background: rgba(11, 13, 18, 0.85) !important;
+        border: 1px solid rgba(201, 162, 82, 0.18) !important;
+        border-left: 2px solid rgba(201, 162, 82, 0.56) !important;
+        border-radius: 8px !important;
+        color: #d7d1c4 !important;
+      }
+      #tutorial-overlay .tutorial-item > strong {
+        color: #e2c278 !important;
+        font-weight: 700;
+        display: block;
+        margin-bottom: 3px;
+      }
+      #tutorial-overlay .tutorial-item span strong {
+        color: #f3dfb0 !important;
+        font-weight: 600;
+        display: inline;
+      }
+      #login-screen {
+        background:
+          radial-gradient(circle at 50% 24%, rgba(201, 162, 82, 0.1), transparent 46%),
+          radial-gradient(circle at 50% 80%, rgba(88, 50, 142, 0.16), transparent 54%),
+          #06080e !important;
+      }
+
+      /* Post-Match Modal Polish */
+      #gameover-screen .go-title {
+        font-family: 'Cinzel', Georgia, serif !important;
+        letter-spacing: 0.08em !important;
+      }
+      #gameover-screen .reward-banner {
+        background: rgba(11, 13, 18, 0.85) !important;
+        border: 1px solid rgba(201, 162, 82, 0.28) !important;
+        border-radius: 10px !important;
+      }
+      #gameover-screen .reward-title {
+        color: #e2c278 !important;
+        letter-spacing: 0.08em;
+      }
+      #gameover-screen .go-stats {
+        background: rgba(11, 13, 18, 0.72) !important;
+        border: 1px solid rgba(201, 162, 82, 0.18) !important;
+        border-radius: 10px !important;
+        font-variant-numeric: tabular-nums;
+      }
+      #gameover-screen .go-victory-emblem {
+        background: rgba(201, 162, 82, 0.07) !important;
+        border: 1px solid rgba(201, 162, 82, 0.28) !important;
+        border-radius: 10px !important;
+      }
+
+      /* In-Match HUD — Matte Obsidian & Antique Brass (Zero Backdrop Blur for 60 FPS GPU Lock) */
+      .hud-stats-card,
+      body.in-match .hud-stats-card,
+      body[data-state="playing"] .hud-stats-card {
+        background: rgba(12, 14, 19, 0.88) !important;
+        border: 1px solid rgba(201, 162, 82, 0.34) !important;
+        border-radius: 10px !important;
+        padding: 7px 9px !important;
+        gap: 5px !important;
+      }
+      .hud-stats-card .bar-label {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+        color: #e6dfd1;
+      }
+      .hud-svg-ico {
+        display: inline-block;
+        flex-shrink: 0;
+        vertical-align: middle;
+      }
+      .bar-track {
+        position: relative;
+        height: 8px !important;
+        border-radius: 4px !important;
+        background: rgba(5, 6, 9, 0.82) !important;
+        border: 1px solid rgba(201, 162, 82, 0.18) !important;
+        overflow: hidden;
+      }
+      #hp-bar-trail {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, rgba(251, 191, 36, 0.82), rgba(254, 243, 199, 0.9));
+        transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 1;
+      }
+      #hp-bar-fill {
+        position: relative;
+        z-index: 2;
+        background: linear-gradient(90deg, #b91c1c, #ef4444 65%, #f87171) !important;
+        transition: width 0.09s ease-out !important;
+      }
+      #mana-bar-fill {
+        background: linear-gradient(90deg, #1d4ed8, #38bdf8 80%, #7dd3fc) !important;
+      }
+      #stamina-bar-fill {
+        background: linear-gradient(90deg, #a16207, #d97706 58%, #f2d084) !important;
+      }
+
+      .storm-badge,
+      body.in-match .storm-badge,
+      body[data-state="playing"] .storm-badge {
+        background: rgba(12, 14, 19, 0.88) !important;
+        border: 1px solid rgba(201, 162, 82, 0.36) !important;
+        border-radius: 8px !important;
+        color: #efe9dc !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        font-variant-numeric: tabular-nums;
+      }
+      .hud-status-pill,
+      body.in-match .hud-status-pill,
+      body[data-state="playing"] .hud-status-pill {
+        background: rgba(12, 14, 19, 0.88) !important;
+        border: 1px solid rgba(201, 162, 82, 0.34) !important;
+        border-radius: 8px !important;
+        color: #d7d1c4 !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      .hud-status-pill strong {
+        color: #e8c77b !important;
+      }
+      #fps-counter {
+        background: rgba(10, 12, 16, 0.78) !important;
+        border: 1px solid rgba(148, 163, 184, 0.18) !important;
+        border-radius: 6px !important;
+        font-size: 9px !important;
+        font-weight: 700 !important;
+        color: #94a3b8 !important;
+        padding: 2px 6px !important;
+      }
+      .hud-tool,
+      body.in-match .hud-tool,
+      body[data-state="playing"] .hud-tool {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px;
+        min-height: 30px !important;
+        background: rgba(14, 16, 22, 0.88) !important;
+        border: 1px solid rgba(201, 162, 82, 0.28) !important;
+        border-radius: 7px !important;
+        color: #e6dfd1 !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.03em;
+      }
+      .hud-tool:active {
+        transform: scale(0.95);
+        border-color: rgba(226, 194, 120, 0.65) !important;
+      }
+      #btn-pause {
+        min-width: 34px !important;
+        width: 34px;
+        height: 30px;
+        padding: 0 !important;
+      }
+      #btn-quick-comms {
+        min-width: 32px !important;
+        padding: 0 7px !important;
+      }
+
+      /* Obsidian-Rimmed Elemental Skill Medallions */
+      .action-btn,
+      body.in-match .action-btn,
+      body[data-state="playing"] .action-btn {
+        border: 1.5px solid rgba(201, 162, 82, 0.56) !important;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 240, 200, 0.26) !important;
+        transition: transform 0.08s ease, border-color 0.14s ease, filter 0.14s ease;
+      }
+      .action-btn:active {
+        transform: scale(0.92) !important;
+        border-color: rgba(242, 214, 145, 0.92) !important;
+      }
+      #btn-sword {
+        background: radial-gradient(circle at 35% 24%, #b91c1c 0%, #5c101b 68%, #1d090e 100%) !important;
+        border-color: rgba(248, 113, 113, 0.72) !important;
+      }
+      #btn-spell {
+        background: radial-gradient(circle at 35% 24%, #0284c7 0%, #103266 68%, #071226 100%) !important;
+        border-color: rgba(125, 211, 252, 0.68) !important;
+      }
+      #btn-mana {
+        background: radial-gradient(circle at 35% 24%, #0891b2 0%, #0e3a50 68%, #061822 100%) !important;
+        border-color: rgba(103, 232, 249, 0.62) !important;
+      }
+      #btn-dash {
+        background: radial-gradient(circle at 35% 24%, #059669 0%, #0b4135 68%, #051c17 100%) !important;
+        border-color: rgba(110, 231, 183, 0.64) !important;
+      }
+      #btn-art {
+        background: radial-gradient(circle at 35% 24%, #7e22ce 0%, #3b1160 68%, #180828 100%) !important;
+        border-color: rgba(216, 180, 254, 0.72) !important;
+      }
+      #btn-super {
+        background: radial-gradient(circle at 35% 24%, #b45309 0%, #532609 68%, #211005 100%) !important;
+        border-color: rgba(251, 191, 36, 0.68) !important;
+      }
+      .action-btn .btn-name {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        letter-spacing: 0.05em;
+        color: #f7f3ea;
+      }
+      .action-btn .btn-sub {
+        color: rgba(239, 233, 220, 0.78);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Quick-Use & 5-Slot Fanout — Obsidian & Brass */
+      #btn-quick-use,
+      body.in-match #btn-quick-use,
+      body[data-state="playing"] #btn-quick-use {
+        background: radial-gradient(circle at 35% 25%, #232732 0%, #111319 72%) !important;
+        border: 1.5px solid rgba(201, 162, 82, 0.54) !important;
+        color: #efe9dc !important;
+      }
+      #btn-quick-use-expand,
+      .inventory-slot,
+      body.in-match #btn-quick-use-expand,
+      body.in-match .inventory-slot {
+        background: rgba(14, 16, 22, 0.92) !important;
+        border: 1px solid rgba(201, 162, 82, 0.34) !important;
+        color: #efe9dc !important;
+      }
+      #joystick-zone,
+      body.in-match #joystick-zone,
+      body[data-state="playing"] #joystick-zone {
+        background: rgba(12, 14, 19, 0.44) !important;
+        border: 1.5px solid rgba(201, 162, 82, 0.34) !important;
+      }
+      #joystick-stick {
+        background: radial-gradient(circle at 34% 28%, #efe4cc 0%, #b89858 58%, #5e4b28 100%) !important;
+        border: 1.5px solid rgba(255, 245, 218, 0.65) !important;
+      }
+      #toast-msg {
+        background: rgba(12, 14, 19, 0.95) !important;
+        border: 1px solid rgba(201, 162, 82, 0.42) !important;
+        border-radius: 9px !important;
+        color: #efe9dc !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #tutorial-overlay:not(.hidden) .tutorial-card,
+        #gameover-screen:not(.hidden) .gameover-split-box,
+        #login-screen:not(.hidden) .auth-gate-shell {
+          animation: none !important;
+        }
+        #hp-bar-trail {
+          transition: none !important;
+        }
+      }
     </style>
   </head>
   <body>
@@ -6388,16 +6811,17 @@
           <div id="hud-stats-card" class="hud-stats-card">
             <div class="bar-wrapper">
               <div class="bar-label">
-                <span style="color: #fca5a5; display: inline-flex; align-items: center; gap: 3px;">❤️ HP</span>
+                <span style="color: #fca5a5; display: inline-flex; align-items: center; gap: 4px;"><svg class="hud-svg-ico" viewBox="0 0 24 24" width="11" height="11" fill="#f87171" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.1C.8 8.3 2.9 4.5 6.8 4.5c2.2 0 3.9 1.2 5.2 2.9 1.3-1.7 3-2.9 5.2-2.9 3.9 0 6 3.8 4.4 7.4C19.5 16.3 12 21 12 21z"/></svg>HP</span>
                 <span><span id="hp-text">140 / 140</span><span id="shield-text"></span></span>
               </div>
               <div id="hp-bar-track" class="bar-track" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="140" aria-valuenow="140">
+                <div id="hp-bar-trail" aria-hidden="true"></div>
                 <div id="hp-bar-fill"></div>
               </div>
             </div>
             <div class="bar-wrapper">
               <div class="bar-label">
-                <span style="color: #93c5fd; display: inline-flex; align-items: center; gap: 3px;">💧 MP</span>
+                <span style="color: #93c5fd; display: inline-flex; align-items: center; gap: 4px;"><svg class="hud-svg-ico" viewBox="0 0 24 24" width="11" height="11" fill="#60a5fa" aria-hidden="true"><path d="M12 2.6S5.5 10.2 5.5 14.8a6.5 6.5 0 1 0 13 0C18.5 10.2 12 2.6 12 2.6z"/></svg>MP</span>
                 <span id="mana-text">88 / 88</span>
               </div>
               <div id="mana-bar-track" class="bar-track" role="progressbar" aria-label="Mana" aria-valuemin="0" aria-valuemax="88" aria-valuenow="88">
@@ -6405,8 +6829,8 @@
               </div>
             </div>
             <div class="bar-wrapper" id="stamina-wrapper">
-              <div class="bar-label"><span style="color:#fde68a">⚡ STAMINA</span><span id="stamina-text">100</span></div>
-              <div id="stamina-bar-track" class="bar-track" role="progressbar" aria-label="Sprint stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="stamina-bar-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#d97706,#fde68a);transition:width 0.12s"></div></div>
+              <div class="bar-label"><span style="color:#ebd28b; display: inline-flex; align-items: center; gap: 4px;"><svg class="hud-svg-ico" viewBox="0 0 24 24" width="11" height="11" fill="#e2c278" aria-hidden="true"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10"/></svg>STAMINA</span><span id="stamina-text">100</span></div>
+              <div id="stamina-bar-track" class="bar-track" role="progressbar" aria-label="Sprint stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="stamina-bar-fill" style="height:100%;width:100%;transition:width 0.12s"></div></div>
             </div>
           </div>
 
@@ -6422,14 +6846,14 @@
                 <span class="hud-pill-sep">|</span>
                 <span>ALIVE: <strong id="hud-alive-compact">50</strong></span>
               </div>
-              <button type="button" id="btn-pause" class="interactive hud-tool" data-ar-click="togglePause" aria-label="Pause game">⏸</button>
+              <button type="button" id="btn-pause" class="interactive hud-tool" data-ar-click="togglePause" aria-label="Pause game"><svg class="hud-svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
             </div>
             <div class="hud-map-actions">
               <div id="fps-counter" role="status" aria-label="Live frame rate, draw calls, and frame breakdown">60 FPS · 3D · S:0 D:0 H:0</div>
-              <button type="button" id="btn-zoom-toggle" class="interactive hud-tool" data-ar-click="toggleZoom" style="background: rgba(30,41,59,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 3px 8px; font-size: 10px; color: #cbd5e1; font-weight: 700; cursor: pointer; white-space: nowrap;">🔍 Auto</button>
-              <button type="button" id="btn-expand-map" class="interactive hud-tool" data-ar-click="toggleMapExpand" aria-expanded="false" aria-label="Expand island map" style="background: rgba(30,41,59,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 3px 8px; font-size: 10px; color: #cbd5e1; font-weight: 700; cursor: pointer; white-space: nowrap;">🗺️ Map</button>
-              <button type="button" id="btn-ping" class="interactive hud-tool" data-ar-click="pingAtAim" aria-label="Place waypoint ahead" title="Ping ahead">📍 Ping</button>
-              <button type="button" id="btn-quick-comms" class="interactive hud-tool" data-ar-click="toggleQuickCommsWheel" aria-label="Quick tactical comms" title="Squad Quick Comms">💬</button>
+              <button type="button" id="btn-zoom-toggle" class="interactive hud-tool" data-ar-click="toggleZoom" style="font-size: 10px; cursor: pointer; white-space: nowrap;"><svg class="hud-svg-ico" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>Auto</button>
+              <button type="button" id="btn-expand-map" class="interactive hud-tool" data-ar-click="toggleMapExpand" aria-expanded="false" aria-label="Expand island map" style="font-size: 10px; cursor: pointer; white-space: nowrap;"><svg class="hud-svg-ico" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>Map</button>
+              <button type="button" id="btn-ping" class="interactive hud-tool" data-ar-click="pingAtAim" aria-label="Place waypoint ahead" title="Ping ahead"><svg class="hud-svg-ico" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Ping</button>
+              <button type="button" id="btn-quick-comms" class="interactive hud-tool" data-ar-click="toggleQuickCommsWheel" aria-label="Quick tactical comms" title="Squad Quick Comms"><svg class="hud-svg-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
             </div>
           </div>
         </div>
@@ -6588,9 +7012,9 @@
           <div class="auth-gate-head">
             <div>
               <div id="login-title" class="auth-gate-title">ARCANE ROYALE</div>
-              <div style="font-size: 10px; color: #94a3b8; font-weight: 700; letter-spacing: 0.7px;">SURVIVE &bull; SQUAD UP &bull; ASCEND</div>
+              <div style="font-size: 10px; color: #9b9384; font-weight: 700; letter-spacing: 0.14em;">SURVIVE &bull; SQUAD UP &bull; ASCEND</div>
             </div>
-            <span id="sandbox-mode-badge" class="sandbox-badge">⚡ Sandbox Mode · Local Save</span>
+            <span id="sandbox-mode-badge" class="sandbox-badge"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10"/></svg>Sandbox Mode · Local Save</span>
           </div>
 
           <div class="auth-tab-bar" role="tablist" aria-label="Authentication mode">
@@ -6601,8 +7025,8 @@
           <div id="auth-error-msg" class="auth-inline-error hidden" role="alert">
             <div id="auth-error-text"></div>
             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 7px;">
-              <button type="button" id="btn-auth-copy-debug-md" class="btn-lobby-sec" data-ar-click="copyDebugLogUI" style="min-height: 26px; padding: 3px 9px; font-size: 10.5px; border-color: rgba(168, 85, 247, 0.55); color: #e9d5ff;">📋 Copy Log (.md)</button>
-              <button type="button" id="btn-auth-download-debug-md" class="btn-lobby-sec" data-ar-click="downloadDebugLogUI" style="min-height: 26px; padding: 3px 9px; font-size: 10.5px; border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7;">⬇️ Download .md</button>
+              <button type="button" id="btn-auth-copy-debug-md" class="btn-lobby-sec" data-ar-click="copyDebugLogUI" style="min-height: 28px; padding: 3px 9px; font-size: 10.5px;">Copy Log (.md)</button>
+              <button type="button" id="btn-auth-download-debug-md" class="btn-lobby-sec" data-ar-click="downloadDebugLogUI" style="min-height: 28px; padding: 3px 9px; font-size: 10.5px;">Download .md</button>
             </div>
           </div>
           <div id="auth-info-msg" class="auth-inline-info hidden" role="status"></div>
@@ -6612,10 +7036,10 @@
             <input type="email" id="auth-signin-email" class="auth-input" autocomplete="email" placeholder="Email address" aria-label="Email address" data-ar-enter="authSubmitSignIn" />
             <div class="auth-input-wrap">
               <input type="password" id="auth-signin-password" class="auth-input" autocomplete="current-password" placeholder="Password (6+ characters)" aria-label="Password" data-ar-enter="authSubmitSignIn" />
-              <button type="button" class="auth-pw-toggle" data-ar-click="togglePasswordVis" data-ar-arg="auth-signin-password" aria-label="Show or hide password">👁</button>
+              <button type="button" class="auth-pw-toggle" data-ar-click="togglePasswordVis" data-ar-arg="auth-signin-password" aria-label="Show or hide password"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
             <button type="button" class="auth-link-btn" data-ar-click="authForgotPassword">Forgot Password?</button>
-            <button type="button" id="btn-auth-signin" class="btn-lobby-main" data-ar-click="authSubmitSignIn" style="width: 100%; justify-content: center; padding: 10px; font-size: 13.5px;">SIGN IN &amp; ENTER ARENA</button>
+            <button type="button" id="btn-auth-signin" class="btn-lobby-main" data-ar-click="authSubmitSignIn" style="width: 100%; justify-content: center; padding: 10px; font-size: 13px;">SIGN IN &amp; ENTER ARENA</button>
           </div>
 
           <!-- Create Account Tab -->
@@ -6624,27 +7048,27 @@
             <input type="email" id="auth-signup-email" class="auth-input" autocomplete="email" placeholder="Email address" aria-label="Email address" />
             <div class="auth-input-wrap">
               <input type="password" id="auth-signup-password" class="auth-input" autocomplete="new-password" placeholder="Password (6+ chars)" aria-label="Password" />
-              <button type="button" class="auth-pw-toggle" data-ar-click="togglePasswordVis" data-ar-arg="auth-signup-password" aria-label="Show or hide password">👁</button>
+              <button type="button" class="auth-pw-toggle" data-ar-click="togglePasswordVis" data-ar-arg="auth-signup-password" aria-label="Show or hide password"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
             <div class="auth-input-wrap">
               <input type="password" id="auth-signup-confirm" class="auth-input" autocomplete="new-password" placeholder="Confirm Password" aria-label="Confirm Password" data-ar-enter="authSubmitSignUp" />
-              <button type="button" class="auth-pw-toggle" data-ar-click="togglePasswordVis" data-ar-arg="auth-signup-confirm" aria-label="Show or hide confirm password">👁</button>
+              <button type="button" class="auth-pw-toggle" data-ar-click="togglePasswordVis" data-ar-arg="auth-signup-confirm" aria-label="Show or hide confirm password"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
-            <button type="button" id="btn-auth-signup" class="btn-lobby-main auth-span-2" data-ar-click="authSubmitSignUp" style="width: 100%; justify-content: center; padding: 10px; font-size: 13.5px;">CREATE ACCOUNT &amp; PLAY</button>
+            <button type="button" id="btn-auth-signup" class="btn-lobby-main auth-span-2" data-ar-click="authSubmitSignUp" style="width: 100%; justify-content: center; padding: 10px; font-size: 13px;">CREATE ACCOUNT &amp; PLAY</button>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 8px; color: #64748b; font-size: 10px; font-weight: 800;">
-            <span style="flex: 1; height: 1px; background: rgba(148,163,184,0.2);"></span>
+          <div style="display: flex; align-items: center; gap: 8px; color: #7a7368; font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em;">
+            <span style="flex: 1; height: 1px; background: rgba(201,162,82,0.2);"></span>
             <span>QUICK ACCESS</span>
-            <span style="flex: 1; height: 1px; background: rgba(148,163,184,0.2);"></span>
+            <span style="flex: 1; height: 1px; background: rgba(201,162,82,0.2);"></span>
           </div>
 
           <div class="auth-alt-row" style="grid-template-columns: 1fr;">
-            <button type="button" id="btn-enter-sandbox" class="btn-lobby-main" data-ar-click="authEnterSandbox" style="width: 100%; justify-content: center; padding: 10px 12px; font-size: 13px; background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(110,231,183,0.65);">⚡ Enter Arena (Local Sandbox)</button>
+            <button type="button" id="btn-enter-sandbox" class="btn-lobby-main" data-ar-click="authEnterSandbox" style="width: 100%; justify-content: center; padding: 10px 12px; font-size: 12.5px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10"/></svg>Enter Arena (Local Sandbox)</button>
           </div>
           <div class="auth-alt-row">
-            <button type="button" id="btn-auth-guest" class="btn-lobby-sec" data-ar-click="authPlayAsGuest" style="justify-content: center; padding: 9px 8px; font-size: 12px; border-color: rgba(168,85,247,0.5); color: #e9d5ff;">👤 Play as Guest</button>
-            <button type="button" id="btn-auth-google" class="btn-lobby-sec" data-ar-click="authSignInGoogle" style="justify-content: center; padding: 9px 8px; font-size: 12px; border-color: rgba(56,189,248,0.5); color: #bae6fd;">🔐 Google Sign-In</button>
+            <button type="button" id="btn-auth-guest" class="btn-lobby-sec" data-ar-click="authPlayAsGuest" style="justify-content: center; padding: 9px 8px; font-size: 12px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>Play as Guest</button>
+            <button type="button" id="btn-auth-google" class="btn-lobby-sec" data-ar-click="authSignInGoogle" style="justify-content: center; padding: 9px 8px; font-size: 12px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Google Sign-In</button>
           </div>
         </div>
       </div>
@@ -7064,9 +7488,9 @@
 
             <!-- Victory Crest (shown on Victory Royale when Kill Cam is hidden) -->
             <div id="go-victory-emblem" class="go-victory-emblem hidden">
-              <div style="font-size: 38px;">👑</div>
-              <strong style="font-size: 15px; color: #fde68a;">ARENA CROWN SECURED</strong>
-              <span style="font-size: 12px; color: #cbd5e1;">Outlasted 49 rivals across the collapsing storm.</span>
+              <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#e2c278" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18l-1.5-10-4.5 4L12 5l-3 7-4.5-4L3 18z"/><line x1="5" y1="21" x2="19" y2="21"/></svg>
+              <strong style="font-size: 15px; color: #f2dfb0; font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.08em;">ARENA CROWN SECURED</strong>
+              <span style="font-size: 12px; color: #c7bfb0;">Outlasted 49 rivals across the collapsing storm.</span>
             </div>
           </div>
 
@@ -7632,7 +8056,7 @@
       <div id="tutorial-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" style="z-index: 230;">
         <div class="tutorial-card">
           <div class="tutorial-head">
-            <h2 id="tutorial-title" style="font-size: 18px; font-weight: 900; color: #38bdf8; letter-spacing: 0.04em; margin: 0;">📜 ARCANE COMBAT GUIDE</h2>
+            <h2 id="tutorial-title" style="margin: 0;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#e2c278" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>ARCANE COMBAT GUIDE</h2>
             <button type="button" class="modal-back-btn" style="width: auto; min-height: 40px; padding: 0 14px;" data-ar-click="dismissTutorial">← BACK</button>
           </div>
           <div class="tutorial-grid">
@@ -7641,7 +8065,7 @@
             <div class="tutorial-item"><strong>Dash &amp; Jump Pads</strong><span>Tap <strong>DASH</strong> to burst forward with brief invulnerability, or step onto glowing cyan <strong>Arcane Jump Pads</strong> on island ridges to launch airborne.</span></div>
             <div class="tutorial-item"><strong>Elemental Reactions</strong><span>Combine <strong>Fire</strong>, <strong>Water</strong>, and <strong>Dark</strong> abilities within 4s to trigger Vaporize, Shadowflame, and Abyssal Undertow combos.</span></div>
             <div class="tutorial-item"><strong>Quick-Use &amp; inventory fan</strong><span>Tap Quick-Use (auto-prioritizes Heal &lt;70% HP or Mana &lt;40% MP) or tap <strong>▲</strong> to fan out all 5 loot items.</span></div>
-            <div class="tutorial-item"><strong>Sprint &amp; Bounty Crown</strong><span>Move for 1.5s to auto-sprint free, or hold <strong>SPRINT</strong>. Fighters with 3+ elims wear a golden <strong>👑</strong> crown worth 2x Coins &amp; +75 XP.</span></div>
+            <div class="tutorial-item"><strong>Sprint &amp; Bounty Crown</strong><span>Move for 1.5s to auto-sprint free, or hold <strong>SPRINT</strong>. Fighters with 3+ elims wear a golden <svg viewBox="0 0 24 24" width="13" height="13" fill="#e2c278" style="vertical-align:-2px;" aria-hidden="true"><path d="M3 18L2 7l5.5 4.5L12 5l4.5 6.5L22 7l-1 11H3z"/></svg> crown worth 2x Coins &amp; +75 XP.</span></div>
             <div class="tutorial-item"><strong>Minimap &amp; quick-pings</strong><span>Double-tap the minimap to quick-ping · Tap <strong>Map</strong> then tap the island to pin · Tap <strong>×</strong> on the waypoint bar to clear.</span></div>
             <div class="tutorial-item"><strong>Survive &amp; adapt</strong><span>Stay inside the safe zone, watch biome weather, and spend XP between matches on 25-tier permanent upgrades.</span></div>
           </div>
@@ -18864,23 +19288,33 @@
 
           CTX.restore();
           CTX.save();
-          CTX.strokeStyle = isMapExpanded ? 'rgba(103, 232, 249, 0.28)' : 'rgba(168, 85, 247, 0.25)';
+          // Matte Obsidian outer bevel + Antique Brass hairline frame + etched corner ticks
+          CTX.strokeStyle = 'rgba(10, 12, 16, 0.85)';
           CTX.lineWidth = isMapExpanded ? 6 : 4;
           CTX.strokeRect(mapX, mapY, mapSize, mapSize);
-          CTX.strokeStyle = isMapExpanded ? '#67e8f9' : '#a855f7';
-          CTX.lineWidth = isMapExpanded ? 2.5 : 1.5;
+          CTX.strokeStyle = isMapExpanded ? '#e2c278' : 'rgba(201, 162, 82, 0.72)';
+          CTX.lineWidth = isMapExpanded ? 2 : 1.3;
           CTX.strokeRect(mapX, mapY, mapSize, mapSize);
+          const tick = isMapExpanded ? 14 : 8;
+          CTX.strokeStyle = '#f2dfb0';
+          CTX.lineWidth = isMapExpanded ? 2.4 : 1.6;
+          CTX.beginPath();
+          CTX.moveTo(mapX, mapY + tick); CTX.lineTo(mapX, mapY); CTX.lineTo(mapX + tick, mapY);
+          CTX.moveTo(mapX + mapSize - tick, mapY); CTX.lineTo(mapX + mapSize, mapY); CTX.lineTo(mapX + mapSize, mapY + tick);
+          CTX.moveTo(mapX, mapY + mapSize - tick); CTX.lineTo(mapX, mapY + mapSize); CTX.lineTo(mapX + tick, mapY + mapSize);
+          CTX.moveTo(mapX + mapSize - tick, mapY + mapSize); CTX.lineTo(mapX + mapSize, mapY + mapSize); CTX.lineTo(mapX + mapSize, mapY + mapSize - tick);
+          CTX.stroke();
           if (!isMapExpanded && Game.player) {
             const regionLabel = getRegionName(Game.player.x, Game.player.y).toUpperCase();
             const alignRight = mapX + mapSize * 0.5 > window.innerWidth * 0.5;
             const labelX = alignRight ? mapX + mapSize : mapX;
-            CTX.font = '800 9px system-ui, sans-serif';
+            CTX.font = '800 9px "Plus Jakarta Sans", system-ui, sans-serif';
             CTX.textAlign = alignRight ? 'right' : 'left';
             CTX.lineJoin = 'round';
-            CTX.strokeStyle = 'rgba(2, 6, 23, 0.9)';
-            CTX.lineWidth = 2.5;
+            CTX.strokeStyle = 'rgba(8, 10, 14, 0.92)';
+            CTX.lineWidth = 2.8;
             CTX.strokeText(regionLabel, labelX, mapY + mapSize + 13);
-            CTX.fillStyle = '#e2e8f0';
+            CTX.fillStyle = '#e2c278';
             CTX.fillText(regionLabel, labelX, mapY + mapSize + 13);
           }
           CTX.restore();
@@ -21827,6 +22261,7 @@
 
         init() {
           this.hpBar = document.getElementById('hp-bar-fill');
+          this.hpTrail = document.getElementById('hp-bar-trail');
           this.manaBar = document.getElementById('mana-bar-fill');
           this.hpText = document.getElementById('hp-text');
           this.manaText = document.getElementById('mana-text');
@@ -21884,6 +22319,9 @@
           if (_hudCache.hpWidth !== wStr) {
             _hudCache.hpWidth = wStr;
             UI_ELEMENTS.hpBar.style.width = wStr;
+            if (UI_ELEMENTS.hpTrail) {
+              UI_ELEMENTS.hpTrail.style.width = wStr;
+            }
           }
           const hpCrit = hpPercent < 20;
           if (_hudCache.hpCrit !== hpCrit) {
