@@ -31,7 +31,11 @@
     <script type="module" src="/src/game/matchPerfEngine.ts"></script>
     <script type="module" src="/src/game/floatingDamageText.ts"></script>
     <script type="module" src="/src/game/resourcePack.ts"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <script type="module" src="/src/game/creditsModal.ts"></script>
+    <script type="module" src="/src/game/lobbyIdle.ts"></script>
     <style>
       * {
         box-sizing: border-box;
@@ -5193,28 +5197,83 @@
         gap: 6px !important;
         padding: max(4px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)) !important;
       }
+      /* =====================================================================
+         MATTE OBSIDIAN & ANTIQUE BRASS LOBBY & NAVIGATION DESIGN SYSTEM
+         (Scoped strictly to #lobby-screen so In-Match HUD remains untouched)
+         ===================================================================== */
+      #lobby-screen {
+        --ob-canvas: #0b0c0f;
+        --ob-surface: #14161b;
+        --ob-surface-hi: #1b1e25;
+        --ob-inset: #0e1014;
+        --ob-border: #2a2722;
+        --ob-border-hi: #423a2d;
+        --ob-brass-dim: #735c33;
+        --ob-brass: #c9a252;
+        --ob-brass-hi: #e2c278;
+        --ob-text: #ede8dd;
+        --ob-muted: #9a9386;
+        --ob-hero-tint: rgba(201, 162, 82, 0.14);
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background:
+          radial-gradient(ellipse 68% 58% at 50% 44%, var(--ob-hero-tint) 0%, rgba(11, 12, 15, 0.88) 54%, #07080a 100%) !important;
+        color: var(--ob-text);
+      }
       #lobby-screen.hidden {
         display: none !important;
       }
+      #lobby-screen button:focus-visible {
+        outline: 2px solid var(--ob-brass) !important;
+        outline-offset: 2px !important;
+      }
+      #lobby-screen svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      #lobby-screen.is-frozen,
+      #lobby-screen.is-frozen *,
+      #lobby-screen.is-frozen *::before,
+      #lobby-screen.is-frozen *::after {
+        animation-play-state: paused !important;
+        transition: none !important;
+      }
+      @keyframes obsiHaloPulse {
+        0%, 100% { transform: scale(1); opacity: 0.92; }
+        50% { transform: scale(1.018); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #lobby-screen .showcase-avatar-ring,
+        #lobby-screen .hero-portrait-img {
+          animation: none !important;
+        }
+      }
+
+      /* Top Utility Bar: Unboxed Currency Readouts + Controls */
       .lobby-topbar {
-        height: 42px !important;
-        max-height: 44px !important;
-        min-height: 36px !important;
+        height: 44px !important;
+        max-height: 46px !important;
+        min-height: 40px !important;
         display: flex !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
         justify-content: space-between !important;
-        gap: 6px !important;
-        padding: 0 8px !important;
+        gap: 8px !important;
+        padding: 0 10px !important;
+        background: rgba(14, 15, 19, 0.92) !important;
+        border: none !important;
+        border-bottom: 1px solid var(--ob-border) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
         overflow: hidden;
       }
       .lobby-currency-strip {
         display: flex !important;
         align-items: center !important;
         justify-content: flex-start !important;
-        gap: 6px !important;
-        font-size: clamp(10.5px, 2.4vw, 12px) !important;
-        font-weight: 800;
+        gap: 10px !important;
+        font-size: clamp(11px, 2.4vw, 12.5px) !important;
+        font-weight: 700;
+        color: var(--ob-text);
         white-space: nowrap !important;
         flex: 0 1 auto !important;
         width: auto !important;
@@ -5222,65 +5281,131 @@
         padding-top: 0 !important;
         order: 0 !important;
         min-width: 0;
+        overflow: hidden;
       }
-      .lobby-curr-pill {
+      .lobby-curr-item {
         display: inline-flex;
         align-items: center;
-        gap: 3px;
-        padding: 2px 7px;
-        border-radius: 999px;
-        background: rgba(15, 23, 42, 0.82);
-        border: 1px solid rgba(148, 163, 184, 0.22);
+        gap: 5px;
+        padding: 0;
+        background: transparent;
+        border: none;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+        color: var(--ob-text);
+      }
+      .lobby-curr-item svg {
+        color: var(--ob-brass);
+      }
+      .lobby-curr-sep {
+        color: #464138;
+        font-size: 11px;
+        user-select: none;
       }
       .lobby-topbar-actions {
         display: flex !important;
         align-items: center !important;
         justify-content: flex-end !important;
-        gap: 4px !important;
+        gap: 5px !important;
         flex-shrink: 0;
       }
+      .lobby-idle-status {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ob-brass-hi);
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        padding-right: 4px;
+      }
+      .lobby-idle-status.hidden {
+        display: none !important;
+      }
       .lobby-status-dot {
-        width: 9px;
-        height: 9px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        background: #fbbf24;
-        box-shadow: 0 0 8px rgba(251, 191, 36, 0.75);
+        background: #b8954c;
+        box-shadow: none;
         flex-shrink: 0;
         display: inline-block;
         margin-right: 2px;
       }
-      .lobby-status-dot.online { background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.8); }
-      .lobby-status-dot.offline { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.8); }
+      .lobby-status-dot.online { background: #5ea880; box-shadow: none; }
+      .lobby-status-dot.offline { background: #b85d5d; box-shadow: none; }
       .lobby-icon-btn {
-        width: 30px !important;
-        height: 30px !important;
-        min-width: 30px !important;
-        min-height: 30px !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         font-size: 13px !important;
-        border-radius: 8px !important;
+        border-radius: 3px !important;
+        background: var(--ob-surface) !important;
+        border: 1px solid var(--ob-border) !important;
+        color: var(--ob-text) !important;
+        box-shadow: none !important;
+        cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+      }
+      .lobby-icon-btn:hover {
+        border-color: var(--ob-brass-dim) !important;
+        background: var(--ob-surface-hi) !important;
+        color: var(--ob-brass-hi) !important;
       }
       .lobby-icon-btn.muted-active {
-        border-color: rgba(248, 113, 113, 0.65);
-        background: rgba(127, 29, 29, 0.45);
-        color: #fca5a5;
+        border-color: #8f4848 !important;
+        background: #231516 !important;
+        color: #e4a3a3 !important;
+      }
+      .lobby-freeze-btn {
+        height: 34px !important;
+        min-height: 34px !important;
+        min-width: 40px !important;
+        padding: 0 10px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        border-radius: 3px !important;
+        background: var(--ob-surface) !important;
+        border: 1px solid var(--ob-border-hi) !important;
+        color: var(--ob-text) !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.02em;
+        white-space: nowrap !important;
+        box-shadow: none !important;
+        cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+      }
+      .lobby-freeze-btn:hover {
+        border-color: var(--ob-brass) !important;
+        color: var(--ob-brass-hi) !important;
+      }
+      .lobby-freeze-btn.is-frozen {
+        background: #211c12 !important;
+        border-color: var(--ob-brass) !important;
+        color: var(--ob-brass-hi) !important;
       }
 
-      /* Landscape 3-Column Budget: Left (3 compact rows) | Center (Hero Stage) | Right (PLAY + Quick Tools) */
+      /* Landscape 3-Column Budget: Left | Center Hero Stage | Right Primary Dock */
       .lobby-shell-grid {
         display: grid !important;
-        grid-template-columns: minmax(0, 31fr) minmax(0, 41fr) minmax(0, 28fr) !important;
-        gap: 8px !important;
+        grid-template-columns: minmax(0, 30fr) minmax(0, 42fr) minmax(0, 28fr) !important;
+        gap: 12px !important;
         min-height: 0 !important;
         height: 100% !important;
         align-items: stretch !important;
+        padding: 4px 6px !important;
       }
       .lobby-left-panel {
         display: flex !important;
         flex-direction: column !important;
         justify-content: center !important;
-        gap: 6px !important;
+        gap: 8px !important;
         padding: 0 !important;
         background: transparent !important;
         border: none !important;
@@ -5289,8 +5414,8 @@
       }
       .lobby-quick-pills-row {
         display: grid;
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-        gap: 6px;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 8px;
         width: 100%;
         flex-shrink: 0;
       }
@@ -5299,143 +5424,214 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
-        padding: 6px 9px;
-        border-radius: 11px;
-        background: rgba(12, 19, 36, 0.88);
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        color: #f8fafc;
+        gap: 8px;
+        padding: 9px 12px;
+        border-radius: 3px;
+        background: var(--ob-surface);
+        border: 1px solid var(--ob-border);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        color: var(--ob-text);
         text-align: left;
         cursor: pointer;
-        transition: border-color 0.14s ease, transform 0.12s ease;
+        transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
         min-width: 0;
         flex-shrink: 0;
       }
-      .lobby-compact-pill:hover { border-color: rgba(56, 189, 248, 0.65); }
-      .lobby-compact-pill:active { transform: scale(0.98); }
+      .lobby-compact-pill:hover {
+        border-color: var(--ob-brass-dim);
+        background: var(--ob-surface-hi);
+      }
+      .lobby-compact-pill:active { transform: scale(0.985); }
       .lobby-profile-pill-main {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 3px;
         min-width: 0;
         flex: 1;
       }
       .lobby-profile-pill-top {
         display: flex;
-        align-items: center;
-        gap: 5px;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
         min-width: 0;
+      }
+      .lobby-brand-name,
+      html[data-device-profile="mobile-portrait"] .lobby-brand-name {
+        font-family: 'Cinzel', Georgia, 'Palatino Linotype', serif;
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--ob-text);
+        max-width: none !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .lobby-code-meta {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--ob-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
       .lobby-profile-pill-xp {
         display: flex;
         align-items: center;
-        gap: 5px;
-        font-size: 9.5px;
-        font-weight: 800;
-        color: #fde68a;
+        gap: 7px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--ob-brass);
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
       .lobby-mini-xp-track {
         flex: 1;
-        height: 4px;
-        border-radius: 99px;
-        background: rgba(30, 41, 59, 0.95);
+        height: 3px;
+        border-radius: 1px;
+        background: #23221f;
         overflow: hidden;
       }
       .lobby-mini-xp-fill {
         height: 100%;
-        background: linear-gradient(90deg, #f59e0b, #fde047);
+        background: var(--ob-brass);
+      }
+      .lobby-tile-heading {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ob-text);
+        white-space: nowrap;
+      }
+      .lobby-tile-heading svg {
+        color: var(--ob-brass);
+      }
+      .lobby-tile-sub {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--ob-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .missions-pill-badge {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 18px;
-        height: 18px;
+        min-width: 19px;
+        height: 19px;
         padding: 0 5px;
-        border-radius: 999px;
-        background: linear-gradient(135deg, #f59e0b, #fbbf24);
-        color: #090d16;
-        font-size: 10px;
-        font-weight: 900;
+        border-radius: 2px;
+        background: var(--ob-brass);
+        color: #11100d;
+        font-size: 10.5px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
         flex-shrink: 0;
       }
       .missions-pill-badge.hidden { display: none !important; }
 
-      /* Compact Single-Row Squad Pill */
+      /* Compact Squad Slab */
       .squad-compact-card {
         width: 100%;
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        padding: 6px 9px;
-        border-radius: 11px;
-        background: rgba(12, 19, 36, 0.88);
-        border: 1px solid rgba(168, 85, 247, 0.36);
+        gap: 7px;
+        padding: 9px 12px;
+        border-radius: 3px;
+        background: var(--ob-surface);
+        border: 1px solid var(--ob-border);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
         cursor: pointer;
         flex-shrink: 0;
+        transition: border-color 0.14s ease, background 0.14s ease;
+      }
+      .squad-compact-card:hover {
+        border-color: var(--ob-brass-dim);
+        background: var(--ob-surface-hi);
       }
       .squad-compact-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        font-size: 10px;
-        font-weight: 900;
-        color: #e2e8f0;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--ob-muted);
         white-space: nowrap;
       }
+      .squad-code-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 6px;
+        border-radius: 2px;
+        border: 1px solid var(--ob-border-hi);
+        background: var(--ob-inset);
+        color: var(--ob-brass-hi);
+        font-size: 10px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .squad-code-btn:hover { border-color: var(--ob-brass); }
       .squad-mini-row {
         display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 6px;
         min-height: 28px;
       }
       .squad-mini-avatar-wrap {
         position: relative;
-        width: 26px;
-        height: 26px;
-        border-radius: 7px;
-        background: rgba(15, 23, 42, 0.92);
-        border: 1px solid rgba(148, 163, 184, 0.32);
+        width: 28px;
+        height: 28px;
+        border-radius: 3px;
+        background: var(--ob-inset);
+        border: 1px solid var(--ob-border-hi);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
       }
-      .squad-mini-avatar-wrap.is-ready { border-color: #34d399; }
+      .squad-mini-avatar-wrap.is-ready { border-color: #5ea880; }
       .squad-mini-avatar-wrap img {
-        width: 22px;
-        height: 22px;
+        width: 24px;
+        height: 24px;
         object-fit: contain;
       }
       .squad-mini-crown {
         position: absolute;
-        top: -5px;
+        top: -6px;
         left: -4px;
-        font-size: 9px;
+        color: var(--ob-brass-hi);
+        display: flex;
         line-height: 1;
       }
       .squad-mini-dot {
         position: absolute;
         bottom: -2px;
         right: -2px;
-        width: 7px;
-        height: 7px;
+        width: 6px;
+        height: 6px;
         border-radius: 50%;
-        background: #fbbf24;
-        border: 1px solid #090d16;
+        background: var(--ob-brass);
+        border: 1px solid var(--ob-canvas);
       }
-      .squad-mini-dot.ready { background: #34d399; }
+      .squad-mini-dot.ready { background: #5ea880; }
       .squad-mini-add {
-        width: 26px;
-        height: 26px;
-        border-radius: 7px;
-        border: 1px dashed rgba(192, 132, 252, 0.55);
-        background: rgba(88, 28, 135, 0.18);
-        color: #d8b4fe;
-        font-size: 13px;
-        font-weight: 900;
+        width: 28px;
+        height: 28px;
+        border-radius: 3px;
+        border: 1px dashed #3d372c;
+        background: var(--ob-inset);
+        color: var(--ob-muted);
+        font-size: 14px;
+        font-weight: 600;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -5444,17 +5640,51 @@
 
       /* Center Hero Stage */
       .lobby-center-stage {
-        gap: 3px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px !important;
         padding: 0 !important;
         min-height: 0 !important;
         overflow: hidden;
       }
-      .showcase-carousel-row { gap: 10px !important; }
+      .showcase-carousel-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px !important;
+      }
+      .showcase-arrow-btn {
+        width: 38px !important;
+        height: 38px !important;
+        min-width: 38px !important;
+        min-height: 38px !important;
+        border-radius: 3px !important;
+        background: var(--ob-surface) !important;
+        border: 1px solid var(--ob-border-hi) !important;
+        color: var(--ob-brass-hi) !important;
+        box-shadow: none !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease;
+      }
+      .showcase-arrow-btn:hover {
+        border-color: var(--ob-brass) !important;
+        background: var(--ob-surface-hi) !important;
+      }
       .showcase-avatar-ring {
-        width: clamp(92px, 31dvh, 136px) !important;
-        height: clamp(92px, 31dvh, 136px) !important;
-        overflow: visible !important;
-        padding: 4px;
+        width: clamp(104px, 34dvh, 178px) !important;
+        height: clamp(104px, 34dvh, 178px) !important;
+        border-radius: 50% !important;
+        background: radial-gradient(circle at 50% 42%, #1d2027 0%, #0e1014 68%, #090a0d 100%) !important;
+        border: 1.5px solid var(--ob-brass-dim) !important;
+        box-shadow: inset 0 0 0 3px rgba(11, 12, 15, 0.85), inset 0 0 0 4px rgba(201, 162, 82, 0.25) !important;
+        overflow: hidden !important;
+        padding: 10px;
+        animation: obsiHaloPulse 6s ease-in-out infinite;
       }
       .hero-portrait-img {
         width: 100% !important;
@@ -5462,16 +5692,83 @@
         object-fit: contain !important;
         display: block;
       }
-      #showcase-hero-name { font-size: clamp(15px, 3.8dvh, 20px) !important; margin: 0; line-height: 1.1; }
-      .showcase-meta-line { font-size: clamp(10px, 2.5dvh, 12px) !important; }
-      #showcase-hero-art { font-size: 10.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      .showcase-identity {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 2px;
+      }
+      #showcase-hero-name {
+        font-family: 'Cinzel', Georgia, 'Palatino Linotype', serif;
+        font-size: clamp(18px, 4.2dvh, 26px) !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.03em;
+        color: var(--ob-text) !important;
+        text-shadow: none !important;
+        text-wrap: balance;
+        margin: 0;
+        line-height: 1.15;
+      }
+      .showcase-meta-line {
+        font-size: clamp(11px, 2.5dvh, 12.5px) !important;
+        font-weight: 600;
+        color: var(--ob-muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #showcase-hero-art {
+        font-size: 11px !important;
+        color: var(--ob-muted) !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+      #showcase-lock-cta {
+        margin-top: 4px;
+        min-height: 36px;
+        padding: 6px 14px;
+        border-radius: 3px;
+        background: var(--ob-surface);
+        border: 1px solid var(--ob-brass);
+        color: var(--ob-brass-hi);
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+      .showcase-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .showcase-dot {
+        width: 18px !important;
+        height: 3px !important;
+        border-radius: 1px !important;
+        background: #33302b !important;
+        border: none !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        cursor: pointer;
+        transition: width 0.16s ease, background 0.16s ease;
+      }
+      .showcase-dot.active {
+        width: 28px !important;
+        background: var(--ob-brass) !important;
+      }
 
       /* Right Action Dock */
       .lobby-right-dock {
         display: flex !important;
         flex-direction: column !important;
         justify-content: center !important;
-        gap: 8px !important;
+        gap: 10px !important;
         padding: 0 !important;
       }
       .lobby-quick-tools-row {
@@ -5485,81 +5782,118 @@
         }
         #btn-lobby-credits {
           position: absolute;
-          right: max(14px, env(safe-area-inset-right, 0px));
+          right: max(16px, env(safe-area-inset-right, 0px));
           bottom: 58px;
           z-index: 6;
           min-height: 40px;
-          padding: 0 12px;
-          box-shadow: 0 6px 18px rgba(2, 6, 23, 0.55);
+          padding: 0 14px;
+          box-shadow: none;
         }
       }
       #btn-lobby-credits {
         min-height: 40px !important;
       }
       .lobby-quick-tool-btn {
-        min-height: 36px;
-        padding: 5px 7px;
-        border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.25);
-        background: rgba(15, 23, 42, 0.88);
-        color: #e2e8f0;
-        font-size: clamp(10.5px, 2.5vw, 12px);
-        font-weight: 800;
+        min-height: 40px;
+        padding: 6px 8px;
+        border-radius: 3px;
+        border: 1px solid var(--ob-border);
+        background: var(--ob-surface);
+        color: var(--ob-text);
+        font-size: clamp(11px, 2.5vw, 12px);
+        font-weight: 700;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 6px;
         white-space: nowrap;
         cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
       }
-      .lobby-quick-tool-btn:hover { border-color: rgba(56, 189, 248, 0.65); }
+      .lobby-quick-tool-btn svg {
+        color: var(--ob-brass);
+      }
+      .lobby-quick-tool-btn:hover {
+        border-color: var(--ob-brass-dim);
+        background: var(--ob-surface-hi);
+        color: var(--ob-brass-hi);
+      }
       .lobby-play-cta {
-        min-height: clamp(46px, 13dvh, 58px) !important;
-        padding: 8px 12px !important;
-        font-size: clamp(15px, 4dvh, 19px) !important;
+        min-height: clamp(48px, 13dvh, 58px) !important;
+        padding: 10px 16px !important;
+        border-radius: 3px !important;
+        background: linear-gradient(180deg, #cda656 0%, #9b7733 100%) !important;
+        border: 1px solid #e6cb86 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 245, 214, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+        color: #11100c !important;
+        font-family: 'Cinzel', Georgia, 'Palatino Linotype', serif !important;
+        font-size: clamp(15px, 3.8dvh, 19px) !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+        text-shadow: none !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 10px !important;
         white-space: nowrap !important;
+        cursor: pointer;
+        transition: filter 0.14s ease, transform 0.12s ease;
       }
+      .lobby-play-cta:hover { filter: brightness(1.07); }
+      .lobby-play-cta:active { transform: scale(0.985); }
 
-      /* 5-Tab Bottom Navigation Bar (<= 48px, >= 72px tap width on 360px phones, zero wrapping) */
+      /* 5-Tab Bottom Navigation Bar */
       #lobby-bottom-nav {
-        height: 46px;
-        max-height: 48px;
+        height: 48px;
+        max-height: 50px;
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 4px;
-        padding: 3px 5px;
-        background: rgba(10, 16, 32, 0.94);
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        border-radius: 12px;
-        align-items: center;
+        gap: 0;
+        padding: 0 4px;
+        background: #0d0e12;
+        border: none;
+        border-top: 1px solid var(--ob-border);
+        border-radius: 0;
+        align-items: stretch;
       }
       .lobby-nav-btn {
-        height: 38px;
-        border-radius: 9px;
-        border: 1px solid transparent;
+        height: 100%;
+        border-radius: 0;
+        border: none;
+        border-top: 2px solid transparent;
         background: transparent;
-        color: #94a3b8;
+        color: var(--ob-muted);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 1px;
-        padding: 2px;
+        gap: 3px;
+        padding: 2px 4px;
         cursor: pointer;
         position: relative;
         min-width: 0;
-        transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+        transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
       }
-      .lobby-nav-btn:hover { color: #f8fafc; background: rgba(30, 41, 59, 0.65); }
+      .lobby-nav-btn:hover {
+        color: var(--ob-text);
+        background: rgba(255, 255, 255, 0.02);
+      }
       .lobby-nav-btn.active {
-        color: #fde68a;
-        background: rgba(245, 158, 11, 0.14);
-        border-color: rgba(251, 191, 36, 0.45);
+        color: var(--ob-brass-hi);
+        background: linear-gradient(180deg, rgba(201, 162, 82, 0.11) 0%, transparent 100%);
+        border-top-color: var(--ob-brass);
       }
-      .lobby-nav-icon { font-size: 14px; line-height: 1.05; }
+      .lobby-nav-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+      }
       .lobby-nav-label {
-        font-size: clamp(9.5px, 2.5vw, 11px);
-        font-weight: 800;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        font-size: clamp(10px, 2.5vw, 11px);
+        font-weight: 600;
+        letter-spacing: 0.01em;
         line-height: 1.1;
         white-space: nowrap;
         overflow: hidden;
@@ -5570,54 +5904,72 @@
       /* COMPACT LANDSCAPE OVERRIDE (e.g. 760x320 Chrome with address bar) */
       @media (max-height: 360px) {
         html[data-device-profile="mobile-landscape"] #lobby-screen {
-          grid-template-rows: 38px minmax(0, 1fr) 42px !important;
+          grid-template-rows: 40px minmax(0, 1fr) 44px !important;
           gap: 4px !important;
-          padding: 3px max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)) !important;
+          padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)) !important;
         }
-        html[data-device-profile="mobile-landscape"] .lobby-topbar { height: 38px !important; }
-        html[data-device-profile="mobile-landscape"] #lobby-bottom-nav { height: 42px; }
-        html[data-device-profile="mobile-landscape"] .lobby-nav-btn { height: 34px; }
-        html[data-device-profile="mobile-landscape"] .lobby-compact-pill { padding: 4px 7px; }
-        html[data-device-profile="mobile-landscape"] .squad-compact-card { padding: 4px 7px; gap: 3px; }
-        html[data-device-profile="mobile-landscape"] .showcase-avatar-ring { width: 92px !important; height: 92px !important; }
+        html[data-device-profile="mobile-landscape"] .lobby-topbar { height: 40px !important; }
+        html[data-device-profile="mobile-landscape"] #lobby-bottom-nav { height: 44px; }
+        html[data-device-profile="mobile-landscape"] .lobby-compact-pill { padding: 5px 8px; }
+        html[data-device-profile="mobile-landscape"] .squad-compact-card { padding: 5px 8px; gap: 4px; }
+        html[data-device-profile="mobile-landscape"] .showcase-avatar-ring { width: 92px !important; height: 92px !important; padding: 6px; }
         html[data-device-profile="mobile-landscape"] #showcase-hero-art { display: none; }
         html[data-device-profile="mobile-landscape"] .lobby-play-cta { min-height: 44px !important; }
-        html[data-device-profile="mobile-landscape"] .lobby-quick-tool-btn { min-height: 32px; }
+        html[data-device-profile="mobile-landscape"] .lobby-quick-tool-btn { min-height: 36px; }
+        html[data-device-profile="mobile-landscape"] #btn-lobby-credits { min-height: 36px !important; }
       }
 
       /* PORTRAIT LOBBY OVERRIDES (390x844 & Compact 360x640 Balanced Stack) */
       html[data-device-profile="mobile-portrait"] #lobby-screen {
-        grid-template-rows: 42px minmax(0, 1fr) 46px !important;
-        padding: max(4px, env(safe-area-inset-top, 0px)) 8px max(4px, env(safe-area-inset-bottom, 0px)) 8px !important;
+        grid-template-rows: 44px minmax(0, 1fr) 48px !important;
+        padding: env(safe-area-inset-top, 0px) 10px env(safe-area-inset-bottom, 0px) 10px !important;
         gap: 6px !important;
       }
-      html[data-device-profile="mobile-portrait"] #lobby-bottom-nav {
-        margin: 0 -8px;
-        padding: 2px 0;
-        gap: 0;
-        border-radius: 0;
-        border-left: none;
-        border-right: none;
-        height: 46px;
-        max-height: 48px;
+      html[data-device-profile="mobile-portrait"] .lobby-topbar {
+        margin: 0 -10px;
+        padding: 0 8px !important;
       }
-      html[data-device-profile="mobile-portrait"] .lobby-nav-btn {
-        border-radius: 6px;
-        height: 40px;
+      html[data-device-profile="mobile-portrait"] .lobby-freeze-label,
+      html[data-device-profile="mobile-portrait"] .lobby-curr-sep,
+      html[data-device-profile="mobile-portrait"] .lobby-idle-status {
+        display: none !important;
+      }
+      @media (max-width: 720px) {
+        #lobby-screen .lobby-idle-status {
+          display: none !important;
+        }
+      }
+      html[data-device-profile="mobile-portrait"] #lobby-screen.is-frozen #champion-stage::before {
+        content: "PAUSED · IDLE";
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--ob-brass-hi);
+        opacity: 0.92;
+        margin-bottom: 2px;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-freeze-btn {
+        width: 34px !important;
+        min-width: 34px !important;
+        padding: 0 !important;
+      }
+      html[data-device-profile="mobile-portrait"] #lobby-bottom-nav {
+        margin: 0 -10px;
+        padding: 0;
+        height: 48px;
+        max-height: 50px;
       }
       html[data-device-profile="mobile-portrait"] .lobby-currency-strip {
-        gap: 4px !important;
-        font-size: 10.5px !important;
-      }
-      html[data-device-profile="mobile-portrait"] .lobby-curr-pill {
-        padding: 2px 5px;
-        gap: 2px;
+        gap: 8px !important;
+        font-size: 11px !important;
       }
       html[data-device-profile="mobile-portrait"] .lobby-shell-grid {
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
-        gap: 6px !important;
+        gap: 8px !important;
+        padding: 2px 0 !important;
       }
       html[data-device-profile="mobile-portrait"] .lobby-left-panel {
         order: 1 !important;
@@ -5630,15 +5982,15 @@
         order: 2 !important;
         flex: 1 1 auto !important;
         justify-content: center !important;
-        gap: 5px !important;
+        gap: 6px !important;
         min-height: 0 !important;
       }
       html[data-device-profile="mobile-portrait"] .showcase-avatar-ring {
-        width: clamp(112px, 23dvh, 186px) !important;
-        height: clamp(112px, 23dvh, 186px) !important;
+        width: clamp(120px, 24dvh, 192px) !important;
+        height: clamp(120px, 24dvh, 192px) !important;
       }
       html[data-device-profile="mobile-portrait"] #showcase-hero-name {
-        font-size: clamp(17px, 3dvh, 22px) !important;
+        font-size: clamp(19px, 3.2dvh, 24px) !important;
       }
       html[data-device-profile="mobile-portrait"] .lobby-right-dock {
         order: 3 !important;
@@ -5653,10 +6005,10 @@
         order: 2;
       }
       @media (max-height: 670px) {
-        html[data-device-profile="mobile-portrait"] .lobby-compact-pill { padding: 5px 8px; }
-        html[data-device-profile="mobile-portrait"] .squad-compact-card { padding: 5px 8px; }
+        html[data-device-profile="mobile-portrait"] .lobby-compact-pill { padding: 6px 9px; }
+        html[data-device-profile="mobile-portrait"] .squad-compact-card { padding: 6px 9px; }
         html[data-device-profile="mobile-portrait"] .showcase-avatar-ring { width: 118px !important; height: 118px !important; }
-        html[data-device-profile="mobile-portrait"] .lobby-quick-tool-btn { min-height: 32px; }
+        html[data-device-profile="mobile-portrait"] .lobby-quick-tool-btn { min-height: 40px; }
       }
 
       /* Daily Missions Drawer Modal */
@@ -6204,40 +6556,62 @@
         </div>
       </div>
 
-      <!-- LOBBY SCREEN (DE-CRAMPED 100DVH DUAL-ORIENTATION APP SHELL) -->
+      <!-- LOBBY SCREEN (MATTE OBSIDIAN & ANTIQUE BRASS) -->
       <div id="lobby-screen" class="overlay-screen hidden">
-        <!-- Slim Top Header (<= 48px): Currencies, Status Dot, Quick Mute, Settings -->
+        <!-- Slim Top Header: Unboxed Currencies, Status, Freeze Lock, Mute, Settings, Supplies -->
         <header class="lobby-topbar">
           <div class="lobby-currency-strip" aria-label="Player currencies">
-            <span class="lobby-curr-pill" title="Coins">🪙 <span id="lobby-gold">0</span></span>
-            <span class="lobby-curr-pill" title="Astral Crystals">🔮 <span id="lobby-crystals">0</span></span>
-            <span class="lobby-curr-pill" title="Gems">💎 <span id="lobby-gems">0</span></span>
+            <span class="lobby-curr-item" title="Coins">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>
+              <span id="lobby-gold">0</span>
+            </span>
+            <span class="lobby-curr-sep" aria-hidden="true">·</span>
+            <span class="lobby-curr-item" title="Astral Crystals">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20 12 12 22 4 12"/></svg>
+              <span id="lobby-crystals">0</span>
+            </span>
+            <span class="lobby-curr-sep" aria-hidden="true">·</span>
+            <span class="lobby-curr-item" title="Gems">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 18 3 22 9 12 21 2 9"/><line x1="2" y1="9" x2="22" y2="9"/></svg>
+              <span id="lobby-gems">0</span>
+            </span>
             <span id="lobby-spendable-xp" class="hidden">0</span>
           </div>
 
           <div class="lobby-topbar-actions">
+            <span id="lobby-idle-status" class="lobby-idle-status hidden" aria-live="polite">Paused · Idle</span>
             <span id="lobby-sandbox-badge" class="lobby-sandbox-badge hidden">Sandbox Mode · Local Save</span>
             <span id="lobby-status-dot" class="lobby-status-dot" title="Sandbox Mode · Local Save" aria-label="Connection status"></span>
-            <button type="button" id="btn-quick-mute" class="lobby-icon-btn" data-ar-click="toggleQuickMute" title="Quick Audio Mute" aria-label="Toggle audio mute" aria-pressed="false">🔊</button>
-            <button type="button" id="btn-settings" class="lobby-icon-btn" data-ar-click="openSettings" title="Settings" aria-label="Open Settings">⚙️</button>
-            <button type="button" id="btn-operator" class="lobby-icon-btn" data-ar-click="triggerOperatorAccess" title="Demo Supplies" aria-label="Open Demo Supplies">✨</button>
+            <button type="button" id="btn-lobby-freeze" class="lobby-freeze-btn" data-ar-click="toggleLobbyFreeze" title="Freeze lobby animations and audio" aria-label="Freeze lobby animations and audio" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+              <span id="lobby-freeze-label" class="lobby-freeze-label">Freeze</span>
+            </button>
+            <button type="button" id="btn-quick-mute" class="lobby-icon-btn" data-ar-click="toggleQuickMute" title="Mute audio" aria-label="Toggle audio mute" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>
+            </button>
+            <button type="button" id="btn-settings" class="lobby-icon-btn" data-ar-click="openSettings" title="Settings" aria-label="Open Settings">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+            </button>
+            <button type="button" id="btn-operator" class="lobby-icon-btn" data-ar-click="triggerOperatorAccess" title="Demo Supplies" aria-label="Open Demo Supplies">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><rect x="2" y="7" width="20" height="5" rx="1"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
+            </button>
           </div>
         </header>
 
         <!-- Dual-Orientation Body: Landscape 3-Col | Portrait Balanced Stack -->
         <main class="lobby-shell-grid">
-          <!-- Left Column (<= 3 Compact Pills): Profile + Daily Missions + Single-Row Squad Pill -->
+          <!-- Left Column: Profile + Missions/Ranks + Squad -->
           <section class="lobby-left-panel" aria-label="Profile, Daily Missions and Squad">
             <button type="button" id="lobby-profile-pill" class="lobby-compact-pill" data-ar-click="openAccountModal" aria-label="Open Account Profile">
               <div class="lobby-profile-pill-main">
                 <div class="lobby-profile-pill-top">
                   <strong id="lobby-player-name" class="lobby-brand-name">Champion</strong>
-                  <span id="lobby-friend-code-tag" class="lobby-code-chip">ARC-XXXX</span>
+                  <span id="lobby-friend-code-tag" class="lobby-code-meta">ARC-XXXX</span>
                 </div>
                 <div class="lobby-profile-pill-xp">
-                  <span>⭐ <span id="lobby-level">LVL 1</span></span>
+                  <span id="lobby-level">LVL 1</span>
                   <div class="lobby-mini-xp-track"><div id="lobby-xp-fill" class="lobby-mini-xp-fill"></div></div>
-                  <span id="lobby-xp-text" style="font-size: 9px; color: #cbd5e1;">0/100</span>
+                  <span id="lobby-xp-text" style="font-size: 10px; color: #9a9386;">0/100</span>
                 </div>
               </div>
             </button>
@@ -6245,20 +6619,29 @@
             <div class="lobby-quick-pills-row">
               <button type="button" id="btn-open-missions" class="lobby-compact-pill" data-ar-click="openMissionsModal" aria-label="Open Daily Missions">
                 <div class="lobby-profile-pill-main">
-                  <span style="font-size: 11px; font-weight: 900; color: #f8fafc; white-space: nowrap;">📜 Missions</span>
-                  <span id="missions-pill-sub" style="font-size: 9.5px; font-weight: 700; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">0/3 Ready</span>
+                  <span class="lobby-tile-heading">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    <span>Missions</span>
+                  </span>
+                  <span id="missions-pill-sub" class="lobby-tile-sub">0/3 Ready</span>
                 </div>
                 <span id="missions-unread-badge" class="missions-pill-badge hidden">0</span>
               </button>
-              <button type="button" id="btn-open-ranks" class="lobby-compact-pill" data-ar-click="openLeaderboard" aria-label="Open Global Top-50 Leaderboard" style="justify-content: center; border-color: rgba(251, 191, 36, 0.34);">
-                <span style="font-size: 11px; font-weight: 900; color: #fde68a; white-space: nowrap;">🏆 Ranks</span>
+              <button type="button" id="btn-open-ranks" class="lobby-compact-pill" data-ar-click="openLeaderboard" aria-label="Open Global Top-50 Leaderboard" style="justify-content: center;">
+                <span class="lobby-tile-heading">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>
+                  <span>Ranks</span>
+                </span>
               </button>
             </div>
 
             <div id="squad-roster-strip" class="squad-compact-card" role="button" tabindex="0" data-ar-click="openFriendsModal" aria-label="Open Squad and Friends">
               <div class="squad-compact-head">
                 <span id="squad-header-label">SQUAD (1/4)</span>
-                <button type="button" id="btn-copy-squad-code" class="squad-code-pill" data-ar-click="copySquadRoomCode" title="Copy Room Code">SQ-XXXX 📋</button>
+                <button type="button" id="btn-copy-squad-code" class="squad-code-btn" data-ar-click="copySquadRoomCode" title="Copy Room Code" aria-label="Copy squad room code">
+                  <span id="squad-code-text">SQ-XXXX</span>
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
               </div>
               <div id="squad-slots-grid" class="squad-mini-row"></div>
             </div>
@@ -6267,22 +6650,26 @@
           <!-- Center Stage: Unobstructed Champion Showcase -->
           <section id="champion-stage" class="lobby-center-stage" aria-label="Champion Showcase">
             <div class="showcase-carousel-row">
-              <button type="button" id="btn-prev-hero" class="showcase-arrow-btn" data-ar-click="cycleLobbyHero" data-ar-arg="-1" aria-label="Previous champion">&lsaquo;</button>
+              <button type="button" id="btn-prev-hero" class="showcase-arrow-btn" data-ar-click="cycleLobbyHero" data-ar-arg="-1" aria-label="Previous champion">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
               <div class="showcase-avatar-ring" id="hero-showcase-bg">
                 <img id="heroPreviewPortrait" class="hero-portrait-img hidden" alt="Selected champion portrait" crossorigin="anonymous" referrerpolicy="no-referrer" />
                 <canvas id="heroPreviewCanvas" width="240" height="240"></canvas>
               </div>
-              <button type="button" id="btn-next-hero" class="showcase-arrow-btn" data-ar-click="cycleLobbyHero" data-ar-arg="1" aria-label="Next champion">&rsaquo;</button>
+              <button type="button" id="btn-next-hero" class="showcase-arrow-btn" data-ar-click="cycleLobbyHero" data-ar-arg="1" aria-label="Next champion">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
             </div>
             <div class="showcase-identity">
               <h2 id="showcase-hero-name">The Berserker</h2>
               <div class="showcase-meta-line">
-                <span id="showcase-hero-element" style="color: #f87171;">FIRE</span>
+                <span id="showcase-hero-element" style="color: #d97762;">FIRE</span>
                 <span aria-hidden="true">·</span>
                 <span id="showcase-hero-role">Fire Juggernaut</span>
               </div>
               <div id="showcase-hero-art">Signature: Crimson Cleave</div>
-              <button type="button" id="showcase-lock-cta" class="hidden" data-ar-click="openShop" data-ar-arg="characters">Unlock in Arcane Shop</button>
+              <button type="button" id="showcase-lock-cta" class="hidden" data-ar-click="openShop" data-ar-arg="characters">Unlock in Shop</button>
             </div>
             <div id="hero-stats" class="hidden" aria-hidden="true"></div>
             <div class="showcase-dots" role="tablist" aria-label="Select champion">
@@ -6292,41 +6679,60 @@
             </div>
           </section>
 
-          <!-- Right Action Dock: Primary PLAY CTA + Quick Guide & HUD Editor -->
+          <!-- Right Action Dock: Primary PLAY CTA + Secondary Tools -->
           <aside class="lobby-right-dock" aria-label="Primary actions">
             <div class="lobby-quick-tools-row">
-              <button type="button" id="btn-combat-guide" class="lobby-quick-tool-btn" data-ar-click="openCombatGuide" title="Combat Guide">📖 Guide</button>
-              <button type="button" id="btn-lobby-hud-editor" class="lobby-quick-tool-btn" data-ar-click="openHudEditor" title="Custom HUD Layout">🎛️ HUD</button>
-              <button type="button" id="btn-lobby-credits" class="lobby-quick-tool-btn" data-ar-click="openCreditsModal" title="3D &amp; Asset Credits" aria-label="Open Credits">📜 Credits</button>
+              <button type="button" id="btn-combat-guide" class="lobby-quick-tool-btn" data-ar-click="openCombatGuide" title="Combat Guide" aria-label="Open Combat Guide">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                <span>Guide</span>
+              </button>
+              <button type="button" id="btn-lobby-hud-editor" class="lobby-quick-tool-btn" data-ar-click="openHudEditor" title="Custom HUD Layout" aria-label="Open HUD Layout Editor">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                <span>HUD</span>
+              </button>
+              <button type="button" id="btn-lobby-credits" class="lobby-quick-tool-btn" data-ar-click="openCreditsModal" title="Asset and Engine Credits" aria-label="Open Credits">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>Credits</span>
+              </button>
             </div>
             <button type="button" id="btn-lobby-play" class="lobby-play-cta" data-ar-click="startBattle">
-              <span>⚔️</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg>
               <span id="lobby-play-label">PLAY</span>
             </button>
           </aside>
         </main>
 
-        <!-- 5-Tab Bottom Navigation Bar (<= 48px, >= 72px tap width on 360px phones) -->
+        <!-- 5-Tab Bottom Navigation Bar -->
         <nav id="lobby-bottom-nav" aria-label="Primary lobby navigation">
           <button type="button" id="nav-tab-heroes" class="lobby-nav-btn active" data-ar-click="lobbyNavTab" data-ar-arg="heroes">
-            <span class="lobby-nav-icon">🧙</span>
+            <span class="lobby-nav-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 6v6c0 5 3.5 9.5 8 10 4.5-.5 8-5 8-10V6l-8-4z"/></svg>
+            </span>
             <span class="lobby-nav-label">Heroes</span>
           </button>
           <button type="button" id="nav-tab-shop" class="lobby-nav-btn" data-ar-click="lobbyNavTab" data-ar-arg="shop">
-            <span class="lobby-nav-icon">🛒</span>
+            <span class="lobby-nav-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </span>
             <span class="lobby-nav-label">Shop</span>
           </button>
           <button type="button" id="nav-tab-upgrades" class="lobby-nav-btn" data-ar-click="lobbyNavTab" data-ar-arg="upgrades">
-            <span class="lobby-nav-icon">⚡</span>
+            <span class="lobby-nav-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </span>
             <span class="lobby-nav-label">Upgrades</span>
           </button>
           <button type="button" id="nav-tab-social" class="lobby-nav-btn" data-ar-click="lobbyNavTab" data-ar-arg="social">
-            <span class="lobby-nav-icon">👥</span>
+            <span class="lobby-nav-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
             <span class="lobby-nav-label">Social</span>
             <span id="friends-unread-badge" class="unread-dot-badge hidden">0</span>
           </button>
           <button type="button" id="nav-tab-account" class="lobby-nav-btn" data-ar-click="lobbyNavTab" data-ar-arg="account">
-            <span class="lobby-nav-icon">👤</span>
+            <span class="lobby-nav-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
             <span class="lobby-nav-label">Account</span>
           </button>
         </nav>
@@ -8712,6 +9118,7 @@
           HudLayoutManager.apply(this.draft);
           this.updateSnapUI();
           this.select(this.selected || 'actions');
+          if (typeof ensureGameLoopRunning === 'function') ensureGameLoopRunning();
           requestAnimationFrame(() => this.syncDragBoxes());
         },
 
@@ -8749,6 +9156,7 @@
             if (settingsEl) settingsEl.classList.remove('hidden');
           }
           this.returnContext = null;
+          if (typeof syncLobbyPowerState === 'function') syncLobbyPowerState();
         },
 
         select(group) {
@@ -18430,21 +18838,178 @@
         } catch (_) {}
       }
 
-      function gameLoop(currentTime) {
-        const frameWorkStart = performance.now();
-        const active = Game.state === 'PLAYING' || Game.state === 'DROPPING' || (typeof HudEditor !== 'undefined' && HudEditor.isOpen);
+      let _lobbyFrozen = false;
+      let _gameLoopRafId = null;
+      let _gameLoopTickCount = 0;
+      let _shopCooldownIntervalId = null;
 
-        if (!active && currentTime - lastIdleRender < 200) {
-          requestAnimationFrame(gameLoop);
+      function getLobbyPowerState() {
+        const hudEditorOpen = typeof HudEditor !== 'undefined' && HudEditor.isOpen;
+        if (window.ArcaneLobbyIdle && typeof window.ArcaneLobbyIdle.computeLobbyPowerState === 'function') {
+          return window.ArcaneLobbyIdle.computeLobbyPowerState({
+            gameState: Game.state,
+            hudEditorOpen,
+            lobbyFrozen: _lobbyFrozen
+          });
+        }
+        if (hudEditorOpen) return 'HUD_EDITOR_OPEN';
+        if (Game.state === 'PLAYING' || Game.state === 'DROPPING') return 'ACTIVE_MATCH';
+        return _lobbyFrozen ? 'LOBBY_FROZEN' : 'LOBBY_IDLE';
+      }
+
+      function stopGameLoop() {
+        if (_gameLoopRafId !== null) {
+          cancelAnimationFrame(_gameLoopRafId);
+          _gameLoopRafId = null;
+        }
+      }
+
+      function ensureGameLoopRunning() {
+        const power = getLobbyPowerState();
+        const allow = window.ArcaneLobbyIdle
+          ? window.ArcaneLobbyIdle.shouldRunGameLoop(power)
+          : (power === 'ACTIVE_MATCH' || power === 'HUD_EDITOR_OPEN');
+        if (!allow) {
+          stopGameLoop();
+          return false;
+        }
+        if (_gameLoopRafId !== null) return true;
+        lastTime = performance.now();
+        _gameLoopRafId = requestAnimationFrame(gameLoop);
+        return true;
+      }
+
+      function syncShopCooldownTimer() {
+        const shopEl = document.getElementById('shop-screen');
+        const shopOpen = Boolean(shopEl && !shopEl.classList.contains('hidden'));
+        const allow = window.ArcaneLobbyIdle
+          ? window.ArcaneLobbyIdle.shouldRunShopCooldownTimer({ shopOpen, lobbyFrozen: _lobbyFrozen })
+          : (shopOpen && !_lobbyFrozen);
+        if (allow) {
+          if (_shopCooldownIntervalId === null) {
+            _shopCooldownIntervalId = setInterval(() => {
+              const sEl = document.getElementById('shop-screen');
+              if (!sEl || sEl.classList.contains('hidden') || _lobbyFrozen) {
+                if (_shopCooldownIntervalId !== null) {
+                  clearInterval(_shopCooldownIntervalId);
+                  _shopCooldownIntervalId = null;
+                }
+                return;
+              }
+              updateVaultAdButtons();
+            }, 1000);
+          }
+        } else if (_shopCooldownIntervalId !== null) {
+          clearInterval(_shopCooldownIntervalId);
+          _shopCooldownIntervalId = null;
+        }
+      }
+
+      function syncLobbyFreezeUI() {
+        const ui = window.ArcaneLobbyIdle
+          ? window.ArcaneLobbyIdle.getLobbyFreezeUiState(_lobbyFrozen)
+          : {
+              frozen: _lobbyFrozen,
+              label: _lobbyFrozen ? 'Frozen' : 'Freeze',
+              ariaLabel: _lobbyFrozen ? 'Unfreeze lobby animations and audio' : 'Freeze lobby animations and audio',
+              ariaPressed: _lobbyFrozen ? 'true' : 'false',
+              statusText: _lobbyFrozen ? 'Paused · Idle' : ''
+            };
+        document.documentElement.dataset.lobbyFrozen = String(ui.frozen);
+        const lobbyEl = document.getElementById('lobby-screen');
+        if (lobbyEl) lobbyEl.classList.toggle('is-frozen', ui.frozen);
+        const btn = document.getElementById('btn-lobby-freeze');
+        if (btn) {
+          btn.classList.toggle('is-frozen', ui.frozen);
+          btn.setAttribute('aria-pressed', ui.ariaPressed);
+          btn.setAttribute('aria-label', ui.ariaLabel);
+          btn.title = ui.ariaLabel;
+        }
+        const lbl = document.getElementById('lobby-freeze-label');
+        if (lbl) lbl.textContent = ui.label;
+        const st = document.getElementById('lobby-idle-status');
+        if (st) {
+          st.textContent = ui.statusText;
+          st.classList.toggle('hidden', !ui.frozen);
+        }
+      }
+
+      function setLobbyFrozen(nextFrozen) {
+        const frozen = Boolean(nextFrozen);
+        _lobbyFrozen = frozen;
+        syncLobbyFreezeUI();
+        if (frozen) {
+          if (typeof stopHeroShowcaseAnimation === 'function') stopHeroShowcaseAnimation();
+          Music.pauseScheduler();
+          AudioEngine.setExternalMute('lobbyfreeze', true);
+        } else {
+          AudioEngine.setExternalMute('lobbyfreeze', false);
+          if (!PlayerData.quickMuted && Game.state === 'LOBBY') {
+            Music.resumeScheduler();
+            if (!Music.currentTrack) Music.start('lobby');
+          }
+        }
+        syncShopCooldownTimer();
+        syncLobbyPowerState();
+      }
+
+      function toggleLobbyFreeze(forceState) {
+        if (typeof forceState === 'boolean') {
+          setLobbyFrozen(forceState);
+        } else {
+          setLobbyFrozen(!_lobbyFrozen);
+        }
+      }
+
+      function syncLobbyPowerState() {
+        const power = getLobbyPowerState();
+        document.documentElement.dataset.lobbyPower = power;
+        const allowLoop = window.ArcaneLobbyIdle
+          ? window.ArcaneLobbyIdle.shouldRunGameLoop(power)
+          : (power === 'ACTIVE_MATCH' || power === 'HUD_EDITOR_OPEN');
+        if (allowLoop) {
+          ensureGameLoopRunning();
+        } else {
+          stopGameLoop();
+        }
+        if (power !== 'LOBBY_IDLE' && typeof stopHeroShowcaseAnimation === 'function') {
+          stopHeroShowcaseAnimation();
+        }
+        syncShopCooldownTimer();
+      }
+
+      if (typeof window !== 'undefined') {
+        window.__AR_LOBBY_POWER__ = {
+          getState: () => getLobbyPowerState(),
+          isFrozen: () => _lobbyFrozen,
+          isLoopActive: () => _gameLoopRafId !== null,
+          isShopTimerActive: () => _shopCooldownIntervalId !== null,
+          isHeroRafActive: () => typeof heroShowcaseRafId !== 'undefined' && heroShowcaseRafId !== null,
+          getTickCount: () => _gameLoopTickCount,
+          resetTickCount: () => { _gameLoopTickCount = 0; }
+        };
+      }
+
+      function gameLoop(currentTime) {
+        _gameLoopRafId = null;
+        const power = getLobbyPowerState();
+        const allowLoop = window.ArcaneLobbyIdle
+          ? window.ArcaneLobbyIdle.shouldRunGameLoop(power)
+          : (power === 'ACTIVE_MATCH' || power === 'HUD_EDITOR_OPEN');
+        if (!allowLoop) {
+          // True idle in Lobby: stop scheduling rAF completely until match or HUD editor starts
           return;
         }
+        _gameLoopTickCount++;
+        const frameWorkStart = performance.now();
+        const active = power === 'ACTIVE_MATCH' || power === 'HUD_EDITOR_OPEN';
+
         // 30 FPS Battery Saver throttle when enabled in Settings
         if (active && PlayerData.batterySaver30Fps && (currentTime - lastBatteryFrameTime) < 32.5) {
-          requestAnimationFrame(gameLoop);
+          _gameLoopRafId = requestAnimationFrame(gameLoop);
           return;
         }
         lastBatteryFrameTime = currentTime;
-        if (!active) lastIdleRender = currentTime;
 
         const rawDelta = Math.max(0, (currentTime - lastTime) / 1000);
         lastTime = currentTime;
@@ -18506,7 +19071,7 @@
             if (fpsElement.style.color !== nextColor) fpsElement.style.color = nextColor;
           }
         }
-        requestAnimationFrame(gameLoop);
+        _gameLoopRafId = requestAnimationFrame(gameLoop);
       }
 
       // First user gesture audio unlock
@@ -18946,14 +19511,20 @@
           updateLobbyShowcase();
           updateCurrencyUI();
           renderDailyMissions();
+          if (typeof SocialUI !== 'undefined' && typeof SocialUI.renderAll === 'function') {
+            SocialUI.renderAll();
+          }
           const btn = document.getElementById('btn-autoaim');
           if (btn) {
-            btn.textContent = PlayerData.autoAimEnabled ? '🎯 Auto-Aim: ON' : '🎯 Auto-Aim: OFF';
+            btn.textContent = PlayerData.autoAimEnabled ? 'Auto-Aim: ON' : 'Auto-Aim: OFF';
             btn.setAttribute('aria-pressed', String(PlayerData.autoAimEnabled));
           }
+          syncLobbyFreezeUI();
+          syncLobbyPowerState();
         },
 
         showHUD() {
+          if (_lobbyFrozen) setLobbyFrozen(false);
           document.body.classList.add('in-match');
           this.lobbyScreen.classList.add('hidden');
           this.shopScreen.classList.add('hidden');
@@ -18967,6 +19538,7 @@
           const actBtns = document.getElementById('action-buttons');
           if (hudTop) hudTop.style.display = 'flex';
           if (actBtns) actBtns.style.display = 'block';
+          syncLobbyPowerState();
         },
 
         showGameOver(isWin, placement, player, goldEarned, gemsEarned, kills, xpEarned = 0, isLevelUp = false, xpBreakdown = null, progression = null, crystalsEarned = 0) {
@@ -19437,9 +20009,9 @@
 
       const HERO_ROSTER_ORDER = ['BERSERKER', 'TIDECALLER', 'SHADOW'];
       const HERO_ELEMENT_META = {
-        BERSERKER: { label: 'FIRE', color: '#f87171' },
-        TIDECALLER: { label: 'WATER', color: '#38bdf8' },
-        SHADOW: { label: 'DARK', color: '#c084fc' }
+        BERSERKER: { label: 'EMBER', color: '#d97762', tint: 'rgba(180, 92, 68, 0.22)' },
+        TIDECALLER: { label: 'TIDE', color: '#6ca8c7', tint: 'rgba(72, 128, 158, 0.22)' },
+        SHADOW: { label: 'VOID', color: '#a78bc4', tint: 'rgba(124, 96, 156, 0.22)' }
       };
       let lobbyPreviewHeroKey = null;
       let heroShowcaseRafId = null;
@@ -19498,11 +20070,33 @@
         context.restore();
       }
 
+      function stopHeroShowcaseAnimation() {
+        if (heroShowcaseRafId !== null) {
+          cancelAnimationFrame(heroShowcaseRafId);
+          heroShowcaseRafId = null;
+        }
+      }
+
       function startHeroShowcaseAnimation() {
-        if (heroShowcaseRafId) return;
+        if (heroShowcaseRafId !== null) return;
+        const portraitImg = document.getElementById('heroPreviewPortrait');
+        const hasPortraitImg = Boolean(portraitImg && !portraitImg.classList.contains('hidden') && portraitImg.getAttribute('src'));
+        const power = typeof getLobbyPowerState === 'function' ? getLobbyPowerState() : 'LOBBY_IDLE';
+        const allowHeroRaf = window.ArcaneLobbyIdle
+          ? window.ArcaneLobbyIdle.shouldRunHeroCanvasLoop({
+              hasPortraitImg,
+              state: power,
+              reducedMotion: Boolean(PlayerData.reducedMotion)
+            })
+          : (!hasPortraitImg && !PlayerData.reducedMotion && power === 'LOBBY_IDLE');
+        if (!allowHeroRaf) {
+          stopHeroShowcaseAnimation();
+          return;
+        }
         const tick = (now) => {
           const lobby = document.getElementById('lobby-screen');
-          if (!lobby || lobby.classList.contains('hidden')) {
+          const curPower = typeof getLobbyPowerState === 'function' ? getLobbyPowerState() : 'LOBBY_IDLE';
+          if (!lobby || lobby.classList.contains('hidden') || curPower !== 'LOBBY_IDLE' || PlayerData.reducedMotion) {
             heroShowcaseRafId = null;
             return;
           }
@@ -19543,10 +20137,11 @@
           : (PlayerData.selectedFighter || 'BERSERKER');
         lobbyPreviewHeroKey = activeKey;
         const hero = CHARACTER_DATA[activeKey] || CHARACTER_DATA.BERSERKER;
-        const elMeta = HERO_ELEMENT_META[activeKey] || { label: 'ARCANE', color: '#38bdf8' };
+        const elMeta = HERO_ELEMENT_META[activeKey] || { label: 'ARCANE', color: '#6ca8c7', tint: 'rgba(130, 108, 62, 0.2)' };
         const isUnlocked = PlayerData.unlockedFighters.includes(activeKey);
         const activeRune = PlayerData.equippedRune && ARCANE_RUNES[PlayerData.equippedRune] ? ARCANE_RUNES[PlayerData.equippedRune] : null;
 
+        const stageEl = document.getElementById('champion-stage');
         const nameEl = document.getElementById('showcase-hero-name');
         const elemEl = document.getElementById('showcase-hero-element');
         const roleEl = document.getElementById('showcase-hero-role');
@@ -19554,24 +20149,29 @@
         const ringEl = document.getElementById('hero-showcase-bg');
         const lockCta = document.getElementById('showcase-lock-cta');
 
+        if (stageEl) {
+          stageEl.style.setProperty('--ob-hero-tint', elMeta.tint || 'rgba(130, 108, 62, 0.18)');
+        }
         if (nameEl) nameEl.textContent = hero.name;
         if (elemEl) {
           elemEl.textContent = elMeta.label;
           elemEl.style.color = elMeta.color;
         }
         if (roleEl) roleEl.textContent = hero.role;
-        const runeNote = activeRune ? ` · ${activeRune.icon} ${activeRune.name}` : '';
+        const runeNote = activeRune ? ` · ${activeRune.name}` : '';
         if (artEl) artEl.textContent = `Signature: ${hero.artName}${runeNote}`;
         if (ringEl) {
-          ringEl.style.borderColor = `${hero.color}99`;
-          ringEl.style.boxShadow = `0 0 28px ${hero.color}44`;
+          ringEl.style.borderColor = '#8c703c';
+          ringEl.style.boxShadow = '0 0 0 1px rgba(201, 162, 82, 0.22), 0 12px 28px rgba(0, 0, 0, 0.55)';
         }
         if (lockCta) {
           lockCta.classList.toggle('hidden', isUnlocked);
           if (!isUnlocked) {
-            lockCta.textContent = activeKey === 'TIDECALLER'
-              ? '🔒 Unlock Tidecaller (500 🪙)'
-              : '🔒 Unlock Shadow (1000 🪙 / 50 💎)';
+            const lockSvg = (window.ArcaneLobbyIdle && window.ArcaneLobbyIdle.icons && window.ArcaneLobbyIdle.icons.lock) || '';
+            const unlockText = activeKey === 'TIDECALLER'
+              ? 'Unlock Tidecaller · 500 Coins'
+              : 'Unlock Shadow · 1,000 Coins / 50 Gems';
+            lockCta.innerHTML = `${lockSvg}<span>${unlockText}</span>`;
           }
         }
         document.querySelectorAll('.showcase-dot').forEach(dot => {
@@ -19589,6 +20189,8 @@
           portraitImg.alt = `${hero.name} portrait`;
           portraitImg.classList.remove('hidden');
           if (previewCanvas) previewCanvas.classList.add('hidden');
+          // Stop canvas rAF loop when crisp DOM portrait <img> uses zero-JS CSS idle motion
+          stopHeroShowcaseAnimation();
         } else {
           if (portraitImg) portraitImg.classList.add('hidden');
           if (previewCanvas) previewCanvas.classList.remove('hidden');
@@ -19610,6 +20212,7 @@
         if (isStartingBattle) return;
         isStartingBattle = true;
         try {
+          if (_lobbyFrozen) setLobbyFrozen(false);
           tryLockLandscape();
           AudioEngine.init();
           if (!(await OnlineGuard.ensureOnline())) return;
@@ -19779,9 +20382,11 @@
             CloudBridge.request('setMatchStatus', { status: 'active' });
           }
           transitionTo(() => {
+            if (_lobbyFrozen) setLobbyFrozen(false);
             document.getElementById('drop-screen').classList.add('hidden');
             isPaused = false;
             Game.init(selectedDropX, selectedDropY);
+            ensureGameLoopRunning();
           });
         } finally {
           isConfirmingDrop = false;
@@ -19887,7 +20492,8 @@
           document.getElementById('pause-screen').classList.add('hidden');
           document.getElementById('settings-screen').classList.add('hidden');
           document.getElementById('drop-screen').classList.add('hidden');
-          Music.start('lobby');
+          stopGameLoop();
+          if (!_lobbyFrozen) Music.start('lobby');
           UIController.showLobby();
         });
       }
@@ -19956,12 +20562,14 @@
           renderRuneCards();
           renderDropSkinCards();
           updateCurrencyUI();
+          syncShopCooldownTimer();
         });
       }
 
       function closeShop() {
         transitionTo(() => {
           document.getElementById('shop-screen').classList.add('hidden');
+          syncShopCooldownTimer();
           setLobbyNavActive('heroes');
           updateLobbyShowcase();
         });
@@ -20115,12 +20723,7 @@
         });
       }
 
-      setInterval(() => {
-        const shopEl = document.getElementById('shop-screen');
-        if (shopEl && !shopEl.classList.contains('hidden')) {
-          updateVaultAdButtons();
-        }
-      }, 1000);
+      // Shop Vault cooldown timer is now managed lazily via syncShopCooldownTimer() only when Shop is open & not frozen.
 
       function renderDropSkinCards() {
         const container = document.getElementById('shop-content-drops');
@@ -20924,7 +21527,9 @@
         const btn = document.getElementById('btn-quick-mute');
         if (!btn) return;
         const muted = Boolean(PlayerData.quickMuted);
-        btn.textContent = muted ? '🔇' : '🔊';
+        if (window.ArcaneLobbyIdle && window.ArcaneLobbyIdle.icons) {
+          btn.innerHTML = muted ? window.ArcaneLobbyIdle.icons.volumeOff : window.ArcaneLobbyIdle.icons.volumeOn;
+        }
         btn.classList.toggle('muted-active', muted);
         btn.setAttribute('aria-pressed', String(muted));
       }
@@ -20934,11 +21539,11 @@
         PlayerData.save();
         syncQuickMuteButton();
         AudioEngine.setExternalMute('quickmute', PlayerData.quickMuted);
-        if (!PlayerData.quickMuted) {
+        if (!PlayerData.quickMuted && !_lobbyFrozen) {
           AudioEngine.init();
           Music.setVolume(PlayerData.musicVolume);
         }
-        showToast(PlayerData.quickMuted ? '🔇 Audio Muted' : '🔊 Audio Unmuted', '#7dd3fc');
+        showToast(PlayerData.quickMuted ? 'Audio muted' : 'Audio unmuted', '#c9a252');
       }
 
       function onBtEarlyTriggerToggle(val) {
@@ -21512,7 +22117,7 @@
               const loginEl = document.getElementById('login-screen');
               if (loginEl) loginEl.classList.add('hidden');
               UIController.showLobby();
-              Music.start('lobby');
+              if (!_lobbyFrozen) Music.start('lobby');
               checkTutorial();
             } else {
               document.body.dataset.state = 'login';
@@ -21950,7 +22555,7 @@
           CloudBridge.applyAuthProfileToLocal(res.state.profile, res.state);
         }
         AudioEngine.init();
-        Music.start('lobby');
+        if (!_lobbyFrozen) Music.start('lobby');
         const loginEl = document.getElementById('login-screen');
         if (loginEl) loginEl.classList.add('hidden');
         UIController.showLobby();
@@ -22843,8 +23448,14 @@
 
           if (header) header.textContent = `SQUAD (${count}/4)`;
           if (modalTitle) modalTitle.textContent = `Current Squad (${count}/4)`;
-          if (codeBtn) codeBtn.textContent = `${roomCode} 📋`;
-          if (modalCodeBtn) modalCodeBtn.textContent = `${roomCode} 📋`;
+          const codeTextEl = document.getElementById('squad-code-text');
+          if (codeTextEl) {
+            codeTextEl.textContent = roomCode;
+          } else if (codeBtn) {
+            const copySvg = (window.ArcaneLobbyIdle && window.ArcaneLobbyIdle.icons.copy) || '';
+            codeBtn.innerHTML = `<span id="squad-code-text">${escapeHtmlSafe(roomCode)}</span>${copySvg}`;
+          }
+          if (modalCodeBtn) modalCodeBtn.textContent = `${roomCode} · Copy`;
           if (privacyToggle) {
             privacyToggle.checked = Boolean(sq && sq.isPrivate);
             privacyToggle.disabled = !amLeader;
@@ -22867,7 +23478,8 @@
             }
           }
 
-          // 1. Sleek single-row compact Squad Pill in Lobby
+          // 1. Compact Obsidian Squad Strip in Lobby
+          const crownSvg = (window.ArcaneLobbyIdle && window.ArcaneLobbyIdle.icons.crown) || '';
           let miniHtml = '';
           for (let i = 0; i < 4; i++) {
             const m = memberList[i];
@@ -22877,7 +23489,7 @@
               const src = typeof AssetLoader !== 'undefined' ? AssetLoader.getPortraitSrc(m.championId) : '';
               miniHtml += `
                 <div class="squad-mini-avatar-wrap ${isRdy ? 'is-ready' : ''}" title="${escapeHtmlSafe(m.displayName)}">
-                  ${isLdr ? '<span class="squad-mini-crown">👑</span>' : ''}
+                  ${isLdr ? `<span class="squad-mini-crown">${crownSvg}</span>` : ''}
                   <img class="squad-slot-avatar" src="${src}" data-champ="${escapeHtmlSafe(m.championId || 'BERSERKER')}" alt="${escapeHtmlSafe(m.displayName)}" crossorigin="anonymous" />
                   <span class="squad-mini-dot ${isRdy ? 'ready' : ''}"></span>
                 </div>`;
@@ -24093,6 +24705,7 @@
         togglePasswordVis: (arg) => togglePasswordVis(arg),
         togglePause: () => togglePause(),
         toggleQuickCommsWheel: () => toggleQuickCommsWheel(),
+        toggleLobbyFreeze: () => toggleLobbyFreeze(),
         toggleQuickMute: () => toggleQuickMute(),
         toggleQuickUseFanout: () => toggleQuickUseFanout(),
         toggleSquadReady: () => toggleSquadReady(),
@@ -24160,7 +24773,7 @@
         else if (act === 'authSubmitSignUp') authSubmitSignUp();
       });
 
-      requestAnimationFrame(gameLoop);
+      syncLobbyPowerState();
       })();
     </script>
   </body>
