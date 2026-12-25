@@ -1,0 +1,25 @@
+# Alchemical Supply Barrel — Dark Oak Staves, Forged Hoops & Glowing Seal (QA Iter 2)
+flat()
+pivot("origin")
+
+# Bulged faceted oak barrel body
+belly = revolve([(0.0, 0.0), (0.37, 0.0), (0.45, 0.24), (0.48, 0.58), (0.45, 0.92), (0.37, 1.16), (0.31, 1.16), (0.31, 1.08), (0.0, 1.08)], segs=12) | align_z0(0.0) | mat("oak_mid", color=(0.57, 0.25, 0.05), roughness=0.78, metallic=0.04)
+
+# Vertical dark-oak stave relief ribs tucked inside curved belly bounds
+staves = union([
+  box(0.07, 0.06, 0.72) | move(0, 0.44, 0) | rot(0, 0, k * 45) | align_z0(0.22)
+  for k in range(8)
+]) | mat("oak_dark", color=(0.40, 0.18, 0.05), roughness=0.84, metallic=0.04)
+
+# Top recessed wooden lid rim & brass cork bung
+top_lid = cyl(0.32, 0.05, segs=12) | align_z0(1.07) | mat("oak_dark", color=(0.40, 0.18, 0.05), roughness=0.82, metallic=0.04)
+bung = cyl(0.065, 0.09, segs=8) | move(0.12, 0.08, 0) | align_z0(1.10) | mat("gold", color=(0.98, 0.80, 0.08), roughness=0.28, metallic=0.86)
+
+# 3 proud forged hoops (2 dark iron + 1 antique brass center band)
+hoop_low = cyl(0.452, 0.10, segs=12) | align_z0(0.16) | mat("iron", color=(0.20, 0.25, 0.33), roughness=0.42, metallic=0.78)
+hoop_mid = cyl(0.502, 0.11, segs=12) | align_z0(0.53) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)
+hoop_high = cyl(0.452, 0.10, segs=12) | align_z0(0.90) | mat("iron", color=(0.20, 0.25, 0.33), roughness=0.42, metallic=0.78)
+
+# Glowing molten amber rune seal seated flush on center band & tiny rim droplet
+seal_side = cyl(0.11, 0.07, segs=6, axis=y) | move(0, 0.49, 0.585) | mat("ember_amber", color=(0.98, 0.45, 0.09), emissive=(0.98, 0.45, 0.09), roughness=0.22, metallic=0.05)
+seal_top = icosphere(0.09, subdiv=0) | scale(1.0, 1.0, 0.65) | move(-0.10, -0.08, 1.14) | mat("ember_gold", color=(0.98, 0.80, 0.08), emissive=(0.98, 0.72, 0.08), roughness=0.18, metallic=0.05)

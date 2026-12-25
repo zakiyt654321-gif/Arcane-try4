@@ -1,0 +1,40 @@
+# Arcane Citadel — Moonstone Fluted Pillar (Midnight Arcane, QA Iter 2)
+flat()
+pivot("origin")
+
+# Two-tier stepped square beveled plinth with corner buttress spurs
+plinth_low = box(1.78, 1.78, 0.28) | bevel("top_rim", 0.06, 1) | align_z0(0.0) | mat("slate_dark", color=(0.20, 0.25, 0.33), roughness=0.78, metallic=0.10)
+plinth_top = box(1.44, 1.44, 0.26) | bevel("top_rim", 0.05, 1) | align_z0(0.28) | mat("slate", color=(0.28, 0.33, 0.41), roughness=0.70, metallic=0.08)
+spurs = union([
+  box(0.36, 0.46, 0.56) | bevel("top_rim", 0.05, 1) | move(0, 0.58, 0) | rot(0, 0, k * 90 + 45) | align_z0(0.0)
+  for k in range(4)
+]) | mat("slate_dark", color=(0.20, 0.25, 0.33), roughness=0.78, metallic=0.10)
+
+# Base brass collar & chamfered octagonal moonstone shaft
+collar_base = cyl(0.62, 0.16, segs=8) | bevel("top_rim", 0.03, 1) | align_z0(0.54) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)
+shaft_low = cyl(0.49, 1.45, segs=8) | align_z0(0.70) | mat("moonstone", color=(0.84, 0.83, 0.80), roughness=0.62, metallic=0.04)
+flutes_low = union([
+  box(0.14, 0.16, 1.28) | move(0, 0.47, 0) | rot(0, 0, k * 45) | align_z0(0.78)
+  for k in range(8)
+]) | mat("slate_trim", color=(0.56, 0.61, 0.69), roughness=0.66, metallic=0.06)
+
+# Upper-third glowing arcane cyan rune band framed by twin beveled brass collars
+collar_rune_lo = cyl(0.60, 0.11, segs=8) | bevel("outer_rim", 0.025, 1) | align_z0(2.15) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)
+rune_band = cyl(0.53, 0.26, segs=8) | align_z0(2.26) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.18, metallic=0.05)
+collar_rune_hi = cyl(0.60, 0.11, segs=8) | bevel("outer_rim", 0.025, 1) | align_z0(2.52) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)
+
+# Upper shaft continuation + cardinal rune tablets inlaid around lower shaft
+shaft_hi = cone(0.48, 0.45, 0.48, segs=8) | align_z0(2.63) | mat("moonstone", color=(0.84, 0.83, 0.80), roughness=0.62, metallic=0.04)
+rune_inlays = union([
+  box(0.12, 0.12, 0.56) | move(0, 0.50, 0) | rot(0, 0, k * 90) | align_z0(1.18)
+  for k in range(4)
+]) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.18, metallic=0.05)
+
+# Flared layered temple capital with beveled abacus, brass inner rim & glowing gem crown
+cap_neck = cyl(0.57, 0.12, segs=8) | align_z0(3.11) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.28, metallic=0.86)
+cap_flare = cone(0.50, 0.78, 0.30, segs=8) | align_z0(3.23) | mat("moonstone", color=(0.84, 0.83, 0.80), roughness=0.62, metallic=0.04)
+cap_abacus = box(1.58, 1.58, 0.24) | bevel("top_rim", 0.05, 1) | align_z0(3.53) | mat("slate", color=(0.30, 0.36, 0.45), roughness=0.70, metallic=0.08)
+cap_brass_trim = box(1.26, 1.26, 0.08) | bevel("top_rim", 0.02, 1) | align_z0(3.77) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.26, metallic=0.88)
+cap_crown = box(1.08, 1.08, 0.12) | bevel("top_rim", 0.04, 1) | align_z0(3.85) | mat("slate_dark", color=(0.20, 0.25, 0.33), roughness=0.74, metallic=0.10)
+cap_ped = cyl(0.28, 0.09, segs=8) | align_z0(3.97) | mat("gold", color=(0.92, 0.70, 0.03), roughness=0.26, metallic=0.88)
+cap_gem = icosphere(0.24, subdiv=0) | scale(1.0, 1.0, 0.82) | align_z0(4.04) | mat("rune_cyan", color=(0.22, 0.74, 0.97), emissive=(0.22, 0.74, 0.97), roughness=0.14, metallic=0.05)

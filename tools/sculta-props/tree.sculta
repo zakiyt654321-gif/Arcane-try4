@@ -1,0 +1,21 @@
+# Whispering Grove — Stylized Multi-Tier Emerald Canopy Tree (QA Iter 2)
+flat()
+pivot("origin")
+
+# Flared grounded root base + 4 radial downward-gripping buttress roots
+roots = union([
+  tube([(0.0, 0.0, 0.68), (0.0, 0.42, 0.28), (0.0, 0.68, 0.06)], r=0.14) | rot(0, 0, k * 90 + 25)
+  for k in range(4)
+] + [
+  cone(0.56, 0.34, 0.68, segs=7) | align_z0(0.0)
+]) | bisect(normal=(0,0,-1), offset=0.0, clear_inner=false) | align_z0(0.0) | mat("bark_dark", color=(0.28, 0.18, 0.10), roughness=0.90, metallic=0.02)
+
+# Tapered stylized bark trunk + one low stub limb
+trunk = cone(0.35, 0.21, 2.02, segs=7) | rot(2, -2, 0) | align_z0(0.42) | mat("bark", color=(0.36, 0.23, 0.13), roughness=0.88, metallic=0.02)
+limb_stub = cone(0.14, 0.06, 0.72, segs=5) | rot(0, 48, 22) | move(0.34, 0.08, 1.38) | mat("bark", color=(0.36, 0.23, 0.13), roughness=0.88, metallic=0.02)
+
+# 4 staggered, rotationally offset faceted canopy tiers (chunky organic RPG pine silhouette)
+tier1 = cone(1.58, 0.62, 1.30, segs=8) | scale(1.07, 0.95, 1.0) | rot(3, -2, 8) | align_z0(1.60) | mat("leaf_deep", color=(0.08, 0.50, 0.24), roughness=0.84, metallic=0.02)
+tier2 = cone(1.30, 0.46, 1.16, segs=8) | scale(0.95, 1.06, 1.0) | rot(-3, 3, 30) | move(-0.14, 0.10, 0.0) | align_z0(2.42) | mat("leaf_mid", color=(0.13, 0.77, 0.37), roughness=0.80, metallic=0.02)
+tier3 = cone(0.98, 0.32, 1.06, segs=7) | scale(1.05, 0.95, 1.0) | rot(2, 3, 56) | move(0.12, -0.09, 0.0) | align_z0(3.16) | mat("leaf_mid", color=(0.13, 0.77, 0.37), roughness=0.78, metallic=0.02)
+tier4 = cone(0.68, 0.08, 1.00, segs=7) | rot(-2, -3, 18) | move(-0.04, 0.03, 0.0) | align_z0(3.84) | mat("leaf_jade", color=(0.29, 0.87, 0.50), roughness=0.74, metallic=0.02)
