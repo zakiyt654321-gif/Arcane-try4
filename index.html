@@ -33,7 +33,9 @@
     <script type="module" src="/src/game/resourcePack.ts"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@500;600;700&family=Rajdhani:wght@600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@500;600;700&family=Rajdhani:wght@600;700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@500;600;700&family=Rajdhani:wght@600;700&display=swap" /></noscript>
     <script type="module" src="/src/game/creditsModal.ts"></script>
     <script type="module" src="/src/game/lobbyIdle.ts"></script>
     <script type="module" src="/src/game/fullscreen.ts"></script>
@@ -5192,48 +5194,192 @@
         width: 112px;
       }
 
-      /* ==============================================================
-         DE-CRAMPED DUAL-ORIENTATION LOBBY SHELL (100dvh, ZERO OVERLAP)
-         Supports 390x844, 360x640, 844x390, and 760x320 cleanly
-         ============================================================== */
-      #lobby-screen {
-        display: grid !important;
-        grid-template-rows: 42px minmax(0, 1fr) 46px !important;
-        gap: 6px !important;
-        padding: max(4px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)) !important;
-      }
       /* =====================================================================
-         MATTE OBSIDIAN & ANTIQUE BRASS LOBBY & NAVIGATION DESIGN SYSTEM
-         (Scoped strictly to #lobby-screen so In-Match HUD remains untouched)
+         TACTICAL FLAT-GEOMETRIC CHAMFERED LOBBY DESIGN SYSTEM
+         (Pure CSS + Inline SVG · Zero blur · Zero drop-shadow filters)
          ===================================================================== */
+      :root {
+        --t-canvas: #10131A;
+        --t-band-a: #171C26;
+        --t-band-b: #131720;
+        --t-surface: #151A24;
+        --t-surface-hi: #1D2432;
+        --t-inset: #0D1017;
+        --t-border: #2A3241;
+        --t-border-hi: #3D4A60;
+        --t-amber: #E59315;
+        --t-amber-dark: #D9820B;
+        --t-amber-lip: #9A5A06;
+        --t-ink: #0B0E14;
+        --t-text: #F8FAFC;
+        --t-muted: #94A3B8;
+        --t-dim: #64748B;
+      }
+
+      /* Shared inline SVG helpers */
+      .ar-ico {
+        display: block;
+        flex-shrink: 0;
+        color: currentColor;
+      }
+      .ar-ico-amber { color: var(--t-amber); }
+      .ar-icon-inline {
+        display: inline-block;
+        vertical-align: -2px;
+        flex-shrink: 0;
+      }
+      .ar-kicker {
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--t-amber);
+        margin-bottom: 2px;
+      }
+      .ar-modal-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif !important;
+        font-size: 20px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+        text-transform: uppercase;
+        color: var(--t-text) !important;
+        margin: 0;
+      }
+      .ar-modal-sub {
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 11px;
+        color: var(--t-muted);
+        margin-top: 2px;
+      }
+      .ar-wallet-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .ar-modal-inset-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        background: var(--t-inset);
+        border: 1px solid var(--t-border);
+        border-radius: 0;
+        clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      }
+
+      /* Two-layer chamfered 1px hairline frames (zero blur, crisp 45deg corners) */
+      .ch-frame,
+      .ch-frame-sm,
+      .ch-frame-lg {
+        display: block;
+        position: relative;
+        padding: 1px;
+        background: var(--t-border);
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      .ch-frame {
+        clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      }
+      .ch-frame-sm {
+        clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      }
+      .ch-frame-lg {
+        clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+      }
+      .ch-inner,
+      .ch-inner-sm,
+      .ch-inner-lg {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        background: var(--t-surface);
+        border: none;
+        border-radius: 0;
+      }
+      .ch-inner {
+        clip-path: polygon(7.5px 0, 100% 0, 100% calc(100% - 7.5px), calc(100% - 7.5px) 100%, 0 100%, 0 7.5px);
+      }
+      .ch-inner-sm {
+        clip-path: polygon(5.5px 0, 100% 0, 100% calc(100% - 5.5px), calc(100% - 5.5px) 100%, 0 100%, 0 5.5px);
+      }
+      .ch-inner-lg {
+        clip-path: polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px);
+      }
+
+      /* Solid flat amber tactical CTA with crisp bottom bevel lip */
+      .ch-btn-amber {
+        position: relative;
+        background: linear-gradient(180deg, var(--t-amber) 0%, var(--t-amber) calc(100% - 4px), var(--t-amber-lip) calc(100% - 4px), var(--t-amber-lip) 100%) !important;
+        color: var(--t-ink) !important;
+        border: none !important;
+        border-radius: 0 !important;
+        clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+        box-shadow: none !important;
+        text-shadow: none !important;
+        cursor: pointer;
+        transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 120ms ease;
+      }
+      .ch-btn-amber:hover {
+        background: linear-gradient(180deg, #F0A326 0%, var(--t-amber) calc(100% - 4px), var(--t-amber-lip) calc(100% - 4px), var(--t-amber-lip) 100%) !important;
+      }
+      .ch-btn-amber:active {
+        transform: translateY(2px) scale(0.97);
+      }
+
+      /* Scoped Lobby Container & Champion Accent Theme */
       #lobby-screen {
         --ob-canvas: #0b0c0f;
-        --ob-surface: #14161b;
-        --ob-surface-hi: #1b1e25;
-        --ob-inset: #0e1014;
-        --ob-border: #2a2722;
-        --ob-border-hi: #423a2d;
-        --ob-brass-dim: #735c33;
         --ob-brass: #c9a252;
-        --ob-brass-hi: #e2c278;
-        --ob-text: #ede8dd;
-        --ob-muted: #9a9386;
-        --ob-hero-tint: rgba(201, 162, 82, 0.14);
-        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        background:
-          radial-gradient(ellipse 68% 58% at 50% 44%, var(--ob-hero-tint) 0%, rgba(11, 12, 15, 0.88) 54%, #07080a 100%) !important;
-        color: var(--ob-text);
+        --champ-fill: #991B1B;
+        --champ-edge: #EF4444;
+        --champ-text: #F87171;
+        position: relative;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        background: var(--t-canvas) !important;
+        color: var(--t-text);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        overflow: hidden !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #lobby-screen[data-champion="tidecaller"] {
+        --champ-fill: #0369A1;
+        --champ-edge: #38BDF8;
+        --champ-text: #38BDF8;
+      }
+      #lobby-screen[data-champion="shadow"] {
+        --champ-fill: #6B21A8;
+        --champ-edge: #A855F7;
+        --champ-text: #C084FC;
       }
       #lobby-screen.hidden {
         display: none !important;
       }
-      #lobby-screen button:focus-visible {
-        outline: 2px solid var(--ob-brass) !important;
+      #lobby-screen * {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #lobby-screen button:focus-visible,
+      #lobby-screen [role="button"]:focus-visible {
+        outline: 2px solid var(--t-amber) !important;
         outline-offset: 2px !important;
       }
-      #lobby-screen svg {
-        display: block;
-        flex-shrink: 0;
+      .lobby-hidden-anchors {
+        display: none !important;
       }
       #lobby-screen.is-frozen,
       #lobby-screen.is-frozen *,
@@ -5242,458 +5388,632 @@
         animation-play-state: paused !important;
         transition: none !important;
       }
-      @keyframes obsiHaloPulse {
-        0%, 100% { transform: scale(1); opacity: 0.94; box-shadow: inset 0 0 0 3px rgba(11, 12, 15, 0.85), inset 0 0 0 4px rgba(201, 162, 82, 0.22), 0 0 28px rgba(201, 162, 82, 0.08); }
-        50% { transform: scale(1.018); opacity: 1; box-shadow: inset 0 0 0 3px rgba(11, 12, 15, 0.85), inset 0 0 0 4px rgba(226, 194, 120, 0.36), 0 0 42px rgba(201, 162, 82, 0.16); }
+
+      /* Pure-CSS Flat Geometric Diagonal Background */
+      .lobby-geo-bg {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 0;
+        background: var(--t-canvas);
       }
-      @keyframes obsiPortraitFloat {
-        0%, 100% { transform: translateY(0) scale(1); }
-        50% { transform: translateY(-4px) scale(1.012); }
+      .lobby-geo-band {
+        position: absolute;
+        inset: 0;
       }
-      @keyframes obsiRiseIn {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
+      .lobby-geo-band-a {
+        background: var(--t-band-a);
+        clip-path: polygon(0 16%, 100% 0, 100% 34%, 0 58%);
       }
-      @keyframes obsiHeroSwitch {
-        0% { opacity: 0.32; transform: translateY(7px) scale(0.96); }
-        100% { opacity: 1; transform: translateY(0) scale(1); }
+      .lobby-geo-band-b {
+        background: var(--t-band-b);
+        clip-path: polygon(0 64%, 100% 42%, 100% 78%, 0 92%);
       }
-      @keyframes obsiBrassSheen {
-        0%, 62% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
-        72% { opacity: 0.34; }
-        100% { transform: translateX(240%) skewX(-20deg); opacity: 0; }
+      .lobby-geo-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 48px 48px;
       }
-      @keyframes obsiModalIn {
-        from { opacity: 0; transform: translateY(12px) scale(0.975); }
-        to { opacity: 1; transform: translateY(0) scale(1); }
+      .lobby-geo-tick {
+        position: absolute;
+        width: 11px;
+        height: 11px;
+        opacity: 0.24;
       }
-      #lobby-screen:not(.hidden) .lobby-left-panel {
-        animation: obsiRiseIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      .lobby-geo-tick::before,
+      .lobby-geo-tick::after {
+        content: "";
+        position: absolute;
+        background: #94A3B8;
       }
-      #lobby-screen:not(.hidden) #champion-stage {
-        animation: obsiRiseIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+      .lobby-geo-tick::before { left: 5px; top: 0; width: 1px; height: 11px; }
+      .lobby-geo-tick::after { top: 5px; left: 0; width: 11px; height: 1px; }
+      .lobby-geo-tick-1 { top: 20%; left: 14%; }
+      .lobby-geo-tick-2 { top: 26%; right: 16%; }
+      .lobby-geo-tick-3 { bottom: 24%; left: 20%; }
+
+      /* Single Bold Diagonal Champion Slash Behind Portrait Card */
+      .lobby-accent-slash {
+        position: absolute;
+        top: 48%;
+        left: 50%;
+        width: 160vmax;
+        height: clamp(82px, 11vw, 128px);
+        background: var(--champ-fill);
+        transform: translate(-50%, -50%) rotate(-42deg);
+        transition: background-color 220ms cubic-bezier(0.23, 1, 0.32, 1);
       }
-      #lobby-screen:not(.hidden) .lobby-right-dock {
-        animation: obsiRiseIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
-      }
-      #lobby-screen .hero-portrait-img {
-        animation: obsiPortraitFloat 5.4s ease-in-out infinite;
-        filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.55));
-        will-change: transform;
-      }
-      #lobby-screen #champion-stage.is-switching .hero-portrait-img,
-      #lobby-screen #champion-stage.is-switching .showcase-identity {
-        animation: obsiHeroSwitch 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-      #lobby-screen .lobby-compact-pill,
-      #lobby-screen .squad-compact-card,
-      #lobby-screen .lobby-quick-tool-btn,
-      #lobby-screen .showcase-arrow-btn {
-        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
-      }
-      #lobby-screen .lobby-compact-pill:hover,
-      #lobby-screen .squad-compact-card:hover {
-        transform: translateY(-1px);
-        box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.07), 0 8px 20px rgba(0, 0, 0, 0.35);
-      }
-      #lobby-screen .lobby-compact-pill:active,
-      #lobby-screen .lobby-quick-tool-btn:active,
-      #lobby-screen .showcase-arrow-btn:active {
-        transform: scale(0.96);
-      }
-      .lobby-icon-btn.fs-active {
-        border-color: var(--ob-brass) !important;
-        background: #211c12 !important;
-        color: var(--ob-brass-hi) !important;
-      }
-      #settings-screen:not(.hidden) .split-modal-shell,
-      #pause-screen:not(.hidden) .gameover-box,
-      #missions-modal:not(.hidden) .missions-drawer-shell,
-      #credits-modal:not(.hidden) .credits-modal-shell {
-        animation: obsiModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-      /* Engraved obsidian depth on Lobby surface panels */
-      #lobby-screen .lobby-compact-pill,
-      #lobby-screen .squad-compact-card {
-        background: linear-gradient(180deg, rgba(25, 28, 35, 0.96) 0%, rgba(18, 20, 26, 0.96) 100%);
-        box-shadow: inset 0 1px 0 rgba(226, 194, 120, 0.06), 0 4px 14px rgba(0, 0, 0, 0.3);
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #lobby-screen .showcase-avatar-ring,
-        #lobby-screen .hero-portrait-img,
-        #lobby-screen .lobby-left-panel,
-        #lobby-screen #champion-stage,
-        #lobby-screen .lobby-right-dock,
-        #lobby-screen .lobby-play-cta::after,
-        #settings-screen .split-modal-shell,
-        #pause-screen .gameover-box,
-        #missions-modal .missions-drawer-shell,
-        #credits-modal .credits-modal-shell {
-          animation: none !important;
-        }
+      .lobby-accent-slash-edge {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 2px;
+        background: var(--champ-edge);
+        transition: background-color 220ms cubic-bezier(0.23, 1, 0.32, 1);
       }
 
-      /* Top Utility Bar: Unboxed Currency Readouts + Controls */
+      /* Spatial Stage Shell */
+      .lobby-stage-shell {
+        position: relative;
+        z-index: 2;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+        box-sizing: border-box;
+      }
+
+      /* Top Disconnected Floating Row */
       .lobby-topbar {
-        height: 44px !important;
-        max-height: 46px !important;
-        min-height: 40px !important;
         display: flex !important;
         flex-wrap: nowrap !important;
-        align-items: center !important;
+        align-items: flex-start !important;
         justify-content: space-between !important;
-        gap: 8px !important;
-        padding: 0 10px !important;
-        background: rgba(14, 15, 19, 0.92) !important;
-        border: none !important;
-        border-bottom: 1px solid var(--ob-border) !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        overflow: hidden;
-      }
-      .lobby-currency-strip {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-start !important;
         gap: 10px !important;
-        font-size: clamp(11px, 2.4vw, 12.5px) !important;
-        font-weight: 700;
-        color: var(--ob-text);
-        white-space: nowrap !important;
-        flex: 0 1 auto !important;
-        width: auto !important;
-        border-top: none !important;
-        padding-top: 0 !important;
-        order: 0 !important;
-        min-width: 0;
-        overflow: hidden;
-      }
-      .lobby-curr-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 0;
-        background: transparent;
-        border: none;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        color: var(--ob-text);
-      }
-      .lobby-curr-item svg {
-        color: var(--ob-brass);
-      }
-      .lobby-curr-sep {
-        color: #464138;
-        font-size: 11px;
-        user-select: none;
-      }
-      .lobby-topbar-actions {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
-        gap: 5px !important;
-        flex-shrink: 0;
-      }
-      .lobby-idle-status {
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--ob-brass-hi);
-        letter-spacing: 0.02em;
-        white-space: nowrap;
-        padding-right: 4px;
-      }
-      .lobby-idle-status.hidden {
-        display: none !important;
-      }
-      .lobby-status-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #b8954c;
-        box-shadow: none;
-        flex-shrink: 0;
-        display: inline-block;
-        margin-right: 2px;
-      }
-      .lobby-status-dot.online { background: #5ea880; box-shadow: none; }
-      .lobby-status-dot.offline { background: #b85d5d; box-shadow: none; }
-      .lobby-icon-btn {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        min-height: 34px !important;
         padding: 0 !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        font-size: 13px !important;
-        border-radius: 3px !important;
-        background: var(--ob-surface) !important;
-        border: 1px solid var(--ob-border) !important;
-        color: var(--ob-text) !important;
-        box-shadow: none !important;
-        cursor: pointer;
-        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
-      }
-      .lobby-icon-btn:hover {
-        border-color: var(--ob-brass-dim) !important;
-        background: var(--ob-surface-hi) !important;
-        color: var(--ob-brass-hi) !important;
-      }
-      .lobby-icon-btn.muted-active {
-        border-color: #8f4848 !important;
-        background: #231516 !important;
-        color: #e4a3a3 !important;
-      }
-      .lobby-freeze-btn {
-        height: 34px !important;
-        min-height: 34px !important;
-        min-width: 40px !important;
-        padding: 0 10px !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px !important;
-        border-radius: 3px !important;
-        background: var(--ob-surface) !important;
-        border: 1px solid var(--ob-border-hi) !important;
-        color: var(--ob-text) !important;
-        font-size: 11.5px !important;
-        font-weight: 700 !important;
-        letter-spacing: 0.02em;
-        white-space: nowrap !important;
-        box-shadow: none !important;
-        cursor: pointer;
-        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
-      }
-      .lobby-freeze-btn:hover {
-        border-color: var(--ob-brass) !important;
-        color: var(--ob-brass-hi) !important;
-      }
-      .lobby-freeze-btn.is-frozen {
-        background: #211c12 !important;
-        border-color: var(--ob-brass) !important;
-        color: var(--ob-brass-hi) !important;
-      }
-
-      /* Landscape 3-Column Budget: Left | Center Hero Stage | Right Primary Dock */
-      .lobby-shell-grid {
-        display: grid !important;
-        grid-template-columns: minmax(0, 30fr) minmax(0, 42fr) minmax(0, 28fr) !important;
-        gap: 12px !important;
+        height: auto !important;
         min-height: 0 !important;
-        height: 100% !important;
-        align-items: stretch !important;
-        padding: 4px 6px !important;
-      }
-      .lobby-left-panel {
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        gap: 8px !important;
-        padding: 0 !important;
+        max-height: none !important;
         background: transparent !important;
         border: none !important;
-        overflow: hidden !important;
-        min-height: 0 !important;
+        box-shadow: none !important;
       }
-      .lobby-quick-pills-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-        gap: 8px;
-        width: 100%;
-        flex-shrink: 0;
-      }
-      .lobby-compact-pill {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 9px 12px;
-        border-radius: 3px;
-        background: var(--ob-surface);
-        border: 1px solid var(--ob-border);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-        color: var(--ob-text);
-        text-align: left;
-        cursor: pointer;
-        transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+      .lobby-player-badge {
         min-width: 0;
+        max-width: min(260px, 52vw);
+        min-height: 52px;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      .lobby-player-badge:hover { background: var(--t-border-hi); }
+      .lobby-player-badge:active { transform: translateY(1px) scale(0.98); }
+      .lobby-player-badge-inner {
+        align-items: center;
+        gap: 9px;
+        padding: 6px 11px 6px 6px;
+        background: var(--t-surface);
+      }
+      .lobby-player-thumb-wrap {
+        width: 38px;
+        height: 38px;
         flex-shrink: 0;
+        background: var(--champ-edge);
       }
-      .lobby-compact-pill:hover {
-        border-color: var(--ob-brass-dim);
-        background: var(--ob-surface-hi);
+      .lobby-player-thumb-inner {
+        background: var(--t-inset);
+        overflow: hidden;
       }
-      .lobby-compact-pill:active { transform: scale(0.985); }
+      #lobby-player-thumb {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 15%;
+        display: block;
+      }
       .lobby-profile-pill-main {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 2px;
         min-width: 0;
         flex: 1;
       }
       .lobby-profile-pill-top {
         display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 6px;
+        align-items: center;
         min-width: 0;
       }
-      .lobby-brand-name,
-      html[data-device-profile="mobile-portrait"] .lobby-brand-name {
-        font-family: 'Cinzel', Georgia, 'Palatino Linotype', serif;
-        font-size: 13.5px;
+      .lobby-brand-name {
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif;
+        font-size: 15px;
         font-weight: 700;
-        letter-spacing: 0.02em;
-        color: var(--ob-text);
-        max-width: none !important;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--t-text);
+        line-height: 1.05;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .lobby-code-meta {
+      .lobby-profile-meta-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
         font-size: 10.5px;
         font-weight: 600;
-        color: var(--ob-muted);
+        color: var(--t-muted);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
-        flex-shrink: 0;
+        line-height: 1.1;
       }
-      .lobby-profile-pill-xp {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 10.5px;
-        font-weight: 700;
-        color: var(--ob-brass);
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-      }
+      #lobby-level { color: var(--t-amber); font-weight: 700; }
+      .lobby-meta-sep { color: var(--t-dim); }
       .lobby-mini-xp-track {
-        flex: 1;
+        width: 100%;
         height: 3px;
-        border-radius: 1px;
-        background: #23221f;
+        background: #0B0E14;
+        margin-top: 2px;
         overflow: hidden;
       }
       .lobby-mini-xp-fill {
+        display: block;
         height: 100%;
-        background: var(--ob-brass);
+        background: var(--t-amber);
+        width: 0%;
       }
-      .lobby-tile-heading {
+
+      /* Top-Right Two-Row Cluster */
+      .lobby-topright-cluster {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .lobby-currency-strip {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 10px !important;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 12px !important;
+        font-weight: 700;
+        color: var(--t-text);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap !important;
+        padding: 0 2px;
+      }
+      .lobby-curr-item {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        font-size: 12px;
-        font-weight: 700;
-        color: var(--ob-text);
-        white-space: nowrap;
+        gap: 4px;
+        line-height: 1;
       }
-      .lobby-tile-heading svg {
-        color: var(--ob-brass);
+      .lobby-curr-gold .ar-ico { color: #F59E0B; }
+      .lobby-curr-shard .ar-ico { color: #38BDF8; }
+      .lobby-curr-gem .ar-ico { color: #C084FC; }
+      .lobby-topbar-actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+      }
+      .lobby-icon-btn {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+        padding: 1px !important;
+        cursor: pointer;
+        transition: background-color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      .lobby-icon-btn-inner {
+        align-items: center;
+        justify-content: center;
+        color: var(--t-text);
+        background: var(--t-surface);
+        transition: background-color 120ms ease, color 120ms ease;
+      }
+      .lobby-icon-btn:hover { background: var(--t-border-hi); }
+      .lobby-icon-btn:hover .lobby-icon-btn-inner { background: var(--t-surface-hi); color: var(--t-amber); }
+      .lobby-icon-btn:active { transform: translateY(1px) scale(0.95); }
+      .lobby-icon-btn.fs-active { background: var(--t-amber); }
+      .lobby-icon-btn.fs-active .lobby-icon-btn-inner { background: #1E1910; color: var(--t-amber); }
+      .lobby-icon-btn.muted-active { background: #EF4444; }
+      .lobby-icon-btn.muted-active .lobby-icon-btn-inner { background: #221417; color: #FCA5A5; }
+
+      /* Middle 3-Zone Spatial Grid */
+      .lobby-shell-grid {
+        display: grid !important;
+        grid-template-columns: minmax(112px, 148px) minmax(0, 1fr) minmax(108px, 140px) !important;
+        align-items: center !important;
+        gap: 12px !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        padding: 0 !important;
+      }
+      .lobby-edge-rail {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        min-height: 0;
+      }
+      .lobby-left-panel {
+        align-items: stretch;
+        justify-content: center;
+        justify-self: start;
+        width: 100%;
+      }
+      .lobby-right-rail {
+        align-items: stretch;
+        justify-content: center;
+        justify-self: end;
+        width: 100%;
+      }
+      .lobby-rail-btn {
+        width: 100%;
+        min-height: 46px;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      .lobby-rail-btn:hover { background: var(--t-border-hi); }
+      .lobby-rail-btn:hover .lobby-rail-btn-inner { background: var(--t-surface-hi); }
+      .lobby-rail-btn:active { transform: translateY(1px) scale(0.97); }
+      .lobby-rail-btn-inner {
+        position: relative;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 9px;
+        padding: 10px 12px;
+        min-height: 44px;
+        background: var(--t-surface);
+        color: var(--t-text);
+      }
+      .lobby-rail-ico { color: var(--t-amber); }
+      .lobby-rail-copy {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1;
+      }
+      .lobby-tile-heading {
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif;
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--t-text);
+        line-height: 1.05;
+        white-space: nowrap;
       }
       .lobby-tile-sub {
-        font-size: 10.5px;
+        font-size: 10px;
         font-weight: 600;
-        color: var(--ob-muted);
+        color: var(--t-muted);
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        margin-top: 2px;
       }
       .missions-pill-badge {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 19px;
-        height: 19px;
+        min-width: 18px;
+        height: 18px;
         padding: 0 5px;
-        border-radius: 2px;
-        background: var(--ob-brass);
-        color: #11100d;
-        font-size: 10.5px;
+        background: var(--t-amber);
+        color: var(--t-ink);
+        font-size: 10px;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
+        clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
         flex-shrink: 0;
       }
       .missions-pill-badge.hidden { display: none !important; }
 
-      /* Compact Squad Slab */
-      .squad-compact-card {
-        width: 100%;
+      /* Centerpiece Tall Vertical Chamfered Champion Showcase Card */
+      .lobby-center-stage {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: 100%;
+        padding: 0 !important;
+      }
+      .showcase-carousel-row {
         display: flex;
-        flex-direction: column;
-        gap: 7px;
-        padding: 9px 12px;
-        border-radius: 3px;
-        background: var(--ob-surface);
-        border: 1px solid var(--ob-border);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        align-items: center;
+        justify-content: center;
+        gap: clamp(8px, 2vw, 22px);
+        width: 100%;
+      }
+      .showcase-arrow-btn {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #CBD5E1 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         cursor: pointer;
         flex-shrink: 0;
-        transition: border-color 0.14s ease, background 0.14s ease;
+        transition: color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
       }
-      .squad-compact-card:hover {
-        border-color: var(--ob-brass-dim);
-        background: var(--ob-surface-hi);
+      .showcase-arrow-btn:hover { color: var(--t-text) !important; }
+      .showcase-arrow-btn:active { transform: scale(0.9); color: var(--t-amber) !important; }
+
+      .showcase-card-wrap {
+        position: relative;
+        flex-shrink: 0;
+      }
+      .showcase-corner-tick {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        pointer-events: none;
+        z-index: 4;
+        border-color: var(--champ-edge);
+        border-style: solid;
+        border-width: 0;
+        transition: border-color 220ms ease;
+      }
+      .showcase-corner-tl {
+        top: -5px;
+        left: -5px;
+        border-top-width: 2px;
+        border-left-width: 2px;
+      }
+      .showcase-corner-br {
+        bottom: -5px;
+        right: -5px;
+        border-bottom-width: 2px;
+        border-right-width: 2px;
+      }
+      .showcase-avatar-ring {
+        width: clamp(192px, 24vw, 272px) !important;
+        height: clamp(248px, 47dvh, 368px) !important;
+        background: var(--t-border-hi) !important;
+        padding: 1px !important;
+        animation: none !important;
+        overflow: visible !important;
+      }
+      .showcase-portrait-inner {
+        position: relative;
+        background: #0D1017;
+        overflow: hidden;
+        align-items: center;
+        justify-content: center;
+      }
+      #lobby-screen .hero-portrait-img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        object-position: center 15% !important;
+        display: block;
+        animation: none !important;
+        filter: none !important;
+        will-change: auto;
+      }
+      #heroPreviewCanvas {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .showcase-portrait-fade {
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 36%;
+        background: linear-gradient(180deg, rgba(13, 16, 23, 0) 0%, rgba(13, 16, 23, 0.88) 74%, #0D1017 100%);
+        pointer-events: none;
+        z-index: 2;
+      }
+      @keyframes tacticalHeroSwap {
+        0% { opacity: 0.4; transform: translateY(6px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      #lobby-screen #champion-stage.is-switching .hero-portrait-img,
+      #lobby-screen #champion-stage.is-switching .showcase-identity {
+        animation: tacticalHeroSwap 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+      }
+
+      .showcase-identity {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 2px;
+        min-width: 0;
+      }
+      #showcase-hero-name {
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif !important;
+        font-size: clamp(22px, 3.6dvh, 30px) !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+        text-transform: uppercase;
+        color: var(--t-text) !important;
+        margin: 0;
+        line-height: 1;
+        text-shadow: none !important;
+      }
+      .showcase-meta-line {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--t-muted);
+        line-height: 1.25;
+      }
+      #showcase-hero-element {
+        color: var(--champ-text);
+        text-transform: uppercase;
+      }
+      .showcase-meta-dot { color: var(--t-dim); }
+      #showcase-hero-art {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--t-muted);
+        line-height: 1.2;
+        max-width: 92vw;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #showcase-lock-cta {
+        margin-top: 4px;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid var(--t-amber);
+        border-radius: 0;
+        clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+        background: var(--t-surface);
+        color: var(--t-amber);
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+      #showcase-lock-cta.hidden { display: none !important; }
+
+      .showcase-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 2px;
+      }
+      .showcase-dot {
+        position: relative;
+        width: 24px !important;
+        height: 4px !important;
+        border-radius: 0 !important;
+        background: #2A3241 !important;
+        border: none !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        cursor: pointer;
+        transition: width 160ms ease, background-color 160ms ease;
+      }
+      /* Expand hit area for reliable mobile touch without bloating visuals */
+      .showcase-dot::before {
+        content: "";
+        position: absolute;
+        inset: -16px -4px;
+      }
+      .showcase-dot.active {
+        width: 36px !important;
+        background: var(--champ-edge) !important;
+      }
+
+      /* Bottom Action Row: SQUAD (left) + PLAY CTA (right) */
+      .lobby-action-row {
+        width: 100%;
+        max-width: 520px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+        gap: 10px;
+        align-items: stretch;
+      }
+      .squad-compact-card {
+        min-height: 60px;
+        cursor: pointer;
+        transition: background-color 120ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      .squad-compact-card:hover { background: var(--t-border-hi); }
+      .squad-compact-card:active { transform: translateY(1px) scale(0.985); }
+      .squad-compact-inner {
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 10px;
+        background: var(--t-surface);
       }
       .squad-compact-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        font-size: 10.5px;
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif;
+        font-size: 12px;
         font-weight: 700;
-        letter-spacing: 0.06em;
-        color: var(--ob-muted);
+        letter-spacing: 0.08em;
+        color: var(--t-muted);
         white-space: nowrap;
       }
       .squad-code-btn {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 2px 6px;
-        border-radius: 2px;
-        border: 1px solid var(--ob-border-hi);
-        background: var(--ob-inset);
-        color: var(--ob-brass-hi);
-        font-size: 10px;
+        min-height: 24px;
+        padding: 0 6px;
+        border: 1px solid var(--t-border-hi);
+        border-radius: 0;
+        background: var(--t-inset);
+        color: var(--t-amber);
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 9.5px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
         cursor: pointer;
         white-space: nowrap;
       }
-      .squad-code-btn:hover { border-color: var(--ob-brass); }
+      .squad-code-btn:hover { border-color: var(--t-amber); }
       .squad-mini-row {
         display: flex;
         align-items: center;
-        gap: 6px;
-        min-height: 28px;
+        gap: 5px;
+        min-height: 24px;
       }
       .squad-mini-avatar-wrap {
         position: relative;
-        width: 28px;
-        height: 28px;
-        border-radius: 3px;
-        background: var(--ob-inset);
-        border: 1px solid var(--ob-border-hi);
+        width: 24px;
+        height: 24px;
+        background: var(--t-inset);
+        border: 1px solid var(--t-border-hi);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
       }
-      .squad-mini-avatar-wrap.is-ready { border-color: #5ea880; }
+      .squad-mini-avatar-wrap.is-ready { border-color: #22C55E; }
       .squad-mini-avatar-wrap img {
-        width: 24px;
-        height: 24px;
-        object-fit: contain;
+        width: 20px;
+        height: 20px;
+        object-fit: cover;
+        object-position: center 15%;
       }
       .squad-mini-crown {
         position: absolute;
         top: -6px;
         left: -4px;
-        color: var(--ob-brass-hi);
+        color: var(--t-amber);
         display: flex;
         line-height: 1;
       }
@@ -5703,266 +6023,66 @@
         right: -2px;
         width: 6px;
         height: 6px;
-        border-radius: 50%;
-        background: var(--ob-brass);
-        border: 1px solid var(--ob-canvas);
+        background: var(--t-amber);
+        border: 1px solid var(--t-canvas);
       }
-      .squad-mini-dot.ready { background: #5ea880; }
+      .squad-mini-dot.ready { background: #22C55E; }
       .squad-mini-add {
-        width: 28px;
-        height: 28px;
-        border-radius: 3px;
-        border: 1px dashed #3d372c;
-        background: var(--ob-inset);
-        color: var(--ob-muted);
-        font-size: 14px;
-        font-weight: 600;
+        width: 24px;
+        height: 24px;
+        border: 1px dashed var(--t-border-hi);
+        background: var(--t-inset);
+        color: var(--t-dim);
+        font-size: 13px;
+        font-weight: 700;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
       }
 
-      /* Center Hero Stage */
-      .lobby-center-stage {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px !important;
-        padding: 0 !important;
-        min-height: 0 !important;
-        overflow: hidden;
-      }
-      .showcase-carousel-row {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 14px !important;
-      }
-      .showcase-arrow-btn {
-        width: 38px !important;
-        height: 38px !important;
-        min-width: 38px !important;
-        min-height: 38px !important;
-        border-radius: 3px !important;
-        background: var(--ob-surface) !important;
-        border: 1px solid var(--ob-border-hi) !important;
-        color: var(--ob-brass-hi) !important;
-        box-shadow: none !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        cursor: pointer;
-        transition: border-color 0.14s ease, background 0.14s ease;
-      }
-      .showcase-arrow-btn:hover {
-        border-color: var(--ob-brass) !important;
-        background: var(--ob-surface-hi) !important;
-      }
-      .showcase-avatar-ring {
-        width: clamp(104px, 34dvh, 178px) !important;
-        height: clamp(104px, 34dvh, 178px) !important;
-        border-radius: 50% !important;
-        background: radial-gradient(circle at 50% 42%, #1d2027 0%, #0e1014 68%, #090a0d 100%) !important;
-        border: 1.5px solid var(--ob-brass-dim) !important;
-        box-shadow: inset 0 0 0 3px rgba(11, 12, 15, 0.85), inset 0 0 0 4px rgba(201, 162, 82, 0.25) !important;
-        overflow: hidden !important;
-        padding: 10px;
-        animation: obsiHaloPulse 6s ease-in-out infinite;
-      }
-      .hero-portrait-img {
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: contain !important;
-        display: block;
-      }
-      .showcase-identity {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: 2px;
-      }
-      #showcase-hero-name {
-        font-family: 'Cinzel', Georgia, 'Palatino Linotype', serif;
-        font-size: clamp(18px, 4.2dvh, 26px) !important;
-        font-weight: 700 !important;
-        letter-spacing: 0.03em;
-        color: var(--ob-text) !important;
-        text-shadow: none !important;
-        text-wrap: balance;
-        margin: 0;
-        line-height: 1.15;
-      }
-      .showcase-meta-line {
-        font-size: clamp(11px, 2.5dvh, 12.5px) !important;
-        font-weight: 600;
-        color: var(--ob-muted);
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      #showcase-hero-art {
-        font-size: 11px !important;
-        color: var(--ob-muted) !important;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
-      }
-      #showcase-lock-cta {
-        margin-top: 4px;
-        min-height: 36px;
-        padding: 6px 14px;
-        border-radius: 3px;
-        background: var(--ob-surface);
-        border: 1px solid var(--ob-brass);
-        color: var(--ob-brass-hi);
-        font-size: 11.5px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        cursor: pointer;
-      }
-      .showcase-dots {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        margin-top: 4px;
-      }
-      .showcase-dot {
-        width: 18px !important;
-        height: 3px !important;
-        border-radius: 1px !important;
-        background: #33302b !important;
-        border: none !important;
-        padding: 0 !important;
-        box-shadow: none !important;
-        cursor: pointer;
-        transition: width 0.16s ease, background 0.16s ease;
-      }
-      .showcase-dot.active {
-        width: 28px !important;
-        background: var(--ob-brass) !important;
-      }
-
-      /* Right Action Dock */
-      .lobby-right-dock {
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        gap: 10px !important;
-        padding: 0 !important;
-      }
-      .lobby-quick-tools-row {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-      }
-      @media (min-width: 900px) and (min-height: 600px) {
-        .lobby-quick-tools-row {
-          grid-template-columns: 1fr 1fr;
-        }
-        #btn-lobby-credits {
-          position: absolute;
-          right: max(16px, env(safe-area-inset-right, 0px));
-          bottom: 58px;
-          z-index: 6;
-          min-height: 40px;
-          padding: 0 14px;
-          box-shadow: none;
-        }
-      }
-      #btn-lobby-credits {
-        min-height: 40px !important;
-      }
-      .lobby-quick-tool-btn {
-        min-height: 40px;
-        padding: 6px 8px;
-        border-radius: 3px;
-        border: 1px solid var(--ob-border);
-        background: var(--ob-surface);
-        color: var(--ob-text);
-        font-size: clamp(11px, 2.5vw, 12px);
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        white-space: nowrap;
-        cursor: pointer;
-        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
-      }
-      .lobby-quick-tool-btn svg {
-        color: var(--ob-brass);
-      }
-      .lobby-quick-tool-btn:hover {
-        border-color: var(--ob-brass-dim);
-        background: var(--ob-surface-hi);
-        color: var(--ob-brass-hi);
-      }
       .lobby-play-cta {
-        position: relative;
-        overflow: hidden;
-        min-height: clamp(48px, 13dvh, 58px) !important;
-        padding: 10px 16px !important;
-        border-radius: 3px !important;
-        background: linear-gradient(180deg, #d7b160 0%, #b18a3d 55%, #8f6c2b 100%) !important;
-        border: 1px solid #edd28f !important;
-        box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.45), inset 0 -1px 0 rgba(62, 42, 12, 0.45), 0 6px 18px rgba(0, 0, 0, 0.5) !important;
-        color: #11100c !important;
-        font-family: 'Cinzel', Georgia, 'Palatino Linotype', serif !important;
-        font-size: clamp(15px, 3.8dvh, 19px) !important;
-        font-weight: 700 !important;
-        letter-spacing: 0.08em !important;
-        text-shadow: none !important;
+        min-height: 60px !important;
+        padding: 0 20px !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         gap: 10px !important;
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif !important;
+        font-size: 26px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.14em !important;
+        text-transform: uppercase;
         white-space: nowrap !important;
-        cursor: pointer;
-        transition: filter 0.16s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
       }
       .lobby-play-cta::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        width: 44%;
-        background: linear-gradient(90deg, transparent 0%, rgba(255, 249, 225, 0.85) 50%, transparent 100%);
-        pointer-events: none;
-        animation: obsiBrassSheen 5.2s ease-in-out infinite;
+        display: none !important;
+        content: none !important;
       }
-      .lobby-play-cta:hover {
-        filter: brightness(1.08);
-        transform: translateY(-1px);
-        box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.55), 0 8px 24px rgba(201, 162, 82, 0.24) !important;
-      }
-      .lobby-play-cta:active { transform: scale(0.97); }
 
-      /* 5-Tab Bottom Navigation Bar */
+      /* Edge-to-Edge Slim 56px Bottom Navigation Dock */
       #lobby-bottom-nav {
-        height: 48px;
-        max-height: 50px;
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        height: calc(56px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 0;
-        padding: 0 4px;
-        background: #0d0e12;
-        border: none;
-        border-top: 1px solid var(--ob-border);
-        border-radius: 0;
+        background: #0D1017;
+        border-top: 1px solid #1F2633;
         align-items: stretch;
+        box-sizing: border-box;
       }
       .lobby-nav-btn {
         height: 100%;
-        border-radius: 0;
+        min-height: 56px;
         border: none;
-        border-top: 2px solid transparent;
+        border-top: 3px solid transparent;
+        border-radius: 0;
         background: transparent;
-        color: var(--ob-muted);
+        color: var(--t-muted);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -5970,19 +6090,19 @@
         gap: 3px;
         padding: 2px 4px;
         cursor: pointer;
-        position: relative;
         min-width: 0;
-        transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+        transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
       }
       .lobby-nav-btn:hover {
-        color: var(--ob-text);
-        background: rgba(255, 255, 255, 0.02);
+        color: var(--t-text);
+        background: rgba(255, 255, 255, 0.025);
       }
       .lobby-nav-btn.active {
-        color: var(--ob-brass-hi);
-        background: linear-gradient(180deg, rgba(201, 162, 82, 0.11) 0%, transparent 100%);
-        border-top-color: var(--ob-brass);
+        color: var(--t-text);
+        border-top-color: var(--t-amber);
+        background: linear-gradient(180deg, rgba(229, 147, 21, 0.14) 0%, rgba(229, 147, 21, 0.02) 100%);
       }
+      .lobby-nav-btn.active .ar-ico { color: var(--t-amber); }
       .lobby-nav-icon {
         display: inline-flex;
         align-items: center;
@@ -5990,142 +6110,259 @@
         line-height: 1;
       }
       .lobby-nav-label {
-        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-        font-size: clamp(10px, 2.5vw, 11px);
-        font-weight: 600;
-        letter-spacing: 0.01em;
-        line-height: 1.1;
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        line-height: 1;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
       }
 
-      /* COMPACT LANDSCAPE OVERRIDE (e.g. 760x320 Chrome with address bar) */
-      @media (max-height: 360px) {
-        html[data-device-profile="mobile-landscape"] #lobby-screen {
-          grid-template-rows: 40px minmax(0, 1fr) 44px !important;
-          gap: 4px !important;
-          padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)) !important;
+      /* PORTRAIT LOBBY OVERRIDES (360×780 & compact 360×640) */
+      @media (max-width: 600px) and (orientation: portrait) {
+        #lobby-screen .lobby-stage-shell {
+          gap: 8px;
+          padding: max(8px, env(safe-area-inset-top, 0px)) 8px 8px 8px;
         }
-        html[data-device-profile="mobile-landscape"] .lobby-topbar { height: 40px !important; }
-        html[data-device-profile="mobile-landscape"] #lobby-bottom-nav { height: 44px; }
-        html[data-device-profile="mobile-landscape"] .lobby-compact-pill { padding: 5px 8px; }
-        html[data-device-profile="mobile-landscape"] .squad-compact-card { padding: 5px 8px; gap: 4px; }
-        html[data-device-profile="mobile-landscape"] .showcase-avatar-ring { width: 92px !important; height: 92px !important; padding: 6px; }
-        html[data-device-profile="mobile-landscape"] #showcase-hero-art { display: none; }
-        html[data-device-profile="mobile-landscape"] .lobby-play-cta { min-height: 44px !important; }
-        html[data-device-profile="mobile-landscape"] .lobby-quick-tool-btn { min-height: 36px; }
-        html[data-device-profile="mobile-landscape"] #btn-lobby-credits { min-height: 36px !important; }
       }
-
-      /* PORTRAIT LOBBY OVERRIDES (390x844 & Compact 360x640 Balanced Stack) */
-      html[data-device-profile="mobile-portrait"] #lobby-screen {
-        grid-template-rows: 44px minmax(0, 1fr) 48px !important;
-        padding: env(safe-area-inset-top, 0px) 10px env(safe-area-inset-bottom, 0px) 10px !important;
-        gap: 6px !important;
+      html[data-device-profile="mobile-portrait"] .lobby-stage-shell {
+        gap: 8px;
+        padding: max(8px, env(safe-area-inset-top, 0px)) 8px 8px 8px;
       }
       html[data-device-profile="mobile-portrait"] .lobby-topbar {
-        margin: 0 -10px;
-        padding: 0 8px !important;
+        gap: 6px !important;
       }
-      html[data-device-profile="mobile-portrait"] .lobby-freeze-label,
-      html[data-device-profile="mobile-portrait"] .lobby-curr-sep,
-      html[data-device-profile="mobile-portrait"] .lobby-idle-status {
-        display: none !important;
+      html[data-device-profile="mobile-portrait"] .lobby-player-badge {
+        flex: 1 1 auto;
+        max-width: 146px;
+        min-height: 50px;
       }
-      @media (max-width: 720px) {
-        #lobby-screen .lobby-idle-status {
-          display: none !important;
-        }
+      html[data-device-profile="mobile-portrait"] .lobby-player-badge-inner {
+        padding: 5px 7px 5px 5px;
+        gap: 6px;
       }
-      html[data-device-profile="mobile-portrait"] #lobby-screen.is-frozen #champion-stage::before {
-        content: "PAUSED · IDLE";
-        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.14em;
-        color: var(--ob-brass-hi);
-        opacity: 0.92;
-        margin-bottom: 2px;
+      html[data-device-profile="mobile-portrait"] .lobby-player-thumb-wrap {
+        width: 34px;
+        height: 34px;
       }
-      html[data-device-profile="mobile-portrait"] .lobby-freeze-btn {
-        width: 31px !important;
-        height: 31px !important;
-        min-width: 31px !important;
-        min-height: 31px !important;
-        padding: 0 !important;
+      html[data-device-profile="mobile-portrait"] .lobby-brand-name {
+        font-size: 13.5px;
       }
-      html[data-device-profile="mobile-portrait"] .lobby-icon-btn {
-        width: 31px !important;
-        height: 31px !important;
-        min-width: 31px !important;
-        min-height: 31px !important;
-      }
-      html[data-device-profile="mobile-portrait"] .lobby-topbar-actions {
-        gap: 4px !important;
-      }
-      html[data-device-profile="mobile-portrait"] #lobby-bottom-nav {
-        margin: 0 -10px;
-        padding: 0;
-        height: 48px;
-        max-height: 50px;
+      html[data-device-profile="mobile-portrait"] .lobby-profile-meta-row {
+        font-size: 9.5px;
+        gap: 3px;
       }
       html[data-device-profile="mobile-portrait"] .lobby-currency-strip {
-        gap: 6px !important;
+        order: 0 !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
+        justify-content: flex-end !important;
+        border-top: none !important;
+        padding-top: 0 !important;
+        gap: 8px !important;
         font-size: 11px !important;
       }
+      html[data-device-profile="mobile-portrait"] .lobby-topbar-actions {
+        order: 1 !important;
+        flex: 0 0 auto !important;
+        gap: 4px !important;
+      }
       html[data-device-profile="mobile-portrait"] .lobby-shell-grid {
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: space-between !important;
+        display: grid !important;
+        grid-template-columns: 58px minmax(0, 1fr) 58px !important;
+        grid-template-rows: minmax(0, 1fr) !important;
+        flex-direction: row !important;
         gap: 8px !important;
-        padding: 2px 0 !important;
+        align-items: center !important;
+        overflow: visible !important;
+        padding: 0 !important;
       }
       html[data-device-profile="mobile-portrait"] .lobby-left-panel {
-        order: 1 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 6px !important;
-        flex: 0 0 auto !important;
+        order: 0 !important;
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+        align-self: center !important;
+        width: 58px !important;
+        gap: 8px !important;
+        margin-top: -54px;
       }
       html[data-device-profile="mobile-portrait"] .lobby-center-stage {
-        order: 2 !important;
-        flex: 1 1 auto !important;
+        order: 0 !important;
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        flex: none !important;
         justify-content: center !important;
-        gap: 6px !important;
-        min-height: 0 !important;
+        gap: 8px !important;
+        padding: 0 !important;
+        position: relative;
+        overflow: visible !important;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-right-rail {
+        order: 0 !important;
+        grid-column: 3 !important;
+        grid-row: 1 !important;
+        align-self: center !important;
+        width: 58px !important;
+        gap: 8px !important;
+        margin-top: -54px;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-rail-btn-inner {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        gap: 3px;
+        padding: 7px 2px;
+        min-height: 50px;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-rail-copy {
+        align-items: center;
+        flex: 0 0 auto;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-tile-heading {
+        font-size: 10px;
+        letter-spacing: 0.04em;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-tile-sub {
+        font-size: 8.5px;
+      }
+      html[data-device-profile="mobile-portrait"] .missions-pill-badge {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 15px;
+        height: 15px;
+        padding: 0 3px;
+        font-size: 9px;
+      }
+      html[data-device-profile="mobile-portrait"] .showcase-carousel-row {
+        gap: 0;
+        position: relative;
+        width: 100%;
       }
       html[data-device-profile="mobile-portrait"] .showcase-avatar-ring {
-        width: clamp(120px, 24dvh, 192px) !important;
-        height: clamp(120px, 24dvh, 192px) !important;
+        width: min(204px, 56vw) !important;
+        height: clamp(232px, 38dvh, 294px) !important;
+      }
+      html[data-device-profile="mobile-portrait"] .showcase-arrow-btn {
+        position: absolute !important;
+        bottom: -56px !important;
+        z-index: 6;
+        background: transparent !important;
+        color: #CBD5E1 !important;
+      }
+      html[data-device-profile="mobile-portrait"] #btn-prev-hero {
+        left: -58px !important;
+      }
+      html[data-device-profile="mobile-portrait"] #btn-next-hero {
+        right: -58px !important;
+      }
+      html[data-device-profile="mobile-portrait"] .showcase-identity {
+        margin-top: 4px;
+        gap: 2px;
+        width: 100%;
       }
       html[data-device-profile="mobile-portrait"] #showcase-hero-name {
-        font-size: clamp(19px, 3.2dvh, 24px) !important;
+        font-size: 22px !important;
+        white-space: nowrap;
       }
-      html[data-device-profile="mobile-portrait"] .lobby-right-dock {
-        order: 3 !important;
-        flex: 0 0 auto !important;
-        gap: 6px !important;
+      html[data-device-profile="mobile-portrait"] .showcase-meta-line {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      html[data-device-profile="mobile-portrait"] #showcase-hero-art {
+        font-size: 10.5px;
+        max-width: 212px;
+      }
+      html[data-device-profile="mobile-portrait"] #showcase-lock-cta {
+        font-size: 11.5px;
+        padding: 0 10px;
+        white-space: nowrap;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-accent-slash {
+        height: 82px;
+      }
+      html[data-device-profile="mobile-portrait"] .lobby-action-row {
+        max-width: none;
+        gap: 8px;
+        grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
       }
       html[data-device-profile="mobile-portrait"] .lobby-play-cta {
-        order: 1;
-        min-height: clamp(46px, 7.2dvh, 54px) !important;
-      }
-      html[data-device-profile="mobile-portrait"] .lobby-quick-tools-row {
-        order: 2;
-      }
-      @media (max-height: 670px) {
-        html[data-device-profile="mobile-portrait"] .lobby-compact-pill { padding: 6px 9px; }
-        html[data-device-profile="mobile-portrait"] .squad-compact-card { padding: 6px 9px; }
-        html[data-device-profile="mobile-portrait"] .showcase-avatar-ring { width: 118px !important; height: 118px !important; }
-        html[data-device-profile="mobile-portrait"] .lobby-quick-tool-btn { min-height: 40px; }
+        font-size: 23px !important;
+        letter-spacing: 0.12em !important;
       }
 
-      /* Daily Missions Drawer Modal */
+      /* COMPACT PORTRAIT (e.g. 360×640) */
+      @media (max-height: 670px) and (orientation: portrait) {
+        html[data-device-profile="mobile-portrait"] .showcase-avatar-ring {
+          width: 176px !important;
+          height: 212px !important;
+        }
+        html[data-device-profile="mobile-portrait"] .showcase-identity {
+          gap: 1px;
+        }
+        html[data-device-profile="mobile-portrait"] #showcase-hero-art {
+          display: none;
+        }
+        html[data-device-profile="mobile-portrait"] .lobby-play-cta,
+        html[data-device-profile="mobile-portrait"] .squad-compact-card {
+          min-height: 52px !important;
+        }
+      }
+
+      /* COMPACT LANDSCAPE (e.g. 760×320 / 844×390) */
+      @media (max-height: 440px) and (orientation: landscape) {
+        #lobby-screen .lobby-stage-shell {
+          gap: 4px;
+          padding: 4px max(10px, env(safe-area-inset-right, 0px)) 4px max(10px, env(safe-area-inset-left, 0px));
+        }
+        #lobby-screen .lobby-topbar-actions .lobby-icon-btn {
+          width: 40px !important;
+          height: 40px !important;
+          min-width: 40px !important;
+          min-height: 40px !important;
+        }
+        #lobby-screen .lobby-topright-cluster {
+          flex-direction: row;
+          align-items: center;
+          gap: 12px;
+        }
+        #lobby-screen .showcase-avatar-ring {
+          width: 124px !important;
+          height: 148px !important;
+        }
+        #lobby-screen #showcase-hero-art {
+          display: none;
+        }
+        #lobby-screen .lobby-action-row {
+          max-width: 440px;
+        }
+        #lobby-screen .lobby-play-cta,
+        #lobby-screen .squad-compact-card {
+          min-height: 46px !important;
+        }
+        #lobby-screen .lobby-play-cta { font-size: 20px !important; }
+        #lobby-screen #lobby-bottom-nav { height: 48px; }
+        #lobby-screen .lobby-nav-btn { min-height: 48px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #lobby-screen .lobby-accent-slash,
+        #lobby-screen .lobby-accent-slash-edge,
+        #lobby-screen .showcase-corner-tick,
+        #lobby-screen #champion-stage.is-switching .hero-portrait-img,
+        #lobby-screen #champion-stage.is-switching .showcase-identity,
+        #lobby-screen .ch-btn-amber {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+
+      /* Daily Missions Drawer Modal — Matte Tactical Chamfered Shell */
       #missions-modal {
         z-index: 218;
-        background: rgba(4, 7, 15, 0.88);
+        background: rgba(8, 10, 15, 0.88);
       }
       .missions-drawer-shell {
         width: min(520px, 94vw);
@@ -6133,11 +6370,13 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 14px 16px;
-        background: linear-gradient(180deg, rgba(12, 19, 36, 0.98), rgba(7, 11, 24, 0.98));
-        border: 1.5px solid rgba(56, 189, 248, 0.35);
-        border-radius: 16px;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        padding: 16px;
+        background: var(--t-surface);
+        border: 1px solid var(--t-border-hi);
+        border-radius: 0;
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+        box-shadow: none;
+        font-family: 'Inter', system-ui, sans-serif;
       }
       .missions-drawer-body {
         display: flex;
@@ -6148,10 +6387,10 @@
         padding-right: 2px;
       }
 
-      /* Midnight Arcane Asset Credits Modal */
+      /* Asset & Engine Credits Modal — Matte Tactical Chamfered Shell */
       #credits-modal {
         z-index: 222;
-        background: rgba(4, 7, 15, 0.88);
+        background: rgba(8, 10, 15, 0.88);
       }
       .credits-modal-shell {
         width: min(560px, 94vw);
@@ -6159,16 +6398,18 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 14px 16px;
-        background: linear-gradient(180deg, rgba(11, 16, 36, 0.98), rgba(6, 9, 22, 0.99));
-        border: 1.5px solid rgba(168, 85, 247, 0.42);
-        border-radius: 16px;
-        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 28px rgba(99, 102, 241, 0.16);
+        padding: 16px;
+        background: var(--t-surface);
+        border: 1px solid var(--t-border-hi);
+        border-radius: 0;
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+        box-shadow: none;
+        font-family: 'Inter', system-ui, sans-serif;
       }
       .credits-modal-body {
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 8px;
         overflow-y: auto;
         min-height: 0;
         padding-right: 4px;
@@ -6178,9 +6419,10 @@
         flex-direction: column;
         gap: 5px;
         padding: 10px 12px;
-        border-radius: 11px;
-        background: rgba(15, 23, 42, 0.86);
-        border: 1px solid rgba(129, 140, 248, 0.28);
+        border-radius: 0;
+        clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+        background: var(--t-inset);
+        border: 1px solid var(--t-border);
       }
       .credit-entry-top {
         display: flex;
@@ -6190,32 +6432,34 @@
         flex-wrap: wrap;
       }
       .credit-category-label {
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.04em;
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: #a5b4fc;
+        color: var(--t-amber);
       }
       .credit-license-badge {
         display: inline-flex;
         align-items: center;
         min-height: 22px;
         padding: 2px 8px;
-        border-radius: 6px;
-        background: rgba(56, 189, 248, 0.14);
-        border: 1px solid rgba(56, 189, 248, 0.38);
-        color: #7dd3fc;
-        font-size: 10.5px;
-        font-weight: 800;
+        border-radius: 0;
+        background: #131B29;
+        border: 1px solid var(--t-border-hi);
+        color: #CBD5E1;
+        font-size: 10px;
+        font-weight: 700;
         text-decoration: none;
       }
       .credit-license-badge:hover {
-        background: rgba(56, 189, 248, 0.24);
+        border-color: var(--t-amber);
+        color: var(--t-text);
       }
       .credit-entry-title {
         font-size: 13px;
-        font-weight: 900;
-        color: #f8fafc;
+        font-weight: 700;
+        color: var(--t-text);
         margin: 0;
         line-height: 1.3;
       }
@@ -6226,29 +6470,29 @@
         gap: 8px;
         flex-wrap: wrap;
         font-size: 11.5px;
-        color: #cbd5e1;
+        color: #CBD5E1;
       }
       .credit-source-link {
-        color: #fde68a;
-        font-size: 11.5px;
-        font-weight: 800;
+        color: var(--t-amber);
+        font-size: 11px;
+        font-weight: 700;
         text-decoration: none;
-        padding: 2px 6px;
-        border-radius: 6px;
-        background: rgba(245, 158, 11, 0.14);
-        border: 1px solid rgba(251, 191, 36, 0.35);
+        padding: 2px 7px;
+        border-radius: 0;
+        background: #191610;
+        border: 1px solid #4A3818;
       }
       .credit-source-link:hover {
-        background: rgba(245, 158, 11, 0.26);
+        border-color: var(--t-amber);
       }
       .credit-entry-notes {
         font-size: 11px;
         line-height: 1.45;
-        color: #94a3b8;
+        color: var(--t-muted);
         margin: 0;
       }
 
-      /* Upgraded Dedicated Account Modal */
+      /* Dedicated Account Modal — Matte Tactical Chamfered Shell */
       .acct-modal-shell {
         width: min(520px, 95vw);
         max-height: 90dvh;
@@ -6256,29 +6500,34 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 14px 16px;
-        background: linear-gradient(180deg, rgba(12, 19, 36, 0.98), rgba(7, 11, 24, 0.98));
-        border: 1.5px solid rgba(251, 191, 36, 0.35);
-        border-radius: 16px;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        padding: 16px;
+        background: var(--t-surface);
+        border: 1px solid var(--t-border-hi);
+        border-radius: 0;
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+        box-shadow: none;
+        font-family: 'Inter', system-ui, sans-serif;
       }
       .acct-identity-card {
         display: grid;
         grid-template-columns: 64px minmax(0, 1fr);
         gap: 12px;
         align-items: center;
-        background: rgba(15, 23, 42, 0.88);
-        border: 1px solid rgba(56, 189, 248, 0.3);
-        border-radius: 12px;
+        background: var(--t-inset);
+        border: 1px solid var(--t-border);
+        border-radius: 0;
+        clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
         padding: 10px;
       }
       .acct-portrait-img {
         width: 64px;
         height: 64px;
-        object-fit: contain;
-        border-radius: 12px;
-        background: radial-gradient(circle, rgba(30, 41, 59, 0.85), rgba(2, 6, 23, 0.9));
-        border: 1px solid rgba(251, 191, 36, 0.45);
+        object-fit: cover;
+        object-position: center 15%;
+        border-radius: 0;
+        clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+        background: var(--t-canvas);
+        border: 1px solid var(--t-amber);
       }
       .acct-career-grid {
         display: grid;
@@ -6289,9 +6538,9 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .acct-stat-tile {
-        background: rgba(15, 23, 42, 0.82);
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        border-radius: 10px;
+        background: var(--t-inset);
+        border: 1px solid var(--t-border);
+        border-radius: 0;
         padding: 7px 6px;
         text-align: center;
         display: flex;
@@ -6300,14 +6549,14 @@
       }
       .acct-stat-tile strong {
         font-size: 14px;
-        font-weight: 900;
-        color: #f8fafc;
+        font-weight: 800;
+        color: var(--t-text);
         font-variant-numeric: tabular-nums;
       }
       .acct-stat-tile span {
         font-size: 9.5px;
         font-weight: 700;
-        color: #94a3b8;
+        color: var(--t-muted);
         white-space: nowrap;
       }
 
@@ -6491,61 +6740,100 @@
 
       /* Shared Back Button & Arcane Combat Guide */
       .modal-back-btn {
-        border-radius: 8px !important;
-        border: 1px solid rgba(201, 162, 82, 0.36) !important;
-        background: linear-gradient(180deg, #1e212a 0%, #14161c 100%) !important;
-        color: #efe9dc !important;
+        min-height: 44px !important;
+        padding: 0 14px !important;
+        border-radius: 0 !important;
+        clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+        border: 1px solid var(--t-border-hi) !important;
+        background: var(--t-inset) !important;
+        color: var(--t-text) !important;
         box-shadow: none !important;
         outline: none !important;
-        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
-        letter-spacing: 0.06em !important;
-        transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif !important;
+        font-size: 13.5px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+        text-transform: uppercase;
+        transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
       }
       .modal-back-btn:hover {
-        border-color: rgba(226, 194, 120, 0.72) !important;
-        background: linear-gradient(180deg, #272b36 0%, #1a1d26 100%) !important;
+        border-color: var(--t-amber) !important;
+        background: var(--t-surface-hi) !important;
+        color: var(--t-amber) !important;
       }
+
+      /* Cohesive Matte Tactical Chamfered Modal Shells */
+      #shop-screen,
+      #stats-upgrades-screen,
+      #friends-modal,
+      #account-modal,
+      #settings-screen,
+      #pause-screen,
+      #missions-modal,
+      #credits-modal,
+      #leaderboard-modal,
+      #tutorial-overlay,
+      #gameover-screen {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #shop-screen .split-modal-shell,
+      #stats-upgrades-screen .split-modal-shell,
+      #friends-modal .split-modal-shell,
+      #settings-screen .split-modal-shell,
+      #leaderboard-modal .split-modal-shell,
+      #pause-screen .gameover-box,
       #tutorial-overlay .tutorial-card,
       #gameover-screen .gameover-split-box {
-        background: linear-gradient(168deg, rgba(20, 23, 30, 0.975), rgba(10, 12, 16, 0.985)) !important;
-        border: 1px solid rgba(201, 162, 82, 0.36) !important;
-        border-radius: 14px !important;
-        box-shadow: 0 26px 64px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(226, 194, 120, 0.12) !important;
-        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background: var(--t-surface) !important;
+        border: 1px solid var(--t-border-hi) !important;
+        border-radius: 0 !important;
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+        box-shadow: none !important;
+        font-family: 'Inter', system-ui, sans-serif;
       }
-      #tutorial-overlay:not(.hidden) .tutorial-card,
-      #gameover-screen:not(.hidden) .gameover-split-box,
-      #login-screen:not(.hidden) .auth-gate-shell {
-        animation: obsiModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+      #shop-screen .shop-wrap,
+      #stats-upgrades-screen .upgrades-wrap {
+        font-family: 'Inter', system-ui, sans-serif;
+      }
+      #shop-screen .shop-card,
+      #stats-upgrades-screen .upgrade-card,
+      #friends-modal .friend-row,
+      #leaderboard-modal .lb-row {
+        border-radius: 0 !important;
+        border-color: var(--t-border) !important;
+        background: var(--t-inset) !important;
       }
       #tutorial-overlay #tutorial-title {
         display: inline-flex;
         align-items: center;
         gap: 9px;
-        font-family: 'Cinzel', Georgia, serif !important;
-        font-size: clamp(15px, 2.2vw, 19px) !important;
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif !important;
+        font-size: 22px !important;
+        font-weight: 700 !important;
         letter-spacing: 0.08em !important;
-        color: #efe9dc !important;
+        text-transform: uppercase;
+        color: var(--t-text) !important;
       }
       #tutorial-overlay .tutorial-head {
         padding-bottom: 10px;
-        border-bottom: 1px solid rgba(201, 162, 82, 0.2);
+        border-bottom: 1px solid var(--t-border);
       }
       #tutorial-overlay .tutorial-item {
-        background: rgba(11, 13, 18, 0.85) !important;
-        border: 1px solid rgba(201, 162, 82, 0.18) !important;
-        border-left: 2px solid rgba(201, 162, 82, 0.56) !important;
-        border-radius: 8px !important;
-        color: #d7d1c4 !important;
+        background: var(--t-inset) !important;
+        border: 1px solid var(--t-border) !important;
+        border-left: 2px solid var(--t-amber) !important;
+        border-radius: 0 !important;
+        color: #CBD5E1 !important;
       }
       #tutorial-overlay .tutorial-item > strong {
-        color: #e2c278 !important;
+        color: var(--t-amber) !important;
         font-weight: 700;
         display: block;
         margin-bottom: 3px;
       }
       #tutorial-overlay .tutorial-item span strong {
-        color: #f3dfb0 !important;
+        color: var(--t-text) !important;
         font-weight: 600;
         display: inline;
       }
@@ -6556,30 +6844,48 @@
           #06080e !important;
       }
 
-      /* Post-Match Modal Polish */
+      /* Post-Match Modal Polish (preserves 360px portrait vertical stacking) */
       #gameover-screen .go-title {
-        font-family: 'Cinzel', Georgia, serif !important;
-        letter-spacing: 0.08em !important;
+        font-family: 'Barlow Condensed', 'Rajdhani', system-ui, sans-serif !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.1em !important;
+        text-transform: uppercase;
       }
       #gameover-screen .reward-banner {
-        background: rgba(11, 13, 18, 0.85) !important;
-        border: 1px solid rgba(201, 162, 82, 0.28) !important;
-        border-radius: 10px !important;
+        background: var(--t-inset) !important;
+        border: 1px solid var(--t-border-hi) !important;
+        border-radius: 0 !important;
       }
       #gameover-screen .reward-title {
-        color: #e2c278 !important;
+        color: var(--t-amber) !important;
         letter-spacing: 0.08em;
       }
       #gameover-screen .go-stats {
-        background: rgba(11, 13, 18, 0.72) !important;
-        border: 1px solid rgba(201, 162, 82, 0.18) !important;
-        border-radius: 10px !important;
+        background: var(--t-inset) !important;
+        border: 1px solid var(--t-border) !important;
+        border-radius: 0 !important;
         font-variant-numeric: tabular-nums;
       }
       #gameover-screen .go-victory-emblem {
-        background: rgba(201, 162, 82, 0.07) !important;
-        border: 1px solid rgba(201, 162, 82, 0.28) !important;
-        border-radius: 10px !important;
+        background: var(--t-inset) !important;
+        border: 1px solid var(--t-border-hi) !important;
+        border-radius: 0 !important;
+      }
+      @media (max-width: 600px) and (orientation: portrait) {
+        #gameover-screen .gameover-split-box {
+          display: flex !important;
+          flex-direction: column !important;
+          width: min(344px, 94vw) !important;
+          max-height: 92dvh !important;
+          overflow-y: auto !important;
+          gap: 10px !important;
+          padding: 14px !important;
+        }
+        #gameover-screen .go-col-left,
+        #gameover-screen .go-col-right {
+          width: 100% !important;
+          min-width: 0 !important;
+        }
       }
 
       /* In-Match HUD — Matte Obsidian & Antique Brass (Zero Backdrop Blur for 60 FPS GPU Lock) */
@@ -6793,6 +7099,46 @@
     </style>
   </head>
   <body>
+    <!-- Shared single-weight inline SVG sprite (zero drop-shadow/blur filters) -->
+    <svg id="ar-ui-sprite" style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="ar-ico-gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-shard" viewBox="0 0 24 24"><polygon points="12 2.5 20 12 12 21.5 4 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-gem" viewBox="0 0 24 24"><polygon points="6.5 3.5 17.5 3.5 21.5 9.5 12 21 2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><line x1="2.5" y1="9.5" x2="21.5" y2="9.5" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-xp" viewBox="0 0 24 24"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-star" viewBox="0 0 24 24"><polygon points="12 2.5 15 9 22 9.8 16.8 14.5 18.2 21.5 12 18 5.8 21.5 7.2 14.5 2 9.8 9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-fullscreen" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polyline points="9 21 3 21 3 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="21" y1="3" x2="14.5" y2="9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="3" y1="21" x2="9.5" y2="14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="ar-ico-vol-on" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.6 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="ar-ico-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-gift" viewBox="0 0 24 24"><path d="M20 12v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20v-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="2.5" y="7" width="19" height="5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><line x1="12" y1="21.5" x2="12" y2="7" stroke="currentColor" stroke-width="1.8"/><path d="M12 7H8a2.25 2.25 0 1 1 0-4.5C11 2.5 12 7 12 7zM12 7h4a2.25 2.25 0 1 0 0-4.5C13 2.5 12 7 12 7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-missions" viewBox="0 0 24 24"><path d="M8.5 6H20M8.5 12H20M8.5 18H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="3.5" y="4.5" width="3" height="3" fill="currentColor"/><rect x="3.5" y="10.5" width="3" height="3" fill="currentColor"/><rect x="3.5" y="16.5" width="3" height="3" fill="currentColor"/></symbol>
+      <symbol id="ar-ico-ranks" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 21h16M10 14.5V17c0 .6-.5 1-1 1.2C7.8 18.7 7 20 7 21M14 14.5V17c0 .6.5 1 1 1.2 1.2.5 2 1.8 2 2.8M18 2.5H6v7a6 6 0 0 0 12 0v-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-guide" viewBox="0 0 24 24"><path d="M2.5 4H9a3.5 3.5 0 0 1 3 1.8A3.5 3.5 0 0 1 15 4h6.5v15H15a3.5 3.5 0 0 0-3 1.5A3.5 3.5 0 0 0 9 19H2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><line x1="12" y1="5.8" x2="12" y2="20.5" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-hud" viewBox="0 0 24 24"><line x1="5" y1="21" x2="5" y2="14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="5" y1="10" x2="5" y2="3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="21" x2="12" y2="11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="7" x2="12" y2="3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="19" y1="21" x2="19" y2="16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="19" y1="12" x2="19" y2="3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="2.5" y1="14" x2="7.5" y2="14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="9.5" y1="7" x2="14.5" y2="7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="16.5" y1="16" x2="21.5" y2="16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="ar-ico-credits" viewBox="0 0 24 24"><path d="M14 2.5H6a1.5 1.5 0 0 0-1.5 1.5v16A1.5 1.5 0 0 0 6 21.5h12a1.5 1.5 0 0 0 1.5-1.5V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><polyline points="14 2.5 14 8 19.5 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><line x1="8" y1="13" x2="16" y2="13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="8" y1="17" x2="14" y2="17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="ar-ico-chev-l" viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+      <symbol id="ar-ico-chev-r" viewBox="0 0 24 24"><polyline points="9 5 16 12 9 19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+      <symbol id="ar-ico-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter"/><path d="M5 15H3.5V3.5H15V5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter"/></symbol>
+      <symbol id="ar-ico-share" viewBox="0 0 24 24"><path d="M4 12v8h16v-8M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-swords" viewBox="0 0 24 24"><path d="M14.5 17.5 3.5 6.5V3h3.5l11 11M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 17 3h3.5v3.5l-7.5 7.5M5 13l6 6M4 20l4-4M3 19l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-heroes" viewBox="0 0 24 24"><path d="M12 2.5 4.5 6v6c0 4.9 3.3 8.9 7.5 9.8 4.2-.9 7.5-4.9 7.5-9.8V6L12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-shop" viewBox="0 0 24 24"><path d="M6 2.5 3.5 6.5v13a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5v-13L18 2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><line x1="3.5" y1="6.5" x2="20.5" y2="6.5" stroke="currentColor" stroke-width="1.8"/><path d="M16 10.5a4 4 0 0 1-8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="ar-ico-upgrades" viewBox="0 0 24 24"><polygon points="13 2 4 13.5 11.5 13.5 10.5 22 20 10.5 12.5 10.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-social" viewBox="0 0 24 24"><path d="M16.5 20.5v-1.8a3.8 3.8 0 0 0-3.8-3.8H6.3a3.8 3.8 0 0 0-3.8 3.8v1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9.5" cy="7.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M21.5 20.5v-1.8a3.8 3.8 0 0 0-2.6-3.6M15.8 4.2a3.5 3.5 0 0 1 0 6.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="ar-ico-account" viewBox="0 0 24 24"><path d="M20 20.5v-1.8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></symbol>
+      <symbol id="ar-ico-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><polygon points="10.5 9 15 11.5 10.5 14" fill="currentColor"/></symbol>
+      <symbol id="ar-ico-drop" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9zM3 12l9 7 9-7M12 19v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-chart" viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5.5" y="12" width="3" height="8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.5" y="6" width="3" height="14" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="15.5" y="9.5" width="3" height="10.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-gamepad" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 12h4M8.5 10v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.5" cy="11" r="1" fill="currentColor"/><circle cx="17.8" cy="13" r="1" fill="currentColor"/></symbol>
+      <symbol id="ar-ico-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="8" y1="20" x2="16" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="16.5" x2="12" y2="20" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-save" viewBox="0 0 24 24"><path d="M5 3.5h11.5L20.5 7.5v13H3.5v-17z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="7.5" y="13.5" width="9" height="7" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="7.5" y="3.5" width="6.5" height="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" fill="none" stroke="currentColor" stroke-width="1.8"/><polyline points="3 5.5 12 13 21 5.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+      <symbol id="ar-ico-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-logout" viewBox="0 0 24 24"><path d="M9 20.5H4.5v-17H9M16 16.5l4.5-4.5L16 7.5M20.5 12H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-trash" viewBox="0 0 24 24"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ar-ico-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20" fill="currentColor"/></symbol>
+    </svg>
     <noscript><div style="position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 32px; background: #050510; color: #fff; text-align: center; font: 600 18px/1.6 system-ui;">Arcane Royale needs JavaScript enabled to run. Your local game file is intact—enable JavaScript and reopen it to enter the arena.</div></noscript>
     <canvas id="threeGameCanvas" class="hidden" role="img" aria-label="Arcane Royale 3D battle arena">Your browser needs WebGL support to run Arcane Royale 3D.</canvas>
     <canvas id="hudOverlayCanvas" class="hidden" aria-hidden="true"></canvas>
@@ -7087,187 +7433,249 @@
         </div>
       </div>
 
-      <!-- LOBBY SCREEN (MATTE OBSIDIAN & ANTIQUE BRASS) -->
-      <div id="lobby-screen" class="overlay-screen hidden">
-        <!-- Slim Top Header: Unboxed Currencies, Status, Freeze Lock, Mute, Settings, Supplies -->
-        <header class="lobby-topbar">
-          <div class="lobby-currency-strip" aria-label="Player currencies">
-            <span class="lobby-curr-item" title="Coins">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>
-              <span id="lobby-gold">0</span>
-            </span>
-            <span class="lobby-curr-sep" aria-hidden="true">·</span>
-            <span class="lobby-curr-item" title="Astral Crystals">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20 12 12 22 4 12"/></svg>
-              <span id="lobby-crystals">0</span>
-            </span>
-            <span class="lobby-curr-sep" aria-hidden="true">·</span>
-            <span class="lobby-curr-item" title="Gems">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 18 3 22 9 12 21 2 9"/><line x1="2" y1="9" x2="22" y2="9"/></svg>
-              <span id="lobby-gems">0</span>
-            </span>
-            <span id="lobby-spendable-xp" class="hidden">0</span>
+      <!-- LOBBY SCREEN (TACTICAL FLAT-GEOMETRIC CHAMFERED SHELL) -->
+      <div id="lobby-screen" class="overlay-screen hidden" data-champion="berserker">
+        <!-- Pure-CSS Flat Geometric Background (zero logo, zero 3D scenery, zero blur) -->
+        <div class="lobby-geo-bg" aria-hidden="true">
+          <div class="lobby-geo-band lobby-geo-band-a"></div>
+          <div class="lobby-geo-band lobby-geo-band-b"></div>
+          <div class="lobby-geo-grid"></div>
+          <span class="lobby-geo-tick lobby-geo-tick-1"></span>
+          <span class="lobby-geo-tick lobby-geo-tick-2"></span>
+          <span class="lobby-geo-tick lobby-geo-tick-3"></span>
+          <div class="lobby-accent-slash">
+            <span class="lobby-accent-slash-edge"></span>
           </div>
+        </div>
 
-          <div class="lobby-topbar-actions">
-            <span id="lobby-idle-status" class="lobby-idle-status hidden" aria-live="polite">Paused · Idle</span>
-            <span id="lobby-sandbox-badge" class="lobby-sandbox-badge hidden">Sandbox Mode · Local Save</span>
-            <span id="lobby-status-dot" class="lobby-status-dot" title="Sandbox Mode · Local Save" aria-label="Connection status"></span>
-            <button type="button" id="btn-lobby-freeze" class="lobby-freeze-btn" data-ar-click="toggleLobbyFreeze" title="Freeze lobby animations and audio" aria-label="Freeze lobby animations and audio" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
-              <span id="lobby-freeze-label" class="lobby-freeze-label">Freeze</span>
-            </button>
-            <button type="button" id="btn-lobby-fullscreen" class="lobby-icon-btn" data-ar-click="toggleFullscreenMode" title="Enter fullscreen (F)" aria-label="Enter fullscreen" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-            </button>
-            <button type="button" id="btn-quick-mute" class="lobby-icon-btn" data-ar-click="toggleQuickMute" title="Mute audio" aria-label="Toggle audio mute" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>
-            </button>
-            <button type="button" id="btn-settings" class="lobby-icon-btn" data-ar-click="openSettings" title="Settings" aria-label="Open Settings">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
-            </button>
-            <button type="button" id="btn-operator" class="lobby-icon-btn" data-ar-click="triggerOperatorAccess" title="Demo Supplies" aria-label="Open Demo Supplies">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><rect x="2" y="7" width="20" height="5" rx="1"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
-            </button>
-          </div>
-        </header>
+        <!-- Hidden preserved control IDs (zero visual clutter, zero PAUSED · IDLE banner) -->
+        <div class="lobby-hidden-anchors" hidden aria-hidden="true">
+          <span id="lobby-spendable-xp" class="hidden">0</span>
+          <span id="lobby-idle-status" class="lobby-idle-status hidden" aria-live="polite"></span>
+          <span id="lobby-sandbox-badge" class="lobby-sandbox-badge hidden">Sandbox Mode · Local Save</span>
+          <span id="lobby-status-dot" class="lobby-status-dot" title="Sandbox Mode · Local Save" aria-label="Connection status"></span>
+          <button type="button" id="btn-lobby-freeze" class="lobby-freeze-btn hidden" data-ar-click="toggleLobbyFreeze" title="Freeze lobby animations and audio" aria-label="Freeze lobby animations and audio" aria-pressed="false">
+            <span id="lobby-freeze-label" class="lobby-freeze-label">Freeze</span>
+          </button>
+          <span id="lobby-friend-code-tag" class="lobby-code-meta hidden">ARC-XXXX</span>
+          <div id="hero-stats" class="hidden" aria-hidden="true"></div>
+        </div>
 
-        <!-- Dual-Orientation Body: Landscape 3-Col | Portrait Balanced Stack -->
-        <main class="lobby-shell-grid">
-          <!-- Left Column: Profile + Missions/Ranks + Squad -->
-          <section class="lobby-left-panel" aria-label="Profile, Daily Missions and Squad">
-            <button type="button" id="lobby-profile-pill" class="lobby-compact-pill" data-ar-click="openAccountModal" aria-label="Open Account Profile">
-              <div class="lobby-profile-pill-main">
-                <div class="lobby-profile-pill-top">
-                  <strong id="lobby-player-name" class="lobby-brand-name">Champion</strong>
-                  <span id="lobby-friend-code-tag" class="lobby-code-meta">ARC-XXXX</span>
-                </div>
-                <div class="lobby-profile-pill-xp">
-                  <span id="lobby-level">LVL 1</span>
-                  <div class="lobby-mini-xp-track"><div id="lobby-xp-fill" class="lobby-mini-xp-fill"></div></div>
-                  <span id="lobby-xp-text" style="font-size: 10px; color: #9a9386;">0/100</span>
-                </div>
-              </div>
-            </button>
-
-            <div class="lobby-quick-pills-row">
-              <button type="button" id="btn-open-missions" class="lobby-compact-pill" data-ar-click="openMissionsModal" aria-label="Open Daily Missions">
-                <div class="lobby-profile-pill-main">
-                  <span class="lobby-tile-heading">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                    <span>Missions</span>
+        <!-- Disconnected Floating Spatial Stage -->
+        <div class="lobby-stage-shell">
+          <!-- TOP ROW: Compact Player Badge (left) | Currencies + 4 Utility Icons (right) -->
+          <header class="lobby-topbar">
+            <button type="button" id="lobby-profile-pill" class="ch-frame lobby-player-badge" data-ar-click="openAccountModal" aria-label="Open Account Profile">
+              <span class="ch-inner lobby-player-badge-inner">
+                <span class="ch-frame-sm lobby-player-thumb-wrap">
+                  <span class="ch-inner-sm lobby-player-thumb-inner">
+                    <img id="lobby-player-thumb" src="./assets/Image/Beserker_Portrait.png" alt="Active champion thumbnail" crossorigin="anonymous" referrerpolicy="no-referrer" />
                   </span>
-                  <span id="missions-pill-sub" class="lobby-tile-sub">0/3 Ready</span>
-                </div>
-                <span id="missions-unread-badge" class="missions-pill-badge hidden">0</span>
-              </button>
-              <button type="button" id="btn-open-ranks" class="lobby-compact-pill" data-ar-click="openLeaderboard" aria-label="Open Global Top-50 Leaderboard" style="justify-content: center;">
-                <span class="lobby-tile-heading">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>
-                  <span>Ranks</span>
                 </span>
-              </button>
-            </div>
+                <span class="lobby-profile-pill-main">
+                  <span class="lobby-profile-pill-top">
+                    <strong id="lobby-player-name" class="lobby-brand-name">Champion</strong>
+                  </span>
+                  <span class="lobby-profile-meta-row">
+                    <span id="lobby-level">LVL 1</span>
+                    <span class="lobby-meta-sep" aria-hidden="true">/</span>
+                    <span id="lobby-xp-text">0/100 XP</span>
+                  </span>
+                  <span class="lobby-mini-xp-track"><span id="lobby-xp-fill" class="lobby-mini-xp-fill"></span></span>
+                </span>
+              </span>
+            </button>
 
-            <div id="squad-roster-strip" class="squad-compact-card" role="button" tabindex="0" data-ar-click="openFriendsModal" aria-label="Open Squad and Friends">
-              <div class="squad-compact-head">
-                <span id="squad-header-label">SQUAD (1/4)</span>
-                <button type="button" id="btn-copy-squad-code" class="squad-code-btn" data-ar-click="copySquadRoomCode" title="Copy Room Code" aria-label="Copy squad room code">
-                  <span id="squad-code-text">SQ-XXXX</span>
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <div class="lobby-topright-cluster">
+              <div class="lobby-currency-strip" aria-label="Player currencies">
+                <span class="lobby-curr-item lobby-curr-gold" title="Gold">
+                  <svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-gold"/></svg>
+                  <span id="lobby-gold">0</span>
+                </span>
+                <span class="lobby-curr-item lobby-curr-shard" title="Astral Shards">
+                  <svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-shard"/></svg>
+                  <span id="lobby-crystals">0</span>
+                </span>
+                <span class="lobby-curr-item lobby-curr-gem" title="Gems">
+                  <svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-gem"/></svg>
+                  <span id="lobby-gems">0</span>
+                </span>
+              </div>
+
+              <div class="lobby-topbar-actions">
+                <button type="button" id="btn-lobby-fullscreen" class="ch-frame-sm lobby-icon-btn" data-ar-click="toggleFullscreenMode" title="Enter fullscreen (F)" aria-label="Enter fullscreen" aria-pressed="false">
+                  <span class="ch-inner-sm lobby-icon-btn-inner">
+                    <svg class="ar-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-fullscreen"/></svg>
+                  </span>
+                </button>
+                <button type="button" id="btn-quick-mute" class="ch-frame-sm lobby-icon-btn" data-ar-click="toggleQuickMute" title="Mute audio" aria-label="Toggle audio mute" aria-pressed="false">
+                  <span class="ch-inner-sm lobby-icon-btn-inner">
+                    <svg class="ar-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-vol-on"/></svg>
+                  </span>
+                </button>
+                <button type="button" id="btn-settings" class="ch-frame-sm lobby-icon-btn" data-ar-click="openSettings" title="Settings" aria-label="Open Settings">
+                  <span class="ch-inner-sm lobby-icon-btn-inner">
+                    <svg class="ar-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-settings"/></svg>
+                  </span>
+                </button>
+                <button type="button" id="btn-operator" class="ch-frame-sm lobby-icon-btn" data-ar-click="triggerOperatorAccess" title="Daily Supplies" aria-label="Open Demo Supplies">
+                  <span class="ch-inner-sm lobby-icon-btn-inner">
+                    <svg class="ar-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-gift"/></svg>
+                  </span>
                 </button>
               </div>
-              <div id="squad-slots-grid" class="squad-mini-row"></div>
             </div>
-          </section>
+          </header>
 
-          <!-- Center Stage: Unobstructed Champion Showcase -->
-          <section id="champion-stage" class="lobby-center-stage" aria-label="Champion Showcase">
-            <div class="showcase-carousel-row">
-              <button type="button" id="btn-prev-hero" class="showcase-arrow-btn" data-ar-click="cycleLobbyHero" data-ar-arg="-1" aria-label="Previous champion">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          <!-- MIDDLE ZONE: Left Floating Rail | Center Portrait Showcase | Right Floating Rail -->
+          <main class="lobby-shell-grid">
+            <!-- Left Floating Edge Rail: MISSIONS & RANKS -->
+            <section class="lobby-left-panel lobby-edge-rail" aria-label="Missions and Leaderboard">
+              <button type="button" id="btn-open-missions" class="ch-frame lobby-rail-btn" data-ar-click="openMissionsModal" aria-label="Open Daily Missions">
+                <span class="ch-inner lobby-rail-btn-inner">
+                  <svg class="ar-ico lobby-rail-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-missions"/></svg>
+                  <span class="lobby-rail-copy">
+                    <span class="lobby-tile-heading">MISSIONS</span>
+                    <span id="missions-pill-sub" class="lobby-tile-sub">0/3 Done</span>
+                  </span>
+                  <span id="missions-unread-badge" class="missions-pill-badge hidden">0</span>
+                </span>
               </button>
-              <div class="showcase-avatar-ring" id="hero-showcase-bg">
-                <img id="heroPreviewPortrait" class="hero-portrait-img hidden" alt="Selected champion portrait" crossorigin="anonymous" referrerpolicy="no-referrer" />
-                <canvas id="heroPreviewCanvas" width="240" height="240"></canvas>
-              </div>
-              <button type="button" id="btn-next-hero" class="showcase-arrow-btn" data-ar-click="cycleLobbyHero" data-ar-arg="1" aria-label="Next champion">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              <button type="button" id="btn-open-ranks" class="ch-frame lobby-rail-btn" data-ar-click="openLeaderboard" aria-label="Open Global Top-50 Leaderboard">
+                <span class="ch-inner lobby-rail-btn-inner">
+                  <svg class="ar-ico lobby-rail-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-ranks"/></svg>
+                  <span class="lobby-rail-copy">
+                    <span class="lobby-tile-heading">RANKS</span>
+                  </span>
+                </span>
               </button>
-            </div>
-            <div class="showcase-identity">
-              <h2 id="showcase-hero-name">The Berserker</h2>
-              <div class="showcase-meta-line">
-                <span id="showcase-hero-element" style="color: #d97762;">FIRE</span>
-                <span aria-hidden="true">·</span>
-                <span id="showcase-hero-role">Fire Juggernaut</span>
-              </div>
-              <div id="showcase-hero-art">Signature: Crimson Cleave</div>
-              <button type="button" id="showcase-lock-cta" class="hidden" data-ar-click="openShop" data-ar-arg="characters">Unlock in Shop</button>
-            </div>
-            <div id="hero-stats" class="hidden" aria-hidden="true"></div>
-            <div class="showcase-dots" role="tablist" aria-label="Select champion">
-              <button type="button" class="showcase-dot active" data-hero-dot="BERSERKER" data-ar-click="previewLobbyHero" data-ar-arg="BERSERKER" aria-label="The Berserker"></button>
-              <button type="button" class="showcase-dot" data-hero-dot="TIDECALLER" data-ar-click="previewLobbyHero" data-ar-arg="TIDECALLER" aria-label="The Tidecaller"></button>
-              <button type="button" class="showcase-dot" data-hero-dot="SHADOW" data-ar-click="previewLobbyHero" data-ar-arg="SHADOW" aria-label="The Shadow"></button>
-            </div>
-          </section>
+            </section>
 
-          <!-- Right Action Dock: Primary PLAY CTA + Secondary Tools -->
-          <aside class="lobby-right-dock" aria-label="Primary actions">
-            <div class="lobby-quick-tools-row">
-              <button type="button" id="btn-combat-guide" class="lobby-quick-tool-btn" data-ar-click="openCombatGuide" title="Combat Guide" aria-label="Open Combat Guide">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                <span>Guide</span>
+            <!-- Centerpiece Hero Portrait Card -->
+            <section id="champion-stage" class="lobby-center-stage" aria-label="Champion Showcase">
+              <div class="showcase-carousel-row">
+                <button type="button" id="btn-prev-hero" class="showcase-arrow-btn" data-ar-click="cycleLobbyHero" data-ar-arg="-1" aria-label="Previous champion">
+                  <svg class="ar-ico" width="24" height="24" aria-hidden="true"><use href="#ar-ico-chev-l"/></svg>
+                </button>
+
+                <div class="showcase-card-wrap">
+                  <span class="showcase-corner-tick showcase-corner-tl" aria-hidden="true"></span>
+                  <span class="showcase-corner-tick showcase-corner-br" aria-hidden="true"></span>
+                  <div class="ch-frame-lg showcase-avatar-ring" id="hero-showcase-bg">
+                    <div class="ch-inner-lg showcase-portrait-inner">
+                      <img id="heroPreviewPortrait" class="hero-portrait-img hidden" alt="Selected champion portrait" crossorigin="anonymous" referrerpolicy="no-referrer" />
+                      <canvas id="heroPreviewCanvas" width="240" height="320"></canvas>
+                      <div class="showcase-portrait-fade" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="button" id="btn-next-hero" class="showcase-arrow-btn" data-ar-click="cycleLobbyHero" data-ar-arg="1" aria-label="Next champion">
+                  <svg class="ar-ico" width="24" height="24" aria-hidden="true"><use href="#ar-ico-chev-r"/></svg>
+                </button>
+              </div>
+
+              <div class="showcase-identity">
+                <h2 id="showcase-hero-name">THE BERSERKER</h2>
+                <div class="showcase-meta-line">
+                  <span id="showcase-hero-element">EMBER</span>
+                  <span class="showcase-meta-dot" aria-hidden="true">·</span>
+                  <span id="showcase-hero-role">Fire Juggernaut</span>
+                </div>
+                <div id="showcase-hero-art">Signature: Crimson Cleave</div>
+                <button type="button" id="showcase-lock-cta" class="hidden" data-ar-click="openShop" data-ar-arg="characters">Unlock in Shop</button>
+              </div>
+
+              <div class="showcase-dots" role="tablist" aria-label="Select champion">
+                <button type="button" class="showcase-dot active" data-hero-dot="BERSERKER" data-ar-click="previewLobbyHero" data-ar-arg="BERSERKER" aria-label="The Berserker"></button>
+                <button type="button" class="showcase-dot" data-hero-dot="TIDECALLER" data-ar-click="previewLobbyHero" data-ar-arg="TIDECALLER" aria-label="The Tidecaller"></button>
+                <button type="button" class="showcase-dot" data-hero-dot="SHADOW" data-ar-click="previewLobbyHero" data-ar-arg="SHADOW" aria-label="The Shadow"></button>
+              </div>
+            </section>
+
+            <!-- Right Floating Edge Rail: GUIDE, HUD, CREDITS (Lobby-only) -->
+            <aside class="lobby-right-rail lobby-edge-rail" aria-label="Lobby tools">
+              <button type="button" id="btn-combat-guide" class="ch-frame lobby-rail-btn" data-ar-click="openCombatGuide" title="Combat Guide" aria-label="Open Combat Guide">
+                <span class="ch-inner lobby-rail-btn-inner">
+                  <svg class="ar-ico lobby-rail-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-guide"/></svg>
+                  <span class="lobby-rail-copy">
+                    <span class="lobby-tile-heading">GUIDE</span>
+                  </span>
+                </span>
               </button>
-              <button type="button" id="btn-lobby-hud-editor" class="lobby-quick-tool-btn" data-ar-click="openHudEditor" title="Custom HUD Layout" aria-label="Open HUD Layout Editor">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-                <span>HUD</span>
+              <button type="button" id="btn-lobby-hud-editor" class="ch-frame lobby-rail-btn" data-ar-click="openHudEditor" title="Custom HUD Layout" aria-label="Open HUD Layout Editor">
+                <span class="ch-inner lobby-rail-btn-inner">
+                  <svg class="ar-ico lobby-rail-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-hud"/></svg>
+                  <span class="lobby-rail-copy">
+                    <span class="lobby-tile-heading">HUD</span>
+                  </span>
+                </span>
               </button>
-              <button type="button" id="btn-lobby-credits" class="lobby-quick-tool-btn" data-ar-click="openCreditsModal" title="Asset and Engine Credits" aria-label="Open Credits">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                <span>Credits</span>
+              <button type="button" id="btn-lobby-credits" class="ch-frame lobby-rail-btn" data-ar-click="openCreditsModal" title="Asset and Engine Credits" aria-label="Open Credits">
+                <span class="ch-inner lobby-rail-btn-inner">
+                  <svg class="ar-ico lobby-rail-ico" width="16" height="16" aria-hidden="true"><use href="#ar-ico-credits"/></svg>
+                  <span class="lobby-rail-copy">
+                    <span class="lobby-tile-heading">CREDITS</span>
+                  </span>
+                </span>
               </button>
+            </aside>
+          </main>
+
+          <!-- BOTTOM ACTION ROW: SQUAD (left) + PLAY CTA (right) -->
+          <div class="lobby-action-row" aria-label="Squad and Match Start">
+            <div id="squad-roster-strip" class="ch-frame squad-compact-card" role="button" tabindex="0" data-ar-click="openFriendsModal" aria-label="Open Squad and Friends">
+              <div class="ch-inner squad-compact-inner">
+                <div class="squad-compact-head">
+                  <span id="squad-header-label">SQUAD (1/4)</span>
+                  <button type="button" id="btn-copy-squad-code" class="squad-code-btn" data-ar-click="copySquadRoomCode" title="Copy Room Code" aria-label="Copy squad room code">
+                    <span id="squad-code-text">SQ-LOCAL</span>
+                    <svg class="ar-ico" width="11" height="11" aria-hidden="true"><use href="#ar-ico-copy"/></svg>
+                  </button>
+                </div>
+                <div id="squad-slots-grid" class="squad-mini-row"></div>
+              </div>
             </div>
-            <button type="button" id="btn-lobby-play" class="lobby-play-cta" data-ar-click="startBattle">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/></svg>
+
+            <button type="button" id="btn-lobby-play" class="ch-btn-amber lobby-play-cta" data-ar-click="startBattle">
+              <svg class="ar-ico" width="20" height="20" aria-hidden="true"><use href="#ar-ico-swords"/></svg>
               <span id="lobby-play-label">PLAY</span>
             </button>
-          </aside>
-        </main>
+          </div>
+        </div>
 
         <!-- 5-Tab Bottom Navigation Bar -->
         <nav id="lobby-bottom-nav" aria-label="Primary lobby navigation">
           <button type="button" id="nav-tab-heroes" class="lobby-nav-btn active" data-ar-click="lobbyNavTab" data-ar-arg="heroes">
             <span class="lobby-nav-icon">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 6v6c0 5 3.5 9.5 8 10 4.5-.5 8-5 8-10V6l-8-4z"/></svg>
+              <svg class="ar-ico" width="19" height="19" aria-hidden="true"><use href="#ar-ico-heroes"/></svg>
             </span>
-            <span class="lobby-nav-label">Heroes</span>
+            <span class="lobby-nav-label">HEROES</span>
           </button>
           <button type="button" id="nav-tab-shop" class="lobby-nav-btn" data-ar-click="lobbyNavTab" data-ar-arg="shop">
             <span class="lobby-nav-icon">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              <svg class="ar-ico" width="19" height="19" aria-hidden="true"><use href="#ar-ico-shop"/></svg>
             </span>
-            <span class="lobby-nav-label">Shop</span>
+            <span class="lobby-nav-label">SHOP</span>
           </button>
           <button type="button" id="nav-tab-upgrades" class="lobby-nav-btn" data-ar-click="lobbyNavTab" data-ar-arg="upgrades">
             <span class="lobby-nav-icon">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <svg class="ar-ico" width="19" height="19" aria-hidden="true"><use href="#ar-ico-upgrades"/></svg>
             </span>
-            <span class="lobby-nav-label">Upgrades</span>
+            <span class="lobby-nav-label">UPGRADES</span>
           </button>
           <button type="button" id="nav-tab-social" class="lobby-nav-btn" data-ar-click="lobbyNavTab" data-ar-arg="social">
             <span class="lobby-nav-icon">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <svg class="ar-ico" width="19" height="19" aria-hidden="true"><use href="#ar-ico-social"/></svg>
             </span>
-            <span class="lobby-nav-label">Social</span>
+            <span class="lobby-nav-label">SOCIAL</span>
             <span id="friends-unread-badge" class="unread-dot-badge hidden">0</span>
           </button>
           <button type="button" id="nav-tab-account" class="lobby-nav-btn" data-ar-click="lobbyNavTab" data-ar-arg="account">
             <span class="lobby-nav-icon">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <svg class="ar-ico" width="19" height="19" aria-hidden="true"><use href="#ar-ico-account"/></svg>
             </span>
-            <span class="lobby-nav-label">Account</span>
+            <span class="lobby-nav-label">ACCOUNT</span>
           </button>
         </nav>
       </div>
@@ -7277,12 +7685,12 @@
         <div class="missions-drawer-shell">
           <div class="auth-gate-head">
             <div>
-              <h2 id="missions-modal-title" style="font-size: 16px; font-weight: 900; color: #fde68a; margin: 0;">🎯 DAILY MISSIONS</h2>
-              <div style="font-size: 10.5px; color: #94a3b8; font-weight: 700;">Resets Daily · <span id="daily-missions-reset">Today</span></div>
+              <h2 id="missions-modal-title" class="ar-modal-title"><svg class="ar-ico ar-ico-amber" width="16" height="16" aria-hidden="true"><use href="#ar-ico-target"/></svg>DAILY MISSIONS</h2>
+              <div class="ar-modal-sub">Resets Daily · <span id="daily-missions-reset">Today</span></div>
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
-              <button type="button" id="btn-reroll-mission" class="dm-reroll-btn" data-ar-click="rerollDailyMissionAd" aria-label="Watch ad to reroll a daily mission">📺 Reroll</button>
-              <button type="button" class="modal-back-btn" style="width: auto; min-height: 34px; padding: 0 12px;" data-ar-click="closeMissionsModal" aria-label="Close Daily Missions">✕</button>
+              <button type="button" id="btn-reroll-mission" class="dm-reroll-btn" data-ar-click="rerollDailyMissionAd" aria-label="Watch ad to reroll a daily mission"><svg class="ar-ico" width="13" height="13" aria-hidden="true"><use href="#ar-ico-tv"/></svg>Reroll</button>
+              <button type="button" class="modal-back-btn" style="width: auto; min-height: 44px; min-width: 44px; padding: 0 12px;" data-ar-click="closeMissionsModal" aria-label="Close Daily Missions">✕</button>
             </div>
           </div>
           <div id="daily-missions-list" class="missions-drawer-body"></div>
@@ -7294,10 +7702,10 @@
         <div class="credits-modal-shell">
           <div class="auth-gate-head">
             <div>
-              <h2 id="credits-modal-title" style="font-size: 16px; font-weight: 900; color: #c4b5fd; margin: 0;">📜 ASSET &amp; ENGINE CREDITS</h2>
-              <div id="credits-modal-updated" style="font-size: 10.5px; color: #94a3b8; font-weight: 700;">TASL License Attribution</div>
+              <h2 id="credits-modal-title" class="ar-modal-title"><svg class="ar-ico ar-ico-amber" width="16" height="16" aria-hidden="true"><use href="#ar-ico-credits"/></svg>ASSET &amp; ENGINE CREDITS</h2>
+              <div id="credits-modal-updated" class="ar-modal-sub">TASL License Attribution</div>
             </div>
-            <button type="button" id="btn-close-credits" class="modal-back-btn" style="width: auto; min-height: 40px; padding: 0 14px;" data-ar-click="closeCreditsModal" aria-label="Close Credits">✕</button>
+            <button type="button" id="btn-close-credits" class="modal-back-btn" style="width: auto; min-height: 44px; min-width: 44px; padding: 0 14px;" data-ar-click="closeCreditsModal" aria-label="Close Credits">✕</button>
           </div>
           <div id="credits-modal-list" class="credits-modal-body"></div>
         </div>
@@ -7310,15 +7718,15 @@
             <button type="button" class="modal-back-btn" data-ar-click="closeShop" aria-label="Back to lobby">← BACK</button>
             <h2 id="shop-title" class="split-sidebar-title">ARCANE SHOP</h2>
             <div class="split-sidebar-wallet" aria-label="Shop currencies">
-              <span>🪙 <span id="shop-gold">0</span></span>
-              <span>🔮 <span id="shop-crystals">0</span></span>
-              <span>💎 <span id="shop-gems">0</span></span>
+              <span class="ar-wallet-item"><svg class="ar-ico lobby-curr-gold" width="13" height="13" aria-hidden="true"><use href="#ar-ico-gold"/></svg><span id="shop-gold">0</span></span>
+              <span class="ar-wallet-item"><svg class="ar-ico lobby-curr-shard" width="13" height="13" aria-hidden="true"><use href="#ar-ico-shard"/></svg><span id="shop-crystals">0</span></span>
+              <span class="ar-wallet-item"><svg class="ar-ico lobby-curr-gem" width="13" height="13" aria-hidden="true"><use href="#ar-ico-gem"/></svg><span id="shop-gems">0</span></span>
             </div>
             <div class="split-tab-list" role="tablist" aria-label="Shop categories">
-              <button type="button" id="tab-btn-chars" class="split-tab-btn active" data-ar-click="switchShopTab" data-ar-arg="characters" role="tab" aria-selected="true" aria-controls="shop-content-chars">🧙 Champions</button>
-              <button type="button" id="tab-btn-runes" class="split-tab-btn" data-ar-click="switchShopTab" data-ar-arg="runes" role="tab" aria-selected="false" aria-controls="shop-content-runes">⚡ Runes</button>
-              <button type="button" id="tab-btn-drops" class="split-tab-btn" data-ar-click="switchShopTab" data-ar-arg="drops" role="tab" aria-selected="false" aria-controls="shop-content-drops">🪂 Trails</button>
-              <button type="button" id="tab-btn-crystals" class="split-tab-btn" data-ar-click="switchShopTab" data-ar-arg="crystals" role="tab" aria-selected="false" aria-controls="shop-content-crystals">🔮 Vault</button>
+              <button type="button" id="tab-btn-chars" class="split-tab-btn active" data-ar-click="switchShopTab" data-ar-arg="characters" role="tab" aria-selected="true" aria-controls="shop-content-chars"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-heroes"/></svg>Champions</button>
+              <button type="button" id="tab-btn-runes" class="split-tab-btn" data-ar-click="switchShopTab" data-ar-arg="runes" role="tab" aria-selected="false" aria-controls="shop-content-runes"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-xp"/></svg>Runes</button>
+              <button type="button" id="tab-btn-drops" class="split-tab-btn" data-ar-click="switchShopTab" data-ar-arg="drops" role="tab" aria-selected="false" aria-controls="shop-content-drops"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-drop"/></svg>Trails</button>
+              <button type="button" id="tab-btn-crystals" class="split-tab-btn" data-ar-click="switchShopTab" data-ar-arg="crystals" role="tab" aria-selected="false" aria-controls="shop-content-crystals"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-shard"/></svg>Vault</button>
             </div>
           </aside>
 
@@ -7420,12 +7828,12 @@
             <button type="button" class="modal-back-btn" data-ar-click="closeStatsUpgrades" aria-label="Back to lobby">← BACK</button>
             <h2 id="stats-upgrades-title" class="split-sidebar-title">UPGRADES</h2>
             <div class="split-sidebar-wallet">
-              <span>⚡ <span id="upgrades-spendable-xp">0</span> XP</span>
-              <span class="lvl-pill" style="display:inline-flex; align-items:center; gap:4px; background:none; border:none; padding:0; min-width:auto;">⭐ <span id="upgrades-level">LVL 1</span><span id="upgrades-xp-fill" class="hidden"></span></span>
+              <span class="ar-wallet-item"><svg class="ar-ico ar-ico-amber" width="13" height="13" aria-hidden="true"><use href="#ar-ico-xp"/></svg><span id="upgrades-spendable-xp">0</span> XP</span>
+              <span class="lvl-pill ar-wallet-item" style="background:none; border:none; padding:0; min-width:auto;"><svg class="ar-ico ar-ico-amber" width="13" height="13" aria-hidden="true"><use href="#ar-ico-star"/></svg><span id="upgrades-level">LVL 1</span><span id="upgrades-xp-fill" class="hidden"></span></span>
             </div>
             <div class="split-tab-list" role="tablist" aria-label="Upgrade sections">
-              <button type="button" id="tab-up-upgrades" class="split-tab-btn active" data-ar-click="switchUpgradesTab" data-ar-arg="upgrades" role="tab" aria-selected="true">⚡ Stat Tiers</button>
-              <button type="button" id="tab-up-career" class="split-tab-btn" data-ar-click="switchUpgradesTab" data-ar-arg="career" role="tab" aria-selected="false">📊 Career Stats</button>
+              <button type="button" id="tab-up-upgrades" class="split-tab-btn active" data-ar-click="switchUpgradesTab" data-ar-arg="upgrades" role="tab" aria-selected="true"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-upgrades"/></svg>Stat Tiers</button>
+              <button type="button" id="tab-up-career" class="split-tab-btn" data-ar-click="switchUpgradesTab" data-ar-arg="career" role="tab" aria-selected="false"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-chart"/></svg>Career Stats</button>
             </div>
           </aside>
 
@@ -7520,8 +7928,8 @@
             </div>
 
             <div class="go-actions-stack">
-              <button type="button" id="btn-double-rewards" class="btn-double-rewards" data-ar-click="doubleMatchRewardsAd">📺 WATCH AD · 2X MATCH REWARDS</button>
-              <button type="button" id="btn-go-upgrades" class="btn-lobby-sec" data-ar-click="openStatsUpgradesFromGameOver" style="width: 100%; justify-content: center;">⚡ Spend XP on Fighter Upgrades</button>
+              <button type="button" id="btn-double-rewards" class="btn-double-rewards" data-ar-click="doubleMatchRewardsAd"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-tv"/></svg>WATCH AD · 2X MATCH REWARDS</button>
+              <button type="button" id="btn-go-upgrades" class="btn-lobby-sec" data-ar-click="openStatsUpgradesFromGameOver" style="width: 100%; justify-content: center; gap: 6px;"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-upgrades"/></svg>Spend XP on Fighter Upgrades</button>
               <div class="gameover-actions-row">
                 <button type="button" id="btn-go-lobby" class="btn-lobby-sec" data-ar-click="postMatchReturnToLobby" style="justify-content: center;">LOBBY</button>
                 <button type="button" id="btn-go-play-again" class="btn-lobby-main" data-ar-click="postMatchPlayAgain">PLAY AGAIN</button>
@@ -7537,9 +7945,9 @@
           <div class="eyebrow">Battle suspended</div>
           <h2 id="pause-title" class="go-title" style="color: #f8fafc;">PAUSED</h2>
           <p style="color: #a7b4ca; font-size: 13px; line-height: 1.5;">The arena and storm are frozen until you return.</p>
-          <button type="button" class="btn-lobby-main" data-ar-click="resumeGame" style="width: 100%; min-height: 48px;">▶ Resume Battle</button>
+          <button type="button" class="btn-lobby-main" data-ar-click="resumeGame" style="width: 100%; min-height: 48px; gap: 8px;"><svg class="ar-ico" width="15" height="15" aria-hidden="true"><use href="#ar-ico-play"/></svg>Resume Battle</button>
           <button type="button" id="btn-pause-fullscreen" class="btn-lobby-sec" data-ar-click="toggleFullscreenMode" aria-pressed="false" style="width: 100%; min-height: 44px; justify-content: center;">Enter Fullscreen</button>
-          <button type="button" class="btn-lobby-sec" data-ar-click="openSettings" style="width: 100%; min-height: 44px; justify-content: center;">⚙️ Settings &amp; Controls</button>
+          <button type="button" class="btn-lobby-sec" data-ar-click="openSettings" style="width: 100%; min-height: 44px; justify-content: center; gap: 6px;"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-settings"/></svg>Settings &amp; Controls</button>
           <button type="button" class="btn-lobby-sec" data-ar-click="leaveMatchToLobby" style="width: 100%; min-height: 44px; justify-content: center; color: #ff9aa6;">Leave Match</button>
         </div>
       </div>
@@ -7555,10 +7963,10 @@
               <span id="settings-viewport-size">--</span>
             </div>
             <div class="split-tab-list" role="tablist" aria-label="Settings categories">
-              <button type="button" id="tab-set-audio" class="split-tab-btn active" data-ar-click="switchSettingsTab" data-ar-arg="audio" role="tab" aria-selected="true">🔊 Audio</button>
-              <button type="button" id="tab-set-controls" class="split-tab-btn" data-ar-click="switchSettingsTab" data-ar-arg="controls" role="tab" aria-selected="false">🎮 Controls</button>
-              <button type="button" id="tab-set-display" class="split-tab-btn" data-ar-click="switchSettingsTab" data-ar-arg="display" role="tab" aria-selected="false">🖥️ Display</button>
-              <button type="button" id="tab-set-data" class="split-tab-btn" data-ar-click="switchSettingsTab" data-ar-arg="data" role="tab" aria-selected="false">💾 Save Data</button>
+              <button type="button" id="tab-set-audio" class="split-tab-btn active" data-ar-click="switchSettingsTab" data-ar-arg="audio" role="tab" aria-selected="true"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-vol-on"/></svg>Audio</button>
+              <button type="button" id="tab-set-controls" class="split-tab-btn" data-ar-click="switchSettingsTab" data-ar-arg="controls" role="tab" aria-selected="false"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-gamepad"/></svg>Controls</button>
+              <button type="button" id="tab-set-display" class="split-tab-btn" data-ar-click="switchSettingsTab" data-ar-arg="display" role="tab" aria-selected="false"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-display"/></svg>Display</button>
+              <button type="button" id="tab-set-data" class="split-tab-btn" data-ar-click="switchSettingsTab" data-ar-arg="data" role="tab" aria-selected="false"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-save"/></svg>Save Data</button>
             </div>
           </aside>
 
@@ -7861,10 +8269,10 @@
         <div class="acct-modal-shell">
           <div class="auth-gate-head">
             <div>
-              <h2 id="account-modal-title" style="font-size: 16px; font-weight: 900; color: #fde68a; margin: 0;">👤 ARCANE ACCOUNT</h2>
-              <div id="acct-last-synced" style="font-size: 10px; font-weight: 700; color: #94a3b8;">Last Synced: Not synced yet</div>
+              <h2 id="account-modal-title" class="ar-modal-title"><svg class="ar-ico ar-ico-amber" width="16" height="16" aria-hidden="true"><use href="#ar-ico-account"/></svg>ARCANE ACCOUNT</h2>
+              <div id="acct-last-synced" class="ar-modal-sub">Last Synced: Not synced yet</div>
             </div>
-            <button type="button" class="modal-back-btn" style="width: auto; min-height: 34px; padding: 0 12px;" data-ar-click="closeAccountModal" aria-label="Close Account">✕</button>
+            <button type="button" class="modal-back-btn" style="width: auto; min-height: 44px; min-width: 44px; padding: 0 12px;" data-ar-click="closeAccountModal" aria-label="Close Account">✕</button>
           </div>
 
           <!-- Identity Header -->
@@ -7875,7 +8283,7 @@
                 <strong id="acct-display-name" style="font-size: 15px; font-weight: 900; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; max-width: 52%;">Champion</strong>
                 <span id="acct-provider-badge" class="lobby-code-chip" style="font-size: 9.5px; min-width: 0; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Guest Account</span>
               </div>
-              <div style="display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; color: #fde68a;">
+              <div style="display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; color: #E59315;">
                 <span id="acct-level-label">LVL 1</span>
                 <div class="lobby-mini-xp-track"><div id="acct-xp-fill" class="lobby-mini-xp-fill"></div></div>
                 <span id="acct-xp-text" style="font-size: 9.5px; color: #cbd5e1;">0/100 XP</span>
@@ -7889,20 +8297,20 @@
           </div>
 
           <!-- Friend Code Card -->
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(15,23,42,0.85); border: 1px solid rgba(56,189,248,0.3); border-radius: 11px; padding: 8px 10px;">
+          <div class="ar-modal-inset-row">
             <div>
-              <div style="font-size: 9.5px; font-weight: 800; color: #94a3b8; letter-spacing: 0.04em;">MY FRIEND CODE</div>
-              <div style="font-size: 11px; color: #cbd5e1;">Share with friends to team up in 2–4 player squads.</div>
+              <div class="ar-kicker">MY FRIEND CODE</div>
+              <div style="font-size: 11px; color: #94a3b8;">Share with friends to team up in 2–4 player squads.</div>
             </div>
             <div style="display: flex; gap: 5px; flex-shrink: 0;">
-              <button type="button" id="btn-copy-friend-code" class="squad-code-pill" data-ar-click="copyMyFriendCode" style="font-size: 11px; padding: 6px 10px;">ARC-XXXX 📋</button>
-              <button type="button" class="squad-code-pill" data-ar-click="shareMyFriendCode" title="Share Friend Code" style="font-size: 11px; padding: 6px 8px;">📤</button>
+              <button type="button" id="btn-copy-friend-code" class="squad-code-pill ar-icon-inline" data-ar-click="copyMyFriendCode" style="font-size: 11px; padding: 6px 10px; min-height: 44px;">ARC-XXXX</button>
+              <button type="button" class="squad-code-pill ar-icon-inline" data-ar-click="shareMyFriendCode" title="Share Friend Code" aria-label="Share Friend Code" style="padding: 6px 10px; min-height: 44px; min-width: 44px; justify-content: center;"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-share"/></svg></button>
             </div>
           </div>
 
           <!-- Guest-to-Permanent Upgrade Card -->
-          <div id="acct-upgrade-box" class="hidden" style="background: rgba(168,85,247,0.12); border: 1px solid rgba(192,132,252,0.45); border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="font-size: 11.5px; font-weight: 900; color: #e9d5ff;">🔒 Secure Your Account (Link Email &amp; Password)</div>
+          <div id="acct-upgrade-box" class="hidden" style="background: rgba(107,33,168,0.16); border: 1px solid rgba(168,85,247,0.42); border-radius: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
+            <div style="font-size: 11.5px; font-weight: 800; color: #e9d5ff; display: inline-flex; align-items: center; gap: 6px;"><svg class="ar-ico" width="13" height="13" aria-hidden="true"><use href="#ar-ico-lock"/></svg>Secure Your Account (Link Email &amp; Password)</div>
             <div style="font-size: 10px; color: #cbd5e1;">Keep 100% of your coins, champions, upgrades, friends, and dual HUD layouts permanently.</div>
             <div id="acct-upgrade-error" class="auth-inline-error hidden"></div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
@@ -7917,15 +8325,15 @@
 
           <!-- Full Career Stats Grid -->
           <div>
-            <div style="font-size: 10px; font-weight: 900; color: #94a3b8; letter-spacing: 0.05em; margin-bottom: 5px;">CAREER STATISTICS</div>
+            <div class="ar-kicker" style="margin-bottom: 5px;">CAREER STATISTICS</div>
             <div id="acct-career-grid" class="acct-career-grid"></div>
           </div>
 
           <!-- Cloud Sync & Session Controls -->
           <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;">
-            <button type="button" class="btn-lobby-sec" data-ar-click="cloudSyncNow" style="justify-content: center; border-color: rgba(52,211,153,0.45); color: #6ee7b7; font-size: 11.5px;">↻ Sync Now</button>
-            <button type="button" class="btn-lobby-sec" data-ar-click="requestResetLocalCacheHud" style="justify-content: center; border-color: rgba(251,191,36,0.45); color: #fde68a; font-size: 11.5px;">🧹 Reset Cache</button>
-            <button type="button" class="btn-lobby-sec" data-ar-click="requestCloudSignOut" style="justify-content: center; border-color: rgba(248,113,113,0.45); color: #fca5a5; font-size: 11.5px;">🚪 Sign Out</button>
+            <button type="button" class="btn-lobby-sec ar-icon-inline" data-ar-click="cloudSyncNow" style="justify-content: center; border-color: rgba(52,211,153,0.42); color: #6ee7b7; font-size: 11.5px; min-height: 44px;"><svg class="ar-ico" width="13" height="13" aria-hidden="true"><use href="#ar-ico-sync"/></svg>Sync Now</button>
+            <button type="button" class="btn-lobby-sec ar-icon-inline" data-ar-click="requestResetLocalCacheHud" style="justify-content: center; border-color: rgba(229,147,21,0.45); color: #fde68a; font-size: 11.5px; min-height: 44px;"><svg class="ar-ico" width="13" height="13" aria-hidden="true"><use href="#ar-ico-trash"/></svg>Reset Cache</button>
+            <button type="button" class="btn-lobby-sec ar-icon-inline" data-ar-click="requestCloudSignOut" style="justify-content: center; border-color: rgba(239,68,68,0.42); color: #fca5a5; font-size: 11.5px; min-height: 44px;"><svg class="ar-ico" width="13" height="13" aria-hidden="true"><use href="#ar-ico-logout"/></svg>Sign Out</button>
           </div>
         </div>
       </div>
@@ -7937,16 +8345,16 @@
             <button type="button" class="modal-back-btn" data-ar-click="closeFriendsModal" aria-label="Back to lobby">← BACK</button>
             <h2 id="friends-modal-title" class="split-sidebar-title">SOCIAL</h2>
             <div class="split-sidebar-wallet" style="flex-direction: column; gap: 4px; align-items: stretch;">
-              <div style="font-size: 9.5px; color: #94a3b8; font-weight: 800;">MY FRIEND CODE</div>
+              <div class="ar-kicker">MY FRIEND CODE</div>
               <div style="display: flex; gap: 4px;">
-                <button type="button" id="btn-friends-mycode" class="squad-code-pill" data-ar-click="copyMyFriendCode" style="flex: 1;">ARC-XXXX 📋</button>
-                <button type="button" class="squad-code-pill" data-ar-click="shareMyFriendCode" title="Share Friend Code">📤</button>
+                <button type="button" id="btn-friends-mycode" class="squad-code-pill ar-icon-inline" data-ar-click="copyMyFriendCode" style="flex: 1; min-height: 44px;">ARC-XXXX</button>
+                <button type="button" class="squad-code-pill ar-icon-inline" data-ar-click="shareMyFriendCode" title="Share Friend Code" aria-label="Share Friend Code" style="min-height: 44px; min-width: 44px; justify-content: center;"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-share"/></svg></button>
               </div>
             </div>
             <div class="split-tab-list" role="tablist" aria-label="Social sections">
-              <button type="button" id="tab-social-friends" class="split-tab-btn active" data-ar-click="switchFriendsTab" data-ar-arg="friends" role="tab" aria-selected="true">👥 Friends</button>
-              <button type="button" id="tab-social-requests" class="split-tab-btn" data-ar-click="switchFriendsTab" data-ar-arg="requests" role="tab" aria-selected="false">📩 Requests</button>
-              <button type="button" id="tab-social-join" class="split-tab-btn" data-ar-click="switchFriendsTab" data-ar-arg="join" role="tab" aria-selected="false">🛡️ Squad Room</button>
+              <button type="button" id="tab-social-friends" class="split-tab-btn active" data-ar-click="switchFriendsTab" data-ar-arg="friends" role="tab" aria-selected="true"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-social"/></svg>Friends</button>
+              <button type="button" id="tab-social-requests" class="split-tab-btn" data-ar-click="switchFriendsTab" data-ar-arg="requests" role="tab" aria-selected="false"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-mail"/></svg>Requests</button>
+              <button type="button" id="tab-social-join" class="split-tab-btn" data-ar-click="switchFriendsTab" data-ar-arg="join" role="tab" aria-selected="false"><svg class="ar-ico" width="14" height="14" aria-hidden="true"><use href="#ar-ico-heroes"/></svg>Squad Room</button>
             </div>
           </aside>
           <div class="split-modal-pane" style="display: flex; flex-direction: column; gap: 10px;">
@@ -20563,9 +20971,9 @@
 
       const HERO_ROSTER_ORDER = ['BERSERKER', 'TIDECALLER', 'SHADOW'];
       const HERO_ELEMENT_META = {
-        BERSERKER: { label: 'EMBER', color: '#d97762', tint: 'rgba(180, 92, 68, 0.22)' },
-        TIDECALLER: { label: 'TIDE', color: '#6ca8c7', tint: 'rgba(72, 128, 158, 0.22)' },
-        SHADOW: { label: 'VOID', color: '#a78bc4', tint: 'rgba(124, 96, 156, 0.22)' }
+        BERSERKER: { label: 'EMBER', color: '#EF4444', tint: 'rgba(153, 27, 27, 0.25)' },
+        TIDECALLER: { label: 'TIDE', color: '#38BDF8', tint: 'rgba(3, 105, 161, 0.25)' },
+        SHADOW: { label: 'VOID', color: '#A855F7', tint: 'rgba(107, 33, 168, 0.25)' }
       };
       let lobbyPreviewHeroKey = null;
       let heroShowcaseRafId = null;
@@ -20704,15 +21112,20 @@
         const activeRune = PlayerData.equippedRune && ARCANE_RUNES[PlayerData.equippedRune] ? ARCANE_RUNES[PlayerData.equippedRune] : null;
 
         const stageEl = document.getElementById('champion-stage');
+        const lobbyEl = document.getElementById('lobby-screen');
         const nameEl = document.getElementById('showcase-hero-name');
         const elemEl = document.getElementById('showcase-hero-element');
         const roleEl = document.getElementById('showcase-hero-role');
         const artEl = document.getElementById('showcase-hero-art');
         const ringEl = document.getElementById('hero-showcase-bg');
         const lockCta = document.getElementById('showcase-lock-cta');
+        const thumbImg = document.getElementById('lobby-player-thumb');
 
+        if (lobbyEl) {
+          lobbyEl.dataset.champion = activeKey.toLowerCase();
+        }
         if (stageEl) {
-          stageEl.style.setProperty('--ob-hero-tint', elMeta.tint || 'rgba(130, 108, 62, 0.18)');
+          stageEl.style.setProperty('--ob-hero-tint', elMeta.tint || 'rgba(153, 27, 27, 0.22)');
         }
         if (nameEl) nameEl.textContent = hero.name;
         if (elemEl) {
@@ -20723,8 +21136,15 @@
         const runeNote = activeRune ? ` · ${activeRune.name}` : '';
         if (artEl) artEl.textContent = `Signature: ${hero.artName}${runeNote}`;
         if (ringEl) {
-          ringEl.style.borderColor = '#8c703c';
-          ringEl.style.boxShadow = '0 0 0 1px rgba(201, 162, 82, 0.22), 0 12px 28px rgba(0, 0, 0, 0.55)';
+          ringEl.style.borderColor = '';
+          ringEl.style.boxShadow = '';
+        }
+        const portraitSrcForThumb = typeof AssetLoader !== 'undefined' ? AssetLoader.getPortraitSrc(PlayerData.selectedFighter || activeKey) : '';
+        if (thumbImg && portraitSrcForThumb) {
+          AssetLoader.bindPortraitFallback(thumbImg, PlayerData.selectedFighter || activeKey);
+          if (thumbImg.getAttribute('src') !== portraitSrcForThumb) {
+            thumbImg.src = portraitSrcForThumb;
+          }
         }
         if (lockCta) {
           lockCta.classList.toggle('hidden', isUnlocked);
@@ -22935,8 +23355,9 @@
             statusDot.title = isLocalSandbox ? 'Sandbox Mode · Local Save' : (!isOnline ? 'Offline' : (state.signedIn && !state.sandboxMode ? 'Cloud Connected' : 'Local Sandbox Mode'));
           }
           if (lobbyCode) lobbyCode.textContent = codeText;
-          if (acctCodeBtn) acctCodeBtn.textContent = `${codeText} 📋`;
-          if (friendsCodeBtn) friendsCodeBtn.textContent = `${codeText} 📋`;
+          const copyIco = (window.ArcaneLobbyIdle && window.ArcaneLobbyIdle.icons && window.ArcaneLobbyIdle.icons.copy) || '';
+          if (acctCodeBtn) acctCodeBtn.innerHTML = `<span>${codeText}</span>${copyIco}`;
+          if (friendsCodeBtn) friendsCodeBtn.innerHTML = `<span>${codeText}</span>${copyIco}`;
           const activeName = state.displayName || PlayerData.playerName || 'Champion';
           if (acctName) acctName.textContent = activeName;
           const editNameInput = document.getElementById('acct-edit-name-input');
