@@ -1,0 +1,423 @@
+# Tidecaller — LOD0 (Genshin Impact stylized anime elemental mage)
+# Sculta-Pipe v0.4.7 | Z-up | -Y = forward (+Z in glTF) | +Z = up (+Y in glTF)
+# Right side = +X | Left side = -X | Units = meters | Grounding: minZ = 0.0000
+# Target: 7,500 - 10,500 tris | EXACTLY 6 mesh nodes | WT=ok NM=0 | <= 10 exact materials
+
+smooth(55)
+
+# ---- Exact Deduplicated Material Palette (sRGB floats -> auto-linearized in glTF) ----
+def m_navy(x)     = x | mat("ocean_navy",         color=(0.063, 0.165, 0.329), roughness=0.62, metallic=0.03)
+def m_cerulean(x) = x | mat("cerulean_robe",      color=(0.114, 0.388, 0.620), roughness=0.58, metallic=0.03)
+def m_silver(x)   = x | mat("silver_trim",        color=(0.784, 0.863, 0.941), roughness=0.24, metallic=0.82)
+def m_hair(x)     = x | mat("hair_teal",          color=(0.125, 0.549, 0.620), roughness=0.52, metallic=0.03)
+def m_skin(x)     = x | mat("skin_fair",          color=(0.980, 0.824, 0.722), roughness=0.54, metallic=0.01)
+def m_eye(x)      = x | mat("eye_aqua",           color=(0.220, 0.741, 0.973), emissive=(0.15, 0.72, 0.98), roughness=0.14, metallic=0.0)
+def m_coral(x)    = x | mat("coral_terracotta",   color=(0.788, 0.357, 0.282), roughness=0.55, metallic=0.04)
+def m_blush(x)    = x | mat("coral_blush",        color=(0.949, 0.561, 0.643), roughness=0.50, metallic=0.02)
+def m_pearl(x)    = x | mat("pearl_orb_emissive", color=(0.220, 0.910, 1.000), emissive=(0.25, 0.90, 1.0), roughness=0.10, metallic=0.0)
+def m_boots(x)    = x | mat("boots_slate",        color=(0.118, 0.161, 0.231), roughness=0.70, metallic=0.05)
+
+# ---- Geometry helpers ----
+def _circ(r, n=8) = [(r * cos(2*pi*i/n), r * sin(2*pi*i/n)) for i in range(n)]
+def _oval(rx, ry, n=6) = [(rx * cos(2*pi*i/n), ry * sin(2*pi*i/n)) for i in range(n)]
+
+def _gem(r, h) = loft([
+    (-h*0.5, [(0, r*0.72), (r*0.52, 0), (0, -r*0.72), (-r*0.52, 0)]),
+    (0,      [(0, r),      (r*0.72, 0), (0, -r),      (-r*0.72, 0)]),
+    (h*0.5,  [(0, r*0.32), (r*0.24, 0), (0, -r*0.32), (-r*0.24, 0)])
+])
+
+# Open outer coat ring spanning from front-right (-62 deg) -> back (90 deg) -> front-left (242 deg)
+def _coat_ring(z, rx, ry, yoff=0, a0=-62, a1=242, n=10, pleat=0.010, hem_wave=0.0) = [
+    (
+        (rx + pleat * cos(4 * (a0 + (a1 - a0) * i / (n - 1)) * pi / 180)) * cos((a0 + (a1 - a0) * i / (n - 1)) * pi / 180),
+        (ry + pleat * cos(4 * (a0 + (a1 - a0) * i / (n - 1)) * pi / 180)) * sin((a0 + (a1 - a0) * i / (n - 1)) * pi / 180) + yoff,
+        z + hem_wave * abs(sin(3.0 * (a0 + (a1 - a0) * i / (n - 1)) * pi / 180))
+    )
+    for i in range(n)
+]
+
+# ==============================================================================
+# NODE 1: body_torso  (pivot = (0, 0, 0))
+# ==============================================================================
+
+# Slim stylized slate boots (flat soles strictly at Z=0.0000, peeking cleanly under hem)
+def _make_boot(side=1) = (
+    loft([
+        (0.000, [( 0.000, -0.092), ( 0.036, -0.068), ( 0.043, -0.016), ( 0.037,  0.046), ( 0.000,  0.062), (-0.037,  0.046), (-0.043, -0.016), (-0.036, -0.068)]),
+        (0.042, [( 0.000, -0.090), ( 0.039, -0.062), ( 0.045, -0.010), ( 0.039,  0.048), ( 0.000,  0.064), (-0.039,  0.048), (-0.045, -0.010), (-0.039, -0.062)]),
+        (0.098, [( 0.000, -0.050), ( 0.036, -0.032), ( 0.042,  0.008), ( 0.038,  0.046), ( 0.000,  0.058), (-0.038,  0.046), (-0.042,  0.008), (-0.036, -0.032)]),
+        (0.215, [( 0.000, -0.048), ( 0.038, -0.032), ( 0.045,  0.008), ( 0.040,  0.048), ( 0.000,  0.058), (-0.040,  0.048), (-0.045,  0.008), (-0.038, -0.032)])
+    ])
+    | rot(0, 0, side * -8)
+    | move(side * 0.088, -0.008, 0.0)
+)
+_boot_r = m_boots(_make_boot(1))
+_boot_l = m_boots(_make_boot(-1))
+
+# Inner cerulean under-robe (smooth bell skirt -> slender waist -> chest -> standing collar)
+_inner_robe = m_cerulean(loft([
+    (0.098, [((0.302 + 0.010*cos(6*2*pi*i/10)) * cos(2*pi*i/10), (0.246 + 0.008*cos(6*2*pi*i/10)) * sin(2*pi*i/10) + 0.014) for i in range(10)]),
+    (0.320, [((0.232 + 0.006*cos(6*2*pi*i/10)) * cos(2*pi*i/10), (0.192 + 0.005*cos(6*2*pi*i/10)) * sin(2*pi*i/10) + 0.008) for i in range(10)]),
+    (0.575, [(0.162 * cos(2*pi*i/10), 0.132 * sin(2*pi*i/10) + 0.003) for i in range(10)]),
+    (0.750, [(0.128 * cos(2*pi*i/10), 0.104 * sin(2*pi*i/10)) for i in range(10)]),
+    (0.955, [(0.176 * cos(2*pi*i/10), 0.122 * sin(2*pi*i/10)) for i in range(10)]),
+    (1.138, [(0.084 * cos(2*pi*i/10), 0.080 * sin(2*pi*i/10) + 0.008) for i in range(10)])
+]))
+
+# Subtle silver hem accent on inner cerulean under-robe
+_inner_hem_trim = m_silver(tube([
+    ((0.302 + 0.010*cos(6*2*pi*i/10)) * cos(2*pi*i/10), (0.246 + 0.008*cos(6*2*pi*i/10)) * sin(2*pi*i/10) + 0.014, 0.112 + 0.008*cos(6*2*pi*i/10))
+    for i in range(11)
+], r=0.0095, segs=6))
+
+# Outer ocean-navy open-front flared robe coat (watertight thick sheet)
+_coat_rows = [
+    _coat_ring(0.112, 0.342, 0.282, 0.018, a0=-62, a1=242, n=9, pleat=0.010, hem_wave=0.024),
+    _coat_ring(0.360, 0.254, 0.210, 0.010, a0=-64, a1=244, n=9, pleat=0.006, hem_wave=0.008),
+    _coat_ring(0.660, 0.166, 0.136, 0.002, a0=-68, a1=248, n=9, pleat=0.003, hem_wave=0.0),
+    _coat_ring(0.845, 0.164, 0.124, 0.000, a0=-67, a1=247, n=9, pleat=0.000, hem_wave=0.0),
+    _coat_ring(1.035, 0.180, 0.122, 0.002, a0=-60, a1=240, n=9, pleat=0.000, hem_wave=0.0)
+]
+_outer_coat = m_navy(sheet(_coat_rows, t=0.022, closed=false))
+
+# Vertical silver lapel borders following the EXACT front edge of _outer_coat
+_lapel_r = m_silver(tube([
+    (0.090, -0.104, 1.035),
+    (0.068, -0.118, 0.845),
+    (0.062, -0.124, 0.660),
+    (0.110, -0.174, 0.360),
+    (0.161, -0.232, 0.120)
+], r=0.0115, segs=6))
+_lapel_l = m_silver(tube([
+    (-0.090, -0.104, 1.035),
+    (-0.068, -0.118, 0.845),
+    (-0.062, -0.124, 0.660),
+    (-0.110, -0.174, 0.360),
+    (-0.161, -0.232, 0.120)
+], r=0.0115, segs=6))
+
+# Scalloped silver wave hem border sitting flush on outer navy coat bottom edge
+_coat_hem_trim = m_silver(tube(
+    _coat_ring(0.114, 0.344, 0.284, 0.018, a0=-62, a1=242, n=10, pleat=0.010, hem_wave=0.024),
+    r=0.0115, segs=6
+))
+
+# Crisp crossing silver V-collar trim & collar rim
+_vcol_r = m_silver(tube([(0.090, -0.068, 1.088), (0.056, -0.116, 0.985), (-0.014, -0.114, 0.840)], r=0.0085, segs=6))
+_vcol_l = m_silver(tube([(-0.090, -0.068, 1.088), (-0.056, -0.116, 0.985), (0.014, -0.114, 0.840)], r=0.0085, segs=6))
+_neck_rim = m_silver(tube([
+    (0.085 * cos(2*pi*i/9), 0.080 * sin(2*pi*i/9) + 0.008, 1.124 + 0.006 * sin(2*pi*i/9))
+    for i in range(10)
+], r=0.009, segs=6))
+
+# High-waisted silver-trimmed sash & navy belt core + aqua gem clasp
+_sash_core = m_navy(loft([
+    (0.728, [(0.148 * cos(2*pi*i/9), 0.120 * sin(2*pi*i/9)) for i in range(9)]),
+    (0.790, [(0.150 * cos(2*pi*i/9), 0.122 * sin(2*pi*i/9)) for i in range(9)])
+]))
+_sash_top = m_silver(tube([(0.150 * cos(2*pi*i/9), 0.122 * sin(2*pi*i/9), 0.789) for i in range(10)], r=0.0085, segs=6))
+_sash_bot = m_silver(tube([(0.148 * cos(2*pi*i/9), 0.120 * sin(2*pi*i/9), 0.729) for i in range(10)], r=0.0085, segs=6))
+_clasp_bezel = m_silver(_gem(0.036, 0.022) | rot(90, 0, 0) | move(0, -0.124, 0.759))
+_clasp_gem   = m_eye(_gem(0.022, 0.020) | rot(90, 0, 0) | move(0, -0.133, 0.759))
+
+# Plump 3D coral starfish emblem anchored cleanly on the chest/front-left robe
+def _star_ring(s) = [((0.038 + 0.016 * cos(pi * i)) * s * cos(pi/2 + i * pi/5), (0.038 + 0.016 * cos(pi * i)) * s * sin(pi/2 + i * pi/5)) for i in range(10)]
+_star_body = m_coral(loft([
+    (-0.014, _star_ring(0.95)),
+    ( 0.004, _star_ring(1.0)),
+    ( 0.019, _star_ring(0.42))
+]) | rot(-96, 0, -24) | move(-0.098, -0.120, 0.928))
+_star_center = m_blush(sphere(0.015, segs=7, rings=4) | scale(1.0, 0.65, 1.0) | move(-0.104, -0.134, 0.930))
+
+body_torso = union([
+    _boot_r, _boot_l,
+    _inner_robe, _inner_hem_trim,
+    _outer_coat, _lapel_r, _lapel_l, _coat_hem_trim,
+    _vcol_r, _vcol_l, _neck_rim,
+    _sash_core, _sash_top, _sash_bot, _clasp_bezel, _clasp_gem,
+    _star_body, _star_center
+]) | decimate(ratio=0.65) | pivot((0, 0, 0))
+
+# ==============================================================================
+# NODE 2: head_hood  (pivot = (0, 0, 1.06))
+# Face/head/eyes/brows/mouth strictly <= 750 tris combined!
+# ==============================================================================
+
+# Continuous neck column (cyl is centered at Z=0!) spanning Z=1.025..1.265 into collar AND chin!
+_neck = m_skin(cyl(0.052, 0.240, segs=8) | move(0, 0.006, 1.145))
+
+# Smooth anime head profile (tapered chin Z=1.196 -> rounded cheeks -> smooth crown Z=1.520)
+_head = m_skin(loft([
+    (1.196, [(0.028 * cos(2*pi*i/10), 0.028 * sin(2*pi*i/10) - 0.010) for i in range(10)]),
+    (1.242, [(0.080 * cos(2*pi*i/10), 0.082 * sin(2*pi*i/10) - 0.012) for i in range(10)]),
+    (1.318, [(0.122 * cos(2*pi*i/10), 0.118 * sin(2*pi*i/10) - 0.004) for i in range(10)]),
+    (1.415, [(0.126 * cos(2*pi*i/10), 0.122 * sin(2*pi*i/10) + 0.004) for i in range(10)]),
+    (1.520, [(0.052 * cos(2*pi*i/10), 0.052 * sin(2*pi*i/10) + 0.010) for i in range(10)])
+]))
+
+# Delicate anime nose ridge
+_nose = m_skin(sphere(0.011, segs=6, rings=4) | scale(0.75, 0.90, 1.25) | move(0, -0.116, 1.298))
+
+# Luminous aqua anime eyes (clear almond shape, soft emissive glow)
+_eye_r = m_eye(sphere(0.032, segs=8, rings=5) | scale(1.12, 0.34, 0.88) | rot(4, 0, -22) | move( 0.056, -0.104, 1.328))
+_eye_l = m_eye(sphere(0.032, segs=8, rings=5) | scale(1.12, 0.34, 0.88) | rot(4, 0,  22) | move(-0.056, -0.104, 1.328))
+
+# Crisp dark navy upper eyelash arches & expressive brows
+_lash_r = m_navy(tube([(0.025, -0.115, 1.342), (0.056, -0.112, 1.354), (0.088, -0.092, 1.338)], r=0.006, segs=6))
+_lash_l = m_navy(tube([(-0.025, -0.115, 1.342), (-0.056, -0.112, 1.354), (-0.088, -0.092, 1.338)], r=0.006, segs=6))
+_brow_r = m_navy(tube([(0.028, -0.118, 1.378), (0.058, -0.112, 1.388), (0.088, -0.092, 1.374)], r=0.0055, segs=6))
+_brow_l = m_navy(tube([(-0.028, -0.118, 1.378), (-0.058, -0.112, 1.388), (-0.088, -0.092, 1.374)], r=0.0055, segs=6))
+
+# Gentle coral-blush smile
+_mouth = m_blush(tube([(-0.022, -0.103, 1.250), (0.0, -0.110, 1.243), (0.022, -0.103, 1.250)], r=0.0045, segs=6))
+
+# Wavy layered teal hair cap + signature sweeping locks framing face
+_hair_cap = m_hair(loft([
+    (1.245, [(0.114 * cos(2*pi*i/9), 0.088 * sin(2*pi*i/9) + 0.048) for i in range(9)]),
+    (1.345, [(0.138 * cos(2*pi*i/9), 0.132 * sin(2*pi*i/9) + 0.020) for i in range(9)]),
+    (1.445, [(0.140 * cos(2*pi*i/9), 0.138 * sin(2*pi*i/9) + 0.012) for i in range(9)]),
+    (1.542, [(0.058 * cos(2*pi*i/9), 0.058 * sin(2*pi*i/9) + 0.012) for i in range(9)])
+]))
+
+def _hair_lock(pts, rx=0.026, ry=0.016, scale_end=0.16) = m_hair(sweep(_oval(rx, ry, 6), bezier(pts, segs=4), scale_end=scale_end))
+
+_bang_c1 = _hair_lock([(0.010, -0.020, 1.510), (0.024, -0.116, 1.462), (0.008, -0.146, 1.388), (-0.014, -0.138, 1.348)], rx=0.030, ry=0.015, scale_end=0.14)
+_bang_r1 = _hair_lock([(0.036, -0.040, 1.500), (0.078, -0.110, 1.445), (0.098, -0.132, 1.380), (0.084, -0.126, 1.335)], rx=0.028, ry=0.015, scale_end=0.14)
+_bang_l1 = _hair_lock([(-0.032, -0.040, 1.500), (-0.076, -0.112, 1.448), (-0.098, -0.134, 1.380), (-0.082, -0.126, 1.335)], rx=0.028, ry=0.015, scale_end=0.14)
+
+_side_r1 = _hair_lock([(0.088, -0.020, 1.462), (0.148, -0.068, 1.392), (0.166, -0.080, 1.326), (0.178, -0.058, 1.288)], rx=0.030, ry=0.018, scale_end=0.16)
+_side_r2 = _hair_lock([(0.098,  0.016, 1.408), (0.142, -0.032, 1.332), (0.150, -0.046, 1.258), (0.132, -0.032, 1.210)], rx=0.026, ry=0.016, scale_end=0.16)
+_side_l1 = _hair_lock([(-0.088, -0.020, 1.462), (-0.148, -0.068, 1.392), (-0.166, -0.080, 1.326), (-0.178, -0.058, 1.288)], rx=0.030, ry=0.018, scale_end=0.16)
+_side_l2 = _hair_lock([(-0.098,  0.016, 1.408), (-0.142, -0.032, 1.332), (-0.150, -0.046, 1.258), (-0.132, -0.032, 1.210)], rx=0.026, ry=0.016, scale_end=0.16)
+
+# Sweeping deep-sea ocean-navy hood with curved teardrop rear peak (100% sealed back!)
+_hood_rows = [
+    [(0.184*sin(pi*(i/10 - 0.5))*1.12, -0.060 - 0.105*cos(pi*(i/10 - 0.5)), 1.120 + 0.515*cos(pi*(i/10 - 0.5))) for i in range(11)],
+    [(0.214*sin(pi*(i/10 - 0.5))*1.10, -0.012 - 0.082*cos(pi*(i/10 - 0.5)), 1.108 + 0.545*cos(pi*(i/10 - 0.5))) for i in range(11)],
+    [(0.220*sin(pi*(i/10 - 0.5))*1.04,  0.068 - 0.030*cos(pi*(i/10 - 0.5)), 1.100 + 0.538*cos(pi*(i/10 - 0.5))) for i in range(11)],
+    [(0.172*sin(pi*(i/10 - 0.5))*0.96,  0.168 + 0.036*cos(pi*(i/10 - 0.5)), 1.095 + 0.460*cos(pi*(i/10 - 0.5))) for i in range(11)],
+    [(0.098*sin(pi*(i/10 - 0.5)),       0.244 + 0.046*cos(pi*(i/10 - 0.5)), 1.115 + 0.360*cos(pi*(i/10 - 0.5))) for i in range(11)]
+]
+_hood_shell = m_navy(sheet(_hood_rows, t=0.022, closed=false))
+
+# Solid sealed rear hood shell closing entire back of hood down into neck cowl & capelet collar!
+_hood_neck_seal = m_navy(loft([
+    (1.032, [(0.150 * cos(2*pi*i/10), 0.118 * sin(2*pi*i/10) + 0.038) for i in range(10)]),
+    (1.135, [(0.184 * cos(2*pi*i/10), 0.145 * sin(2*pi*i/10) + 0.072) for i in range(10)]),
+    (1.300, [(0.165 * cos(2*pi*i/10), 0.132 * sin(2*pi*i/10) + 0.118) for i in range(10)]),
+    (1.485, [(0.085 * cos(2*pi*i/10), 0.088 * sin(2*pi*i/10) + 0.142) for i in range(10)])
+]) | cut(box(0.32, 0.24, 0.52) | move(0, -0.095, 1.32)))
+
+# Sculpted silver wave-scroll arch border embedded flush onto front hood edge
+_hood_trim_pts = [(0.188*sin(pi*(i/12 - 0.5))*1.12, -0.064 - 0.108*cos(pi*(i/12 - 0.5)), 1.120 + 0.515*cos(pi*(i/12 - 0.5))) for i in range(13)]
+_hood_trim = m_silver(sweep(_oval(0.018, 0.012, 6), _hood_trim_pts, scale_end=1.0))
+
+# Raised pointed silver crest medallion & aqua gem embedded at top peak of hood arch
+_hood_crest = m_silver(_gem(0.048, 0.026) | rot(76, 0, 0) | move(0, -0.172, 1.635))
+_hood_crest_gem = m_eye(_gem(0.022, 0.020) | rot(76, 0, 0) | move(0, -0.182, 1.635))
+
+# Flanking wave studs anchored directly ON the silver hood trim arch
+_stud_r = m_silver(sphere(0.022, segs=6, rings=4) | scale(0.85, 0.72, 1.0) | move( 0.168, -0.130, 1.448))
+_stud_l = m_silver(sphere(0.022, segs=6, rings=4) | scale(0.85, 0.72, 1.0) | move(-0.168, -0.130, 1.448))
+
+head_hood = union([
+    _neck, _head, _nose,
+    _eye_r, _eye_l, _lash_r, _lash_l, _brow_r, _brow_l, _mouth,
+    _hair_cap, _bang_c1, _bang_r1, _bang_l1,
+    _side_r1, _side_r2, _side_l1, _side_l2,
+    _hood_shell, _hood_neck_seal, _hood_trim,
+    _hood_crest, _hood_crest_gem, _stud_r, _stud_l
+]) | pivot((0, 0, 1.06))
+
+# ==============================================================================
+# NODE 3: cape_cloth  (pivot = (0, 0.10, 0.96))
+# ==============================================================================
+
+def _capelet_ring(z, rx, ry, yoff=0.008, n=10, wave=0.0) = [
+    (
+        rx * cos((-52 + 284 * i / (n - 1)) * pi / 180),
+        ry * sin((-52 + 284 * i / (n - 1)) * pi / 180) + yoff,
+        z - wave * abs(sin(3.5 * (-52 + 284 * i / (n - 1)) * pi / 180))
+    )
+    for i in range(n)
+]
+_capelet = m_navy(sheet([
+    _capelet_ring(1.072, 0.155, 0.118, 0.012, n=10, wave=0.000),
+    _capelet_ring(1.028, 0.278, 0.162, 0.020, n=10, wave=0.010),
+    _capelet_ring(0.922, 0.306, 0.186, 0.028, n=10, wave=0.030)
+], t=0.022, closed=false))
+
+_capelet_trim = m_silver(tube(_capelet_ring(0.922, 0.306, 0.186, 0.028, n=12, wave=0.030), r=0.011, segs=6))
+
+# Sleek curved scalloped back cape strictly hugging the robe profile (NO wing-ears!)
+def _cape_back_row(z, x_half, y_center, y_arch, n=9, scallop=0.0) = [
+    (
+        x_half * (2.0 * i / (n - 1) - 1.0),
+        y_center + y_arch * cos(pi * 0.5 * (2.0 * i / (n - 1) - 1.0)),
+        z - scallop * (0.5 + 0.5 * cos(4.0 * pi * (i / (n - 1))))
+    )
+    for i in range(n)
+]
+_cape_back = m_navy(sheet([
+    _cape_back_row(1.005, 0.205, 0.070, 0.068, n=9, scallop=0.000),
+    _cape_back_row(0.800, 0.204, 0.100, 0.092, n=9, scallop=0.006),
+    _cape_back_row(0.560, 0.236, 0.150, 0.114, n=9, scallop=0.020),
+    _cape_back_row(0.320, 0.268, 0.202, 0.126, n=9, scallop=0.044)
+], t=0.020, closed=false))
+
+_cape_back_trim = m_silver(tube(_cape_back_row(0.320, 0.268, 0.202, 0.126, n=11, scallop=0.044), r=0.011, segs=6))
+
+# Silver capelet clasp medallions embedded on front shoulders
+_clasp_c_r = m_silver(sphere(0.022, segs=6, rings=4) | scale(1.0, 0.65, 0.85) | move( 0.128, -0.100, 1.022))
+_clasp_c_l = m_silver(sphere(0.022, segs=6, rings=4) | scale(1.0, 0.65, 0.85) | move(-0.128, -0.100, 1.022))
+
+cape_cloth = union([
+    _capelet, _capelet_trim,
+    _cape_back, _cape_back_trim,
+    _clasp_c_r, _clasp_c_l
+]) | decimate(ratio=0.85) | pivot((0, 0.10, 0.96))
+
+# ==============================================================================
+# NODE 4: arm_l  (pivot = (-0.24, 0, 0.94))
+# ==============================================================================
+
+_arm_l_upper = m_navy(sweep(_circ(0.068, 8), bezier([
+    (-0.165,  0.004, 1.005),
+    (-0.238,  0.000, 0.945),
+    (-0.282, -0.020, 0.855)
+], segs=5), scale_end=0.84))
+
+_arm_l_sleeve = m_cerulean(sweep(_circ(0.058, 8), bezier([
+    (-0.278, -0.018, 0.865),
+    (-0.304, -0.044, 0.785),
+    (-0.312, -0.064, 0.715)
+], segs=5), scale_end=0.88))
+
+_arm_l_cuff = m_silver(sweep(_circ(0.055, 8), bezier([
+    (-0.308, -0.056, 0.742),
+    (-0.313, -0.064, 0.704),
+    (-0.316, -0.070, 0.668)
+], segs=4), scale_end=1.10))
+
+_arm_l_gem = m_eye(_gem(0.018, 0.014) | rot(0, 82, 0) | move(-0.366, -0.064, 0.702))
+
+_hand_l = m_skin(
+    sphere(0.036, segs=7, rings=5)
+    | scale(0.76, 0.62, 1.32)
+    | rot(14, -10, 0)
+    | move(-0.316, -0.076, 0.628)
+)
+_thumb_l = m_skin(sweep(_circ(0.012, 6), bezier([(-0.296, -0.088, 0.648), (-0.286, -0.104, 0.622)], segs=4), scale_end=0.72))
+
+arm_l = union([
+    _arm_l_upper, _arm_l_sleeve,
+    _arm_l_cuff, _arm_l_gem,
+    _hand_l, _thumb_l
+]) | pivot((-0.24, 0, 0.94))
+
+# ==============================================================================
+# NODE 5: arm_r  (pivot = (0.24, 0, 0.94))
+# ==============================================================================
+
+_arm_r_upper = m_navy(sweep(_circ(0.068, 8), bezier([
+    (0.165,  0.004, 1.005),
+    (0.242, -0.006, 0.942),
+    (0.294, -0.042, 0.858)
+], segs=5), scale_end=0.84))
+
+_arm_r_sleeve = m_cerulean(sweep(_circ(0.058, 8), bezier([
+    (0.288, -0.036, 0.868),
+    (0.314, -0.082, 0.828),
+    (0.328, -0.116, 0.808)
+], segs=5), scale_end=0.88))
+
+_arm_r_cuff = m_silver(sweep(_circ(0.054, 8), bezier([
+    (0.316, -0.088, 0.824),
+    (0.326, -0.110, 0.810),
+    (0.335, -0.128, 0.800)
+], segs=4), scale_end=1.08))
+
+_arm_r_gem = m_eye(_gem(0.018, 0.014) | rot(0, -76, 18) | move(0.378, -0.108, 0.812))
+
+_hand_r = m_skin(
+    torus(0.029, 0.019, segs=8, rings=6)
+    | rot(6, 14, 0)
+    | move(0.340, -0.140, 0.800)
+)
+_palm_r = m_skin(sphere(0.032, segs=7, rings=5) | scale(0.90, 0.90, 1.05) | move(0.330, -0.124, 0.798))
+
+arm_r = union([
+    _arm_r_upper, _arm_r_sleeve,
+    _arm_r_cuff, _arm_r_gem,
+    _hand_r, _palm_r
+]) | pivot((0.24, 0, 0.94))
+
+# ==============================================================================
+# NODE 6: weapon  (pivot = (0.34, -0.14, 0.80))
+# Bold 1.25x terracotta coral-fork staff (Z=0.06..1.72) + glowing pearl orb
+# + angled sculpted silver halo ring (with flush embedded blush beads!)
+# ==============================================================================
+
+_staff_shaft = m_coral(sweep(_circ(0.023, 7), bezier([
+    (0.378, -0.095, 0.072),
+    (0.362, -0.118, 0.425),
+    (0.340, -0.140, 0.800),
+    (0.374, -0.136, 1.060),
+    (0.402, -0.138, 1.275)
+], segs=9), scale_end=1.30))
+
+_staff_base = m_coral(sphere(0.024, segs=6, rings=4) | scale(1.0, 1.0, 1.15) | move(0.378, -0.095, 0.088))
+
+# Coral side nubs along shaft (clean segs=4 for zero warnings)
+_nub1 = m_coral(sweep(_circ(0.017, 6), [(0.366, -0.115, 0.340), (0.408, -0.125, 0.382)], scale_end=0.55))
+_nub2 = m_coral(sweep(_circ(0.017, 6), [(0.352, -0.132, 0.560), (0.310, -0.155, 0.605)], scale_end=0.55))
+_nub3 = m_coral(sweep(_circ(0.018, 6), [(0.368, -0.135, 1.015), (0.428, -0.150, 1.072)], scale_end=0.52))
+_nub4 = m_coral(sweep(_circ(0.017, 6), [(0.388, -0.137, 1.155), (0.335, -0.145, 1.208)], scale_end=0.52))
+
+# Bold stylized U-shaped coral fork prongs framing glowing pearl orb at (0.406, -0.138, 1.505)
+_prong_r = m_coral(sweep(_circ(0.028, 7), bezier([
+    (0.402, -0.138, 1.255),
+    (0.524, -0.138, 1.325),
+    (0.576, -0.136, 1.488),
+    (0.536, -0.134, 1.638),
+    (0.474, -0.132, 1.712)
+], segs=7), scale_end=0.58))
+
+_prong_l = m_coral(sweep(_circ(0.027, 7), bezier([
+    (0.402, -0.138, 1.255),
+    (0.284, -0.140, 1.330),
+    (0.240, -0.142, 1.492),
+    (0.278, -0.140, 1.635),
+    (0.334, -0.138, 1.704)
+], segs=7), scale_end=0.56))
+
+# Secondary outer coral tines
+_tine_r1 = m_coral(sweep(_circ(0.018, 6), [(0.556, -0.137, 1.422), (0.628, -0.132, 1.472)], scale_end=0.45))
+_tine_r2 = m_coral(sweep(_circ(0.016, 6), [(0.550, -0.135, 1.592), (0.604, -0.130, 1.652)], scale_end=0.45))
+_tine_l1 = m_coral(sweep(_circ(0.018, 6), [(0.262, -0.141, 1.428), (0.194, -0.148, 1.478)], scale_end=0.45))
+_tine_l2 = m_coral(sweep(_circ(0.015, 6), [(0.266, -0.141, 1.596), (0.214, -0.146, 1.652)], scale_end=0.45))
+
+# Blush-pink coral sprig accents nestled cleanly on fork collar & tips
+_sprig_r = m_blush(sweep(_circ(0.018, 6), [(0.415, -0.152, 1.252), (0.482, -0.188, 1.326), (0.514, -0.198, 1.388)], scale_end=0.50))
+_sprig_l = m_blush(sweep(_circ(0.018, 6), [(0.384, -0.152, 1.246), (0.318, -0.192, 1.318), (0.286, -0.200, 1.380)], scale_end=0.50))
+_sprig_c = m_blush(sphere(0.025, segs=6, rings=4) | move(0.402, -0.162, 1.280))
+_tip_r   = m_blush(sphere(0.018, segs=6, rings=4) | move(0.474, -0.132, 1.712))
+_tip_l   = m_blush(sphere(0.018, segs=6, rings=4) | move(0.334, -0.138, 1.704))
+
+# Large, unmistakable glowing aqua-cyan pearl orb (solid emissive sphere — zero BLEND!)
+_pearl_orb = m_pearl(sphere(0.094, segs=12, rings=8) | move(0.406, -0.138, 1.505))
+
+# Angled sculpted silver inner halo ring with beads built in local coords BEFORE rot+move (zero floating!)
+_pearl_halo = union([
+    m_silver(torus(0.130, 0.012, segs=14, rings=6)),
+    m_blush(sphere(0.017, segs=6, rings=4) | move(0,  0.130, 0)),
+    m_blush(sphere(0.017, segs=6, rings=4) | move(0, -0.130, 0))
+]) | rot(32, 26, 0) | move(0.406, -0.138, 1.505)
+
+weapon = union([
+    _staff_shaft, _staff_base, _nub1, _nub2, _nub3, _nub4,
+    _prong_r, _prong_l, _tine_r1, _tine_r2, _tine_l1, _tine_l2,
+    _sprig_r, _sprig_l, _sprig_c, _tip_r, _tip_l,
+    _pearl_orb, _pearl_halo
+]) | decimate(ratio=0.85) | pivot((0.34, -0.14, 0.80))

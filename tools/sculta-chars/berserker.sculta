@@ -1,0 +1,773 @@
+# The Berserker (LOD0) — Sculta-Pipe v0.4.7
+# Genshin Impact stylized anime action-RPG hero (~5.3 heads tall)
+# Coordinate system: Sculta Z-up (+X right, -Y forward, +Z up) -> glTF Y-up
+# Target: 7,500 - 10,500 tris (hard cap 11,000), EXACTLY 6 mesh nodes, 10 exact materials
+
+smooth(55)
+
+deg = pi / 180
+
+# Exact 10 deduplicated materials (sRGB inputs; Sculta converts sRGB -> linear in glTF)
+def m_crimson(x)  = x | mat("crimson_cloth",  color=(0.620, 0.078, 0.094), roughness=0.65, metallic=0.03)
+def m_amber(x)    = x | mat("amber_lining",   color=(0.851, 0.357, 0.086), roughness=0.60, metallic=0.02)
+def m_gold(x)     = x | mat("gold_trim",      color=(0.910, 0.639, 0.090), roughness=0.24, metallic=0.86)
+def m_leather(x)  = x | mat("leather_dark",   color=(0.169, 0.094, 0.063), roughness=0.72, metallic=0.05)
+def m_hair(x)     = x | mat("hair_chestnut",  color=(0.231, 0.118, 0.071), roughness=0.58, metallic=0.03)
+def m_skin(x)     = x | mat("skin_warm",      color=(0.961, 0.761, 0.608), roughness=0.55, metallic=0.01)
+def m_eye(x)      = x | mat("eye_amber",      color=(1.000, 0.549, 0.102), roughness=0.15, metallic=0.00, emissive=(0.85, 0.35, 0.02))
+def m_gunmetal(x) = x | mat("gunmetal_steel", color=(0.165, 0.196, 0.239), roughness=0.30, metallic=0.85)
+def m_steel(x)    = x | mat("steel_edge",     color=(0.659, 0.718, 0.788), roughness=0.18, metallic=0.92)
+def m_flame(x)    = x | mat("flame_emissive", color=(1.000, 0.478, 0.000), roughness=0.12, metallic=0.00, emissive=(1.00, 0.42, 0.02))
+
+# Geometry helpers
+def ering(rx, ry, n, cx=0, cy=0) = [(cx + rx * cos(2 * pi * i / n), cy + ry * sin(2 * pi * i / n)) for i in range(n)]
+def shoe_ring(w, lf, lb, n, cx=0, cy=0) = [
+    (cx + w * sin(2 * pi * i / n),
+     cy - (((lf + lb) * 0.5) * cos(2 * pi * i / n) + ((lf - lb) * 0.5) * abs(cos(2 * pi * i / n))))
+    for i in range(n)
+]
+
+# =====================================================================
+# 1. body_torso — pivot (0, 0, 0)
+#    Heavy cuffed boots (minZ=0), legs, athletic torso, split-hem
+#    crimson tunic + lapels + gold flame borders, shoulder mantle flaps,
+#    belt + buckle, cross-chest strap, left satchel, right ruby vial
+# =====================================================================
+
+def make_boot_and_leg(side) = [
+    # Grounded boot sole & upper (minZ == 0.0000, forward = -Y)
+    m_leather(
+        loft([
+            (0.000, shoe_ring(0.048, 0.108, 0.068, 10, 0, -0.022)),
+            (0.030, shoe_ring(0.050, 0.112, 0.070, 10, 0, -0.022)),
+            (0.076, shoe_ring(0.046, 0.092, 0.062, 10, 0, -0.016)),
+            (0.122, ering(0.046, 0.052, 8, 0, 0.000)),
+            (0.245, ering(0.055, 0.058, 8, 0, 0.004)),
+            (0.295, ering(0.062, 0.065, 8, 0, 0.004))
+        ]) | rot(0, 0, side * -10) | move(side * 0.098, 0, 0)
+    ),
+    # Turned-down boot cuff
+    m_leather(
+        loft([
+            (0.236, ering(0.065, 0.068, 8, 0, 0.004)),
+            (0.282, ering(0.070, 0.073, 8, 0, 0.004)),
+            (0.320, ering(0.065, 0.068, 8, 0, 0.003))
+        ]) | rot(0, 0, side * -10) | move(side * 0.094, 0, 0)
+    ),
+    # Boot cuff gold trim ring
+    m_gold(
+        loft([
+            (0.310, ering(0.068, 0.070, 8, 0, 0.003)),
+            (0.326, ering(0.067, 0.069, 8, 0, 0.003))
+        ]) | rot(0, 0, side * -10) | move(side * 0.094, 0, 0)
+    ),
+    # Ankle gold accent ring
+    m_gold(
+        loft([
+            (0.114, ering(0.050, 0.056, 8, 0, 0.000)),
+            (0.130, ering(0.050, 0.056, 8, 0, 0.000))
+        ]) | rot(0, 0, side * -10) | move(side * 0.098, 0, 0)
+    ),
+    # Fitted thigh/trousers connecting cleanly into pelvis
+    m_leather(
+        loft([
+            (0.300, ering(0.054, 0.056, 8, side * 0.090, 0.002)),
+            (0.460, ering(0.064, 0.066, 8, side * 0.085, 0.000)),
+            (0.625, ering(0.074, 0.075, 8, side * 0.074, 0.000)),
+            (0.715, ering(0.076, 0.075, 8, side * 0.064, 0.000))
+        ])
+    )
+]
+
+_leg_l = make_boot_and_leg(-1)
+_leg_r = make_boot_and_leg(1)
+
+# Athletic torso core (dark leather vest/undershirt)
+_torso_core = m_leather(
+    loft([
+        (0.60, ering(0.124, 0.086, 12, 0,  0.002)),
+        (0.72, ering(0.116, 0.082, 12, 0,  0.000)),
+        (0.84, ering(0.138, 0.094, 12, 0, -0.003)),
+        (0.96, ering(0.156, 0.098, 12, 0, -0.002)),
+        (1.04, ering(0.122, 0.084, 12, 0,  0.002)),
+        (1.08, ering(0.068, 0.062, 10, 0,  0.004))
+    ])
+)
+
+# Open V-neck chest skin triangle + gold V-collar embroidery
+_chest_skin = m_skin(
+    loft([
+        (0.93, [(0.00, -0.096), (0.032, -0.090), (0.024, -0.060), (-0.024, -0.060), (-0.032, -0.090)]),
+        (1.03, [(0.00, -0.092), (0.056, -0.074), (0.042, -0.040), (-0.042, -0.040), (-0.056, -0.074)]),
+        (1.08, ering(0.052, 0.050, 8, 0, 0.000))
+    ])
+)
+_vneck_l = m_gold(tube(bezier([(-0.072, -0.076, 1.045), (-0.040, -0.098, 0.965), (0.000, -0.104, 0.892)], segs=4), r=0.007))
+_vneck_r = m_gold(tube(bezier([( 0.072, -0.076, 1.045), ( 0.040, -0.098, 0.965), (0.000, -0.104, 0.892)], segs=4), r=0.007))
+
+# Lower front center crimson tabard & upper chest gold diamond emblem
+_tabard_front = m_crimson(
+    extrude2d([(-0.042, -0.090), (0.042, -0.090), (0.026, -0.072), (-0.026, -0.072)], 0.44, 0.72)
+)
+_tabard_gold = m_gold(
+    extrude2d([(-0.018, -0.096), (0.000, -0.102), (0.018, -0.096), (0.000, -0.088)], 0.81, 0.86)
+)
+
+# Flared split-hem crimson battle tunic skirt (back + sides, compact grid!)
+_skirt_rows_outer = [
+    [( (0.122 + 0.032 * j) * sin((-140 + 280 * i / 8) * deg),
+       (0.088 + 0.030 * j) * cos((-140 + 280 * i / 8) * deg) + 0.008 * sin(i * pi / 2) * (j / 3),
+       0.74 - 0.160 * j ) for i in range(9)]
+    for j in range(4)
+]
+_tunic_skirt = m_crimson(sheet(_skirt_rows_outer, t=0.015))
+
+# Warm amber inner tunic skirt lining near lower hem
+_skirt_rows_inner = [
+    [( (0.114 + 0.030 * j) * sin((-135 + 270 * i / 6) * deg),
+       (0.078 + 0.026 * j) * cos((-135 + 270 * i / 6) * deg),
+       0.48 - 0.110 * j ) for i in range(7)]
+    for j in range(3)
+]
+_tunic_skirt_lining = m_amber(sheet(_skirt_rows_inner, t=0.009))
+
+# Sweeping front split-hem crimson lapels + gold flame borders
+def make_lapel(side) = [
+    m_crimson(
+        sheet([
+            [(side * (0.056 + 0.036 * i), -0.086 + 0.032 * i, 1.03 - 0.012 * i) for i in range(4)],
+            [(side * (0.068 + 0.036 * i), -0.096 + 0.038 * i, 0.88 - 0.008 * i) for i in range(4)],
+            [(side * (0.054 + 0.034 * i), -0.094 + 0.036 * i, 0.72 - 0.004 * i) for i in range(4)],
+            [(side * (0.084 + 0.046 * i), -0.114 + 0.046 * i, 0.48 - 0.010 * i) for i in range(4)],
+            [(side * (0.122 + 0.054 * i), -0.136 + 0.064 * i, 0.25 - 0.016 * i) for i in range(4)]
+        ], t=0.015)
+    ),
+    # Gold flame border ribbon sweeping down inner edge of lapel
+    m_gold(
+        sweep(
+            [(-0.012, -0.006), (0.012, -0.006), (0.012, 0.006), (-0.012, 0.006)],
+            bezier([
+                (side * 0.060, -0.096, 1.03),
+                (side * 0.072, -0.108, 0.86),
+                (side * 0.058, -0.106, 0.72),
+                (side * 0.086, -0.126, 0.48),
+                (side * 0.126, -0.146, 0.25)
+            ], segs=6),
+            scale_end=1.2
+        )
+    ),
+    # Lower hem gold border trim following lapel bottom
+    m_gold(
+        sweep(
+            [(-0.009, -0.006), (0.009, -0.006), (0.009, 0.006), (-0.009, 0.006)],
+            [(side * 0.124, -0.142, 0.250), (side * 0.204, -0.092, 0.228), (side * 0.284, 0.052, 0.204)],
+            scale_end=0.95
+        )
+    ),
+    # Stylized amber flame accent on lower front lapel
+    m_amber(
+        sweep(
+            [(-0.018, -0.005), (0.018, -0.005), (0.000, 0.007)],
+            bezier([
+                (side * 0.156, -0.124, 0.29),
+                (side * 0.144, -0.122, 0.39),
+                (side * 0.130, -0.114, 0.47)
+            ], segs=4),
+            scale_end=0.16
+        )
+    )
+]
+
+_lapel_l = make_lapel(-1)
+_lapel_r = make_lapel(1)
+
+# Layered crimson shoulder mantle caplet flaps hugging upper chest/shoulders
+def make_mantle(side) = [
+    m_crimson(
+        sheet([
+            [(side * (0.072 + 0.052 * i), -0.068 + 0.048 * i, 1.032 - 0.014 * i) for i in range(3)],
+            [(side * (0.096 + 0.060 * i), -0.086 + 0.052 * i, 0.962 - 0.016 * i) for i in range(3)],
+            [(side * (0.116 + 0.064 * i), -0.098 + 0.054 * i, 0.892 - 0.018 * i) for i in range(3)]
+        ], t=0.014)
+    ),
+    m_gold(
+        sweep(
+            [(-0.009, -0.005), (0.009, -0.005), (0.009, 0.005), (-0.009, 0.005)],
+            [(side * 0.116, -0.104, 0.892), (side * 0.180, -0.046, 0.874), (side * 0.244, 0.010, 0.856)],
+            scale_end=0.95
+        )
+    )
+]
+
+_mantle_l = make_mantle(-1)
+_mantle_r = make_mantle(1)
+
+# Leather waist belt + compact gold buckle + diagonal cross-chest strap
+_belt = m_leather(
+    loft([
+        (0.692, ering(0.132, 0.096, 12, 0, -0.002)),
+        (0.742, ering(0.128, 0.094, 12, 0, -0.002))
+    ])
+)
+_belt_buckle = m_gold(
+    extrude2d([(-0.028, -0.104), (0.028, -0.104), (0.032, -0.090), (-0.032, -0.090)], 0.688, 0.746)
+)
+_chest_strap = m_leather(
+    sweep(
+        [(-0.020, -0.007), (0.020, -0.007), (0.020, 0.007), (-0.020, 0.007)],
+        bezier([
+            (-0.098, -0.068, 1.015),
+            (-0.020, -0.108, 0.915),
+            ( 0.068, -0.100, 0.805),
+            ( 0.126, -0.062, 0.725)
+        ], segs=5),
+        scale_end=1.0
+    )
+)
+_strap_clasp = m_gold(icosphere(0.015, subdiv=1) | move(-0.018, -0.112, 0.912))
+
+# Compact left-hip leather satchel (X = -0.22) — NOTE: rot() BEFORE move()!
+_satchel_body = m_leather(
+    box(0.064, 0.100, 0.108) | bevel("all", 0.012, segs=1) | rot(6, -12, 0) | move(-0.206, -0.018, 0.596)
+)
+_satchel_flap = m_leather(
+    box(0.070, 0.106, 0.052) | bevel("all", 0.008, segs=1) | rot(6, -12, 0) | move(-0.210, -0.020, 0.630)
+)
+_satchel_clasp = m_gold(
+    extrude2d([(-0.014, 0), (0, -0.018), (0.014, 0), (0, 0.018)], -0.007, 0.007) | rot(0, 90, 0) | move(-0.246, -0.022, 0.608)
+)
+_satchel_strap = m_leather(
+    box(0.018, 0.024, 0.095) | rot(0, -32, 0) | move(-0.168, -0.012, 0.680)
+)
+
+# Compact right-hip solid ruby potion vial (X = +0.21, < 180 tris, NO glass shell!)
+_vial_body = m_crimson(
+    revolve([
+        (0.000, 0.525),
+        (0.032, 0.532),
+        (0.044, 0.562),
+        (0.040, 0.598),
+        (0.020, 0.620),
+        (0.020, 0.642),
+        (0.000, 0.642)
+    ], segs=8) | move(0.208, -0.014, 0.000)
+)
+_vial_cap = m_gold(
+    revolve([
+        (0.000, 0.622),
+        (0.026, 0.622),
+        (0.026, 0.640),
+        (0.022, 0.664),
+        (0.000, 0.668)
+    ], segs=8) | move(0.208, -0.014, 0.000)
+)
+_vial_holster = m_leather(
+    torus(0.043, 0.008, segs=8, rings=5) | move(0.208, -0.014, 0.576)
+)
+_vial_strap = m_leather(
+    box(0.018, 0.022, 0.110) | rot(0, 30, 0) | move(0.172, -0.010, 0.652)
+)
+
+body_torso = union(
+    _leg_l + _leg_r + [
+        _torso_core, _chest_skin, _vneck_l, _vneck_r,
+        _tabard_front, _tabard_gold,
+        _tunic_skirt, _tunic_skirt_lining
+    ] + _lapel_l + _lapel_r + _mantle_l + _mantle_r + [
+        _belt, _belt_buckle, _chest_strap, _strap_clasp,
+        _satchel_body, _satchel_flap, _satchel_clasp, _satchel_strap,
+        _vial_body, _vial_cap, _vial_holster, _vial_strap
+    ]
+) | decimate(ratio=0.42) | align_z0(0.0) | pivot((0, 0, 0))
+
+
+# =====================================================================
+# 2. head_hood — pivot (0, 0, 1.06)
+#    Smooth anime head + minimal amber eyes/brows/mouth (<= 750 tris!),
+#    spiky layered chestnut hair bangs, plush pointed crimson hood
+#    with warm amber inner lining, gold flame edge trim & peak crest
+# =====================================================================
+
+_neck = m_skin(
+    loft([
+        (1.045, ering(0.058, 0.055, 8, 0, 0.006)),
+        (1.115, ering(0.052, 0.050, 8, 0, 0.003)),
+        (1.170, ering(0.056, 0.054, 8, 0, 0.000))
+    ])
+)
+
+_head = m_skin(
+    loft([
+        (1.150, ering(0.030, 0.028, 10, 0, -0.044)),
+        (1.182, ering(0.074, 0.068, 10, 0, -0.022)),
+        (1.232, ering(0.106, 0.102, 10, 0, -0.006)),
+        (1.292, ering(0.118, 0.115, 10, 0,  0.000)),
+        (1.356, ering(0.119, 0.118, 10, 0,  0.004)),
+        (1.416, ering(0.102, 0.104, 10, 0,  0.008)),
+        (1.460, ering(0.054, 0.058, 10, 0,  0.010))
+    ])
+)
+
+# Subtle nose tip
+_nose = m_skin(
+    cone(0.011, 0.003, 0.022, segs=5) | rot(82, 0, 0) | move(0, -0.119, 1.242)
+)
+
+# Glowing amber anime eyes + arched dark lash + brow (rot BEFORE move!)
+def make_eye(side) = [
+    m_eye(
+        sphere(0.024, segs=8, rings=5) | scale(1.08, 0.45, 0.96) | rot(0, side * 6, side * -8) | move(side * 0.046, -0.110, 1.280)
+    ),
+    m_hair(
+        sweep(
+            [(-0.006, -0.003), (0.006, -0.003), (0.004, 0.005), (-0.004, 0.005)],
+            [(side * 0.020, -0.116, 1.295), (side * 0.047, -0.123, 1.307), (side * 0.072, -0.108, 1.291)],
+            scale_end=0.75
+        )
+    ),
+    m_hair(
+        sweep(
+            [(-0.005, -0.003), (0.005, -0.003), (0.004, 0.004), (-0.004, 0.004)],
+            [(side * 0.019, -0.118, 1.330), (side * 0.046, -0.124, 1.340), (side * 0.073, -0.109, 1.326)],
+            scale_end=0.65
+        )
+    )
+]
+
+_eye_l = make_eye(-1)
+_eye_r = make_eye(1)
+
+_mouth = m_hair(
+    tube([(-0.022, -0.107, 1.206), (0.000, -0.111, 1.198), (0.024, -0.105, 1.208)], r=0.0034)
+)
+
+# Chestnut hair base cap tucked cleanly inside hood
+_hair_cap = m_hair(
+    loft([
+        (1.235, ering(0.122, 0.116, 10, 0,  0.022)),
+        (1.332, ering(0.130, 0.126, 10, 0,  0.016)),
+        (1.418, ering(0.124, 0.122, 10, 0,  0.012)),
+        (1.478, ering(0.080, 0.084, 10, 0,  0.012))
+    ])
+)
+
+# Sweeping spiky layered chestnut hair bangs & temple locks (clear of cheeks!)
+def hspike(p0, p1, p2, w, th) = m_hair(
+    sweep(
+        [(-w, -th), (w, -th), (0, th * 1.4)],
+        bezier([p0, p1, p2], segs=4),
+        scale_end=0.08
+    )
+)
+
+_bangs = [
+    hspike((-0.012, -0.078, 1.446), (-0.020, -0.132, 1.394), (-0.034, -0.134, 1.328), 0.025, 0.012),
+    hspike(( 0.018, -0.072, 1.450), ( 0.010, -0.132, 1.398), ( 0.002, -0.138, 1.336), 0.026, 0.012),
+    hspike(( 0.048, -0.070, 1.444), ( 0.054, -0.128, 1.392), ( 0.040, -0.132, 1.334), 0.024, 0.012),
+    hspike((-0.052, -0.066, 1.440), (-0.080, -0.118, 1.388), (-0.092, -0.112, 1.320), 0.025, 0.012),
+    hspike(( 0.074, -0.058, 1.434), ( 0.100, -0.108, 1.384), ( 0.112, -0.104, 1.318), 0.025, 0.012),
+    hspike((-0.098, -0.022, 1.412), (-0.128, -0.058, 1.348), (-0.124, -0.062, 1.266), 0.024, 0.012),
+    hspike(( 0.098, -0.022, 1.412), ( 0.128, -0.058, 1.348), ( 0.124, -0.062, 1.266), 0.024, 0.012),
+    hspike((-0.066, -0.054, 1.448), (-0.108, -0.110, 1.424), (-0.130, -0.116, 1.392), 0.020, 0.010),
+    hspike(( 0.066, -0.054, 1.448), ( 0.108, -0.110, 1.424), ( 0.130, -0.116, 1.392), 0.020, 0.010)
+]
+
+# Plush pointed crimson hood shell + sealed rear dome covering full skull & nape!
+_hu = 10
+_hv = 4
+_hood_rows_outer = [
+    [ ( (0.180 - 0.116 * (j/_hv) * (j/_hv)) * sin((-124 + 248 * i / _hu) * deg),
+        -0.148 + 0.420 * (j/_hv) + 0.076 * (1 - cos((-124 + 248 * i / _hu) * deg)) * (1 - 0.62 * (j/_hv)) + 0.038 * sin((j/_hv) * pi),
+        1.280 + 0.244 * cos((-124 + 248 * i / _hu) * deg) * (1 - 0.50 * (j/_hv))
+              + 0.168 * (j/_hv) * (1 - 0.44 * (j/_hv))
+              - 0.082 * (1 - cos((-124 + 248 * i / _hu) * deg)) * (1 - j/_hv) )
+      for i in range(_hu + 1) ]
+    for j in range(_hv + 1)
+]
+_hood_outer = m_crimson(sheet(_hood_rows_outer, t=0.016))
+
+# Sealed crimson back-of-hood dome covering rear hair & nape down into collar!
+_hood_back_dome = m_crimson(
+    loft([
+        (1.095, ering(0.142, 0.095, 10, 0,  0.068)),
+        (1.195, ering(0.156, 0.120, 10, 0,  0.078)),
+        (1.295, ering(0.162, 0.132, 10, 0,  0.088)),
+        (1.385, ering(0.144, 0.128, 10, 0,  0.098)),
+        (1.458, ering(0.102, 0.108, 10, 0,  0.118)),
+        (1.505, ering(0.048, 0.058, 10, 0,  0.132))
+    ])
+)
+
+# Warm amber inner hood lining (clearly visible framing cheeks & brow!)
+_hiu = 8
+_hiv = 3
+_hood_rows_inner = [
+    [ ( (0.156 - 0.074 * (j/_hiv) * (j/_hiv)) * sin((-120 + 240 * i / _hiu) * deg),
+        -0.138 + 0.175 * (j/_hiv) + 0.068 * (1 - cos((-120 + 240 * i / _hiu) * deg)) * (1 - 0.50 * (j/_hiv)),
+        1.280 + 0.220 * cos((-120 + 240 * i / _hiu) * deg) * (1 - 0.42 * (j/_hiv))
+              + 0.076 * (j/_hiv) * (1 - 0.36 * (j/_hiv))
+              - 0.070 * (1 - cos((-120 + 240 * i / _hiu) * deg)) * (1 - j/_hiv) )
+      for i in range(_hiu + 1) ]
+    for j in range(_hiv + 1)
+]
+_hood_inner = m_amber(sheet(_hood_rows_inner, t=0.010))
+
+# Soft low cowl base wrapping onto shoulders cleanly beneath chin
+_hood_collar = m_crimson(
+    loft([
+        (1.014, ering(0.172, 0.130, 12, 0,  0.024)),
+        (1.062, ering(0.158, 0.124, 12, 0,  0.030)),
+        (1.112, ering(0.148, 0.118, 12, 0,  0.042))
+    ])
+)
+_hood_collar_gold = m_gold(
+    loft([
+        (1.008, ering(0.176, 0.134, 10, 0,  0.024)),
+        (1.024, ering(0.174, 0.132, 10, 0,  0.024))
+    ])
+)
+
+# Bold gold edge trim sweeping along the entire front rim of the hood
+_hood_rim_path = [
+    ( 0.182 * sin((-124 + 248 * i / 12) * deg),
+      -0.154 + 0.076 * (1 - cos((-124 + 248 * i / 12) * deg)),
+      1.280 + 0.246 * cos((-124 + 248 * i / 12) * deg) - 0.082 * (1 - cos((-124 + 248 * i / 12) * deg)) )
+    for i in range(13)
+]
+_hood_gold_rim = m_gold(
+    sweep([(-0.013, -0.008), (0.013, -0.008), (0.013, 0.008), (-0.013, 0.008)], _hood_rim_path, scale_end=1.0)
+)
+
+# Diamond gold peak crest emblem at forehead rim of hood
+_hood_crest = m_gold(
+    extrude2d([(-0.026, 0), (0, -0.034), (0.026, 0), (0, 0.034)], -0.009, 0.009)
+    | rot(58, 0, 0) | move(0, -0.156, 1.522)
+)
+
+# Pointed back-curling hood tail tip
+_hood_peak_tail = m_crimson(
+    sweep(
+        [(-0.042, -0.030), (0.042, -0.030), (0.024, 0.032), (-0.024, 0.032)],
+        bezier([(0, 0.220, 1.448), (0, 0.300, 1.472), (0, 0.352, 1.412)], segs=4),
+        scale_end=0.14
+    )
+)
+
+head_hood = union(
+    [_neck, _head, _nose] + _eye_l + _eye_r + [_mouth, _hair_cap] + _bangs + [
+        _hood_outer, _hood_back_dome, _hood_inner, _hood_collar, _hood_collar_gold,
+        _hood_gold_rim, _hood_crest, _hood_peak_tail
+    ]
+) | decimate(ratio=0.66) | pivot((0, 0, 1.06))
+
+
+# =====================================================================
+# 3. cape_cloth — pivot (0, 0.10, 0.96)
+#    Wide flared sweeping crimson back cape with curved pleats &
+#    warm amber inner lining, sealed cleanly into shoulders/collar
+#    with S-curve billowing drape (Z ~ 0.22..0.99, Y ~ +0.09..+0.44)
+# =====================================================================
+
+_cu = 10
+_cv = 5
+def cape_x(i, j) = (0.195 + 0.165 * (j / _cv)) * (-1 + 2 * i / _cu)
+def cape_y(i, j) = 0.096 + 0.142 * (j / _cv) + 0.178 * (j / _cv) * (j / _cv) + (0.014 + 0.030 * (j / _cv)) * cos((i / _cu - 0.5) * 6 * pi) + 0.022 * (1 - cos((i / _cu - 0.5) * pi))
+def cape_z(i, j) = 0.998 - 0.760 * (j / _cv) - 0.034 * (1 - abs(-1 + 2 * i / _cu)) * (j / _cv)
+
+_cape_outer = m_crimson(
+    sheet([[(cape_x(i, j), cape_y(i, j), cape_z(i, j)) for i in range(_cu + 1)] for j in range(_cv + 1)], t=0.015)
+)
+
+_ciu = 8
+_civ = 4
+def capei_x(i, j) = (0.184 + 0.158 * (j / _civ)) * (-1 + 2 * i / _ciu)
+def capei_y(i, j) = 0.078 + 0.140 * (j / _civ) + 0.172 * (j / _civ) * (j / _civ) + (0.012 + 0.028 * (j / _civ)) * cos((i / _ciu - 0.5) * 6 * pi) + 0.020 * (1 - cos((i / _ciu - 0.5) * pi))
+def capei_z(i, j) = 0.980 - 0.740 * (j / _civ) - 0.032 * (1 - abs(-1 + 2 * i / _ciu)) * (j / _civ)
+
+_cape_inner = m_amber(
+    sheet([[(capei_x(i, j), capei_y(i, j), capei_z(i, j)) for i in range(_ciu + 1)] for j in range(_civ + 1)], t=0.008)
+)
+
+# Sealed gold collar seam + rear diamond crest emblem
+_cape_collar = m_gold(
+    sweep(
+        [(-0.016, -0.010), (0.016, -0.010), (0.016, 0.010), (-0.016, 0.010)],
+        [(cape_x(i, 0), cape_y(i, 0) + 0.006, cape_z(i, 0) + 0.004) for i in range(_cu + 1)],
+        scale_end=1.0
+    )
+)
+_cape_crest = m_gold(
+    extrude2d([(-0.032, 0), (0, -0.044), (0.032, 0), (0, 0.044)], -0.010, 0.010)
+    | rot(70, 0, 0) | move(0, 0.142, 0.940)
+)
+
+# Bold gold lower hem trim following cape pleats
+_cape_hem_trim = m_gold(
+    sweep(
+        [(-0.012, -0.008), (0.012, -0.008), (0.012, 0.008), (-0.012, 0.008)],
+        [(cape_x(i, _cv), cape_y(i, _cv) + 0.006, cape_z(i, _cv) + 0.008) for i in range(_cu + 1)],
+        scale_end=1.0
+    )
+)
+
+cape_cloth = union([_cape_outer, _cape_inner, _cape_collar, _cape_crest, _cape_hem_trim]) | decimate(ratio=0.76) | pivot((0, 0.10, 0.96))
+
+
+# =====================================================================
+# 4. arm_l — pivot (-0.24, 0, 0.94)
+#    Snug layered leather pauldron + gold rim, flared crimson sleeve
+#    with gold cuff band, leather bracer, gloved fist (rot BEFORE move!)
+# =====================================================================
+
+_pauldron_l = m_leather(
+    sheet([
+        [(-0.155 - 0.045 * i, -0.070 + 0.046 * j, 1.018 - 0.024 * i - 0.012 * (j-1.5)*(j-1.5)) for i in range(3)]
+        for j in range(4)
+    ], t=0.016)
+)
+_pauldron_l_gold = m_gold(
+    sweep(
+        [(-0.010, -0.005), (0.010, -0.005), (0.010, 0.005), (-0.010, 0.005)],
+        bezier([(-0.248, -0.076, 0.944), (-0.264, 0.000, 0.962), (-0.248, 0.076, 0.944)], segs=5),
+        scale_end=1.0
+    )
+)
+_sleeve_l = m_crimson(
+    sweep(
+        ering(0.056, 0.056, 8),
+        bezier([(-0.205, 0.000, 0.935), (-0.282, 0.012, 0.835), (-0.330, 0.016, 0.720)], segs=5),
+        scale_end=1.22
+    )
+)
+_cuff_l = m_gold(
+    sweep(
+        ering(0.068, 0.068, 8),
+        [(-0.320, 0.015, 0.742), (-0.334, 0.017, 0.712)],
+        scale_end=1.03
+    )
+)
+_bracer_l = m_leather(
+    sweep(
+        ering(0.048, 0.046, 8),
+        bezier([(-0.326, 0.010, 0.725), (-0.328, -0.048, 0.652), (-0.320, -0.098, 0.585)], segs=4),
+        scale_end=0.80
+    )
+)
+_fist_l = m_leather(
+    box(0.068, 0.078, 0.074) | bevel("all", 0.016, segs=1) | rot(36, -8, 10) | move(-0.318, -0.118, 0.556)
+)
+_thumb_l = m_leather(
+    cyl(0.015, 0.040, segs=6) | rot(62, 18, 0) | move(-0.286, -0.128, 0.574)
+)
+
+arm_l = union([_pauldron_l, _pauldron_l_gold, _sleeve_l, _cuff_l, _bracer_l, _fist_l, _thumb_l]) | decimate(ratio=0.75) | pivot((-0.24, 0, 0.94))
+
+
+# =====================================================================
+# 5. arm_r — pivot (0.24, 0, 0.94)
+#    Matching snug pauldron + gold trim, forward-bent combat sleeve
+#    raising right gloved hand cleanly out & forward ~(0.37, -0.15, 0.80)
+# =====================================================================
+
+_pauldron_r = m_leather(
+    sheet([
+        [( 0.155 + 0.045 * i, -0.070 + 0.046 * j, 1.018 - 0.024 * i - 0.012 * (j-1.5)*(j-1.5)) for i in range(3)]
+        for j in range(4)
+    ], t=0.016)
+)
+_pauldron_r_gold = m_gold(
+    sweep(
+        [(-0.010, -0.005), (0.010, -0.005), (0.010, 0.005), (-0.010, 0.005)],
+        bezier([( 0.248, -0.076, 0.944), ( 0.264, 0.000, 0.962), ( 0.248, 0.076, 0.944)], segs=5),
+        scale_end=1.0
+    )
+)
+_sleeve_r = m_crimson(
+    sweep(
+        ering(0.056, 0.056, 8),
+        bezier([( 0.205, 0.000, 0.935), ( 0.308, 0.022, 0.835), ( 0.380, 0.038, 0.728)], segs=5),
+        scale_end=1.22
+    )
+)
+_cuff_r = m_gold(
+    sweep(
+        ering(0.068, 0.068, 8),
+        [( 0.372, 0.036, 0.744), ( 0.384, 0.040, 0.720)],
+        scale_end=1.03
+    )
+)
+_bracer_r = m_leather(
+    sweep(
+        ering(0.048, 0.046, 8),
+        bezier([( 0.378, 0.032, 0.732), ( 0.382, -0.048, 0.760), ( 0.374, -0.118, 0.786)], segs=4),
+        scale_end=0.82
+    )
+)
+_fist_r = m_leather(
+    box(0.072, 0.082, 0.078) | bevel("all", 0.018, segs=1) | rot(8, 20, -14) | move(0.370, -0.150, 0.800)
+)
+_thumb_r = m_leather(
+    cyl(0.015, 0.042, segs=6) | rot(24, 65, 0) | move(0.336, -0.160, 0.822)
+)
+
+arm_r = union([_pauldron_r, _pauldron_r_gold, _sleeve_r, _cuff_r, _bracer_r, _fist_r, _thumb_r]) | decimate(ratio=0.75) | pivot((0.24, 0, 0.94))
+
+
+# =====================================================================
+# 6. weapon — pivot (0.37, -0.15, 0.80)
+#    Bold 1.25x oversized blazing double-bitted battle-axe angled
+#    diagonally upward-outward away from hood/cape (tip <= 1.75m).
+# =====================================================================
+
+_axe_shaft = m_leather(
+    cyl(0.022, 0.90, segs=8) | move(0, 0, 0.25)
+)
+_axe_wrap_rings = [
+    m_gold(torus(0.025, 0.006, segs=8, rings=5) | move(0, 0, rz))
+    for rz in [-0.10, 0.11, 0.29, 0.44]
+]
+# Gold pommel housing + faceted ruby gem + pommel flame lick
+_pommel_cap = m_gold(
+    revolve([
+        (0.000, -0.258),
+        (0.032, -0.246),
+        (0.038, -0.214),
+        (0.028, -0.194),
+        (0.000, -0.194)
+    ], segs=8)
+)
+_pommel_ruby = m_crimson(
+    icosphere(0.024, subdiv=1) | scale(0.95, 1.30, 0.95) | move(0, 0, -0.242)
+)
+_pommel_flame = m_flame(
+    sweep(
+        [(-0.024, -0.012), (0.024, -0.012), (0.000, 0.016)],
+        bezier([(0.00, 0.00, -0.248), (0.024, -0.010, -0.300), (0.048, -0.018, -0.348)], segs=5),
+        scale_end=0.10
+    )
+)
+
+# Closed socket collar ferrules (no open revolve warnings!)
+_ferrule_bot = m_gold(
+    revolve([(0.024, 0.452), (0.046, 0.462), (0.044, 0.494), (0.026, 0.502), (0.024, 0.452)], segs=8)
+)
+_ferrule_top = m_gold(
+    revolve([(0.026, 0.684), (0.048, 0.692), (0.044, 0.722), (0.022, 0.730), (0.026, 0.684)], segs=8)
+)
+
+# Dark gunmetal central socket & gold diamond bosses
+_socket_core = m_gunmetal(
+    extrude2d([
+        (-0.068, -0.038), (0.000, -0.048), (0.068, -0.038),
+        ( 0.068,  0.038), (0.000,  0.048), (-0.068,  0.038)
+    ], 0.486, 0.700)
+)
+_boss_f = m_gold(
+    extrude2d([(-0.032, 0.0), (0.0, -0.048), (0.032, 0.0), (0.0, 0.048)], -0.016, 0.016)
+    | rot(90, 0, 0) | move(0, -0.046, 0.592)
+)
+_boss_b = m_gold(
+    extrude2d([(-0.032, 0.0), (0.0, -0.048), (0.032, 0.0), (0.0, 0.048)], -0.016, 0.016)
+    | rot(90, 0, 0) | move(0,  0.046, 0.592)
+)
+
+def make_blade_side(side) = [
+    # Dark gunmetal inner cheek plate
+    m_gunmetal(
+        extrude2d([
+            (side * 0.048, 0.515),
+            (side * 0.148, 0.468),
+            (side * 0.212, 0.415),
+            (side * 0.175, 0.530),
+            (side * 0.178, 0.652),
+            (side * 0.218, 0.752),
+            (side * 0.142, 0.710),
+            (side * 0.048, 0.672)
+        ], -0.022, 0.022) | rot(90, 0, 0)
+    ),
+    # Beveled bright silver-steel crescent cutting arc!
+    m_steel(
+        extrude2d([
+            (side * 0.170, 0.455),
+            (side * 0.236, 0.345),
+            (side * 0.280, 0.465),
+            (side * 0.292, 0.590),
+            (side * 0.278, 0.712),
+            (side * 0.238, 0.818),
+            (side * 0.172, 0.718),
+            (side * 0.212, 0.648),
+            (side * 0.212, 0.528)
+        ], -0.010, 0.010) | rot(90, 0, 0)
+    ),
+    # Inner glowing flame core nested in notch of cheek plate
+    m_flame(
+        extrude2d([
+            (side * 0.072, 0.542),
+            (side * 0.146, 0.506),
+            (side * 0.178, 0.592),
+            (side * 0.148, 0.674),
+            (side * 0.072, 0.642)
+        ], -0.026, 0.026) | rot(90, 0, 0)
+    ),
+    # Swept solid stylized flame tongues blazing along crescent outer edge!
+    m_flame(
+        sweep(
+            [(-0.026, -0.012), (0.026, -0.012), (0.000, 0.016)],
+            bezier([
+                (side * 0.276,  0.000, 0.495),
+                (side * 0.318, -0.008, 0.605),
+                (side * 0.288,  0.006, 0.745),
+                (side * 0.244,  0.000, 0.858)
+            ], segs=5),
+            scale_end=0.10
+        )
+    ),
+    m_flame(
+        sweep(
+            [(-0.020, -0.010), (0.020, -0.010), (0.000, 0.014)],
+            bezier([
+                (side * 0.228,  0.004, 0.365),
+                (side * 0.268, -0.010, 0.415),
+                (side * 0.296,  0.006, 0.478)
+            ], segs=4),
+            scale_end=0.12
+        )
+    ),
+    m_flame(
+        sweep(
+            [(-0.018, -0.009), (0.018, -0.009), (0.000, 0.012)],
+            bezier([
+                (side * 0.205, -0.006, 0.740),
+                (side * 0.252,  0.006, 0.818),
+                (side * 0.220, -0.004, 0.892)
+            ], segs=4),
+            scale_end=0.10
+        )
+    )
+]
+
+_top_spike_core = m_gunmetal(
+    cone(0.036, 0.004, 0.145, segs=6) | move(0, 0, 0.720)
+)
+_top_spike_edge = m_steel(
+    extrude2d([(-0.042, 0.722), (0.000, 0.878), (0.042, 0.722), (0.000, 0.752)], -0.008, 0.008) | rot(90, 0, 0)
+)
+_top_flame = m_flame(
+    sweep(
+        [(-0.022, -0.011), (0.022, -0.011), (0.000, 0.014)],
+        bezier([(0.000, 0.000, 0.780), (0.026, -0.010, 0.858), (-0.008, 0.008, 0.935)], segs=5),
+        scale_end=0.08
+    )
+)
+
+_axe_local = union(
+    [_axe_shaft] + _axe_wrap_rings + [
+        _pommel_cap, _pommel_ruby, _pommel_flame,
+        _ferrule_bot, _ferrule_top,
+        _socket_core, _boss_f, _boss_b
+    ] + make_blade_side(-1) + make_blade_side(1) + [
+        _top_spike_core, _top_spike_edge, _top_flame
+    ]
+)
+
+weapon = _axe_local | rot(10, 22, -26) | move(0.37, -0.15, 0.80) | decimate(ratio=0.70) | pivot((0.37, -0.15, 0.80))

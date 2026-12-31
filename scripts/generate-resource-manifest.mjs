@@ -107,13 +107,28 @@ export function collectResourceManifest(rootDir = ROOT) {
     }
   }
 
-  // 6. Runtime 3D Sculta GLB models in public/assets/models/*.glb
+  // 6. Runtime 3D Sculta GLB models in public/assets/models/*.glb and characters/*.glb
   const modelsDir = path.join(rootDir, 'public', 'assets', 'models');
   if (fs.existsSync(modelsDir)) {
     const files = fs.readdirSync(modelsDir).sort();
     for (const file of files) {
       if (!file.toLowerCase().endsWith('.glb')) continue;
       addFileEntry(entries, seenUrls, path.join(modelsDir, file), `./assets/models/${file}`, 'model', false);
+    }
+    const charsDir = path.join(modelsDir, 'characters');
+    if (fs.existsSync(charsDir)) {
+      const charFiles = fs.readdirSync(charsDir).sort();
+      for (const file of charFiles) {
+        if (!file.toLowerCase().endsWith('.glb')) continue;
+        addFileEntry(
+          entries,
+          seenUrls,
+          path.join(charsDir, file),
+          `./assets/models/characters/${file}`,
+          'model',
+          false
+        );
+      }
     }
   }
 

@@ -1,0 +1,208 @@
+# The Berserker (LOD1) — Sculta-Pipe v0.4.7
+# Exact silhouette & material palette match to LOD0 (berserker.sculta)
+# Target: 1,200 - 1,800 tris (hard cap 2,000), EXACTLY 1 mesh node: berserker_lod1
+
+smooth(55)
+
+deg = pi / 180
+
+# Exact same material palette as LOD0 (minus tiny face sub-layers, buckles, vial, straps)
+def m_crimson(x)  = x | mat("crimson_cloth",  color=(0.620, 0.078, 0.094), roughness=0.65, metallic=0.03)
+def m_amber(x)    = x | mat("amber_lining",   color=(0.851, 0.357, 0.086), roughness=0.60, metallic=0.02)
+def m_gold(x)     = x | mat("gold_trim",      color=(0.910, 0.639, 0.090), roughness=0.24, metallic=0.86)
+def m_leather(x)  = x | mat("leather_dark",   color=(0.169, 0.094, 0.063), roughness=0.72, metallic=0.05)
+def m_hair(x)     = x | mat("hair_chestnut",  color=(0.231, 0.118, 0.071), roughness=0.58, metallic=0.03)
+def m_skin(x)     = x | mat("skin_warm",      color=(0.961, 0.761, 0.608), roughness=0.55, metallic=0.01)
+def m_gunmetal(x) = x | mat("gunmetal_steel", color=(0.165, 0.196, 0.239), roughness=0.30, metallic=0.85)
+def m_steel(x)    = x | mat("steel_edge",     color=(0.659, 0.718, 0.788), roughness=0.18, metallic=0.92)
+def m_flame(x)    = x | mat("flame_emissive", color=(1.000, 0.478, 0.000), roughness=0.12, metallic=0.00, emissive=(1.00, 0.42, 0.02))
+
+def ering(rx, ry, n, cx=0, cy=0) = [(cx + rx * cos(2 * pi * i / n), cy + ry * sin(2 * pi * i / n)) for i in range(n)]
+def shoe_ring(w, lf, lb, n, cx=0, cy=0) = [
+    (cx + w * sin(2 * pi * i / n),
+     cy - (((lf + lb) * 0.5) * cos(2 * pi * i / n) + ((lf - lb) * 0.5) * abs(cos(2 * pi * i / n))))
+    for i in range(n)
+]
+
+# Grounded boots & legs (exact LOD0 stance, minZ == 0.0000)
+def make_leg_lod1(side) = [
+    m_leather(
+        loft([
+            (0.000, shoe_ring(0.048, 0.108, 0.068, 6, 0, -0.022)),
+            (0.065, shoe_ring(0.046, 0.092, 0.062, 6, 0, -0.016)),
+            (0.285, ering(0.066, 0.068, 6, 0, 0.004)),
+            (0.660, ering(0.075, 0.074, 6, side * -0.022, 0.000))
+        ]) | rot(0, 0, side * -10) | move(side * 0.098, 0, 0)
+    ),
+    m_gold(
+        loft([
+            (0.308, ering(0.069, 0.071, 6, 0, 0.003)),
+            (0.326, ering(0.068, 0.070, 6, 0, 0.003))
+        ]) | rot(0, 0, side * -10) | move(side * 0.094, 0, 0)
+    )
+]
+
+# Torso core & split-hem crimson tunic
+_torso = m_leather(
+    loft([
+        (0.60, ering(0.124, 0.086, 8, 0, 0.002)),
+        (0.74, ering(0.118, 0.082, 8, 0, 0.000)),
+        (0.96, ering(0.156, 0.098, 8, 0, -0.002)),
+        (1.07, ering(0.068, 0.062, 6, 0, 0.004))
+    ])
+)
+_skirt = m_crimson(
+    sheet([
+        [( (0.122 + 0.054 * j) * sin((-138 + 276 * i / 6) * deg),
+           (0.088 + 0.048 * j) * cos((-138 + 276 * i / 6) * deg),
+           0.74 - 0.255 * j ) for i in range(7)]
+        for j in range(3)
+    ], t=0.016)
+)
+def make_lapel_lod1(side) = [
+    m_crimson(
+        sheet([
+            [(side * (0.058 + 0.072 * i), -0.088 + 0.062 * i, 1.03 - 0.025 * i) for i in range(3)],
+            [(side * (0.060 + 0.070 * i), -0.096 + 0.066 * i, 0.72 - 0.015 * i) for i in range(3)],
+            [(side * (0.122 + 0.105 * i), -0.136 + 0.122 * i, 0.25 - 0.032 * i) for i in range(3)]
+        ], t=0.016)
+    ),
+    m_gold(
+        sweep([(-0.012, -0.006), (0.012, -0.006), (0.012, 0.006), (-0.012, 0.006)],
+              [(side * 0.062, -0.098, 1.02), (side * 0.062, -0.108, 0.72), (side * 0.126, -0.146, 0.25)], scale_end=1.15)
+    )
+]
+_belt = m_leather(
+    loft([
+        (0.692, ering(0.132, 0.096, 8, 0, -0.002)),
+        (0.742, ering(0.128, 0.094, 8, 0, -0.002))
+    ])
+)
+
+# Head, hair volume, sealed plush pointed hood & gold trim
+_head = m_skin(
+    loft([
+        (1.060, ering(0.052, 0.050, 6, 0,  0.002)),
+        (1.160, ering(0.056, 0.054, 6, 0, -0.028)),
+        (1.275, ering(0.114, 0.112, 8, 0, -0.002)),
+        (1.400, ering(0.112, 0.114, 8, 0,  0.006)),
+        (1.462, ering(0.056, 0.058, 6, 0,  0.010))
+    ])
+)
+_hair = m_hair(
+    loft([
+        (1.285, ering(0.122, 0.116, 8, 0,  0.018)),
+        (1.415, ering(0.126, 0.124, 8, 0,  0.010)),
+        (1.478, ering(0.082, 0.086, 6, 0,  0.012))
+    ])
+)
+_hood_dome = m_crimson(
+    loft([
+        (1.012, ering(0.172, 0.130, 8, 0,  0.024)),
+        (1.112, ering(0.148, 0.118, 8, 0,  0.042)),
+        (1.260, ering(0.168, 0.134, 8, 0,  0.078)),
+        (1.410, ering(0.146, 0.132, 8, 0,  0.095)),
+        (1.515, ering(0.074, 0.088, 6, 0,  0.110))
+    ])
+)
+_hood_outer_arch = m_crimson(
+    sheet([
+        [ ( (0.180 - 0.116 * (j/2.0) * (j/2.0)) * sin((-124 + 248 * i / 6) * deg),
+            -0.148 + 0.420 * (j/2.0) + 0.076 * (1 - cos((-124 + 248 * i / 6) * deg)) * (1 - 0.62 * (j/2.0)),
+            1.280 + 0.244 * cos((-124 + 248 * i / 6) * deg) * (1 - 0.50 * (j/2.0))
+                  + 0.168 * (j/2.0) * (1 - 0.44 * (j/2.0))
+                  - 0.082 * (1 - cos((-124 + 248 * i / 6) * deg)) * (1 - j/2.0) )
+          for i in range(7) ]
+        for j in range(3)
+    ], t=0.016)
+)
+_hood_amber_lip = m_amber(
+    sweep([(-0.012, -0.008), (0.012, -0.008), (0.012, 0.008), (-0.012, 0.008)],
+          [ (0.156 * sin((-118 + 236 * i / 6) * deg),
+             -0.138 + 0.068 * (1 - cos((-118 + 236 * i / 6) * deg)),
+             1.280 + 0.220 * cos((-118 + 236 * i / 6) * deg) - 0.070 * (1 - cos((-118 + 236 * i / 6) * deg)))
+            for i in range(7) ], scale_end=1.0)
+)
+_hood_gold_rim = m_gold(
+    sweep([(-0.014, -0.009), (0.014, -0.009), (0.014, 0.009), (-0.014, 0.009)],
+          [ (0.182 * sin((-124 + 248 * i / 6) * deg),
+             -0.154 + 0.076 * (1 - cos((-124 + 248 * i / 6) * deg)),
+             1.280 + 0.246 * cos((-124 + 248 * i / 6) * deg) - 0.082 * (1 - cos((-124 + 248 * i / 6) * deg)))
+            for i in range(7) ], scale_end=1.0)
+)
+_hood_tail = m_crimson(
+    sweep([(-0.042, -0.030), (0.042, -0.030), (0.024, 0.032), (-0.024, 0.032)],
+          [(0, 0.220, 1.448), (0, 0.300, 1.472), (0, 0.352, 1.412)], scale_end=0.14)
+)
+
+# Flared pleated cape (exact LOD0 sweep & bounds!)
+_cu = 6
+_cv = 2
+def cx(i, j) = (0.195 + 0.165 * (j / _cv)) * (-1 + 2 * i / _cu)
+def cy(i, j) = 0.096 + 0.142 * (j / _cv) + 0.178 * (j / _cv) * (j / _cv) + (0.014 + 0.030 * (j / _cv)) * cos((i / _cu - 0.5) * 6 * pi)
+def cz(i, j) = 0.998 - 0.760 * (j / _cv) - 0.034 * (1 - abs(-1 + 2 * i / _cu)) * (j / _cv)
+
+_cape = m_crimson(sheet([[(cx(i, j), cy(i, j), cz(i, j)) for i in range(_cu + 1)] for j in range(_cv + 1)], t=0.016))
+_cape_hem = m_gold(
+    sweep([(-0.012, -0.008), (0.012, -0.008), (0.012, 0.008), (-0.012, 0.008)],
+          [(cx(i, _cv), cy(i, _cv) + 0.006, cz(i, _cv) + 0.008) for i in range(_cu + 1)], scale_end=1.0)
+)
+_cape_collar = m_gold(
+    sweep([(-0.016, -0.010), (0.016, -0.010), (0.016, 0.010), (-0.016, 0.010)],
+          [(cx(i, 0), cy(i, 0) + 0.006, cz(i, 0) + 0.004) for i in range(_cu + 1)], scale_end=1.0)
+)
+
+# Arms & pauldrons (exact LOD0 combat pose)
+_arm_l = [
+    m_leather(box(0.118, 0.142, 0.046) | rot(0, -24, 0) | move(-0.215, 0.000, 0.995)),
+    m_crimson(sweep(ering(0.058, 0.058, 6), [(-0.205, 0, 0.935), (-0.330, 0.016, 0.720)], scale_end=1.20)),
+    m_leather(sweep(ering(0.048, 0.046, 6), [(-0.326, 0.010, 0.725), (-0.318, -0.118, 0.556)], scale_end=0.82))
+]
+_arm_r = [
+    m_leather(box(0.118, 0.142, 0.046) | rot(0,  24, 0) | move( 0.215, 0.000, 0.995)),
+    m_crimson(sweep(ering(0.058, 0.058, 6), [( 0.205, 0, 0.935), ( 0.380, 0.038, 0.728)], scale_end=1.20)),
+    m_leather(sweep(ering(0.048, 0.046, 6), [( 0.378, 0.032, 0.732), ( 0.370, -0.150, 0.800)], scale_end=0.82))
+]
+
+# Oversized blazing double-bitted battle-axe (exact LOD0 transform & silhouette!)
+def make_blade_lod1(side) = [
+    m_gunmetal(
+        extrude2d([
+            (side * 0.048, 0.515), (side * 0.212, 0.415), (side * 0.175, 0.592), (side * 0.218, 0.752), (side * 0.048, 0.672)
+        ], -0.022, 0.022) | rot(90, 0, 0)
+    ),
+    m_steel(
+        extrude2d([
+            (side * 0.170, 0.455), (side * 0.236, 0.345), (side * 0.292, 0.590), (side * 0.238, 0.818), (side * 0.172, 0.718), (side * 0.212, 0.590)
+        ], -0.010, 0.010) | rot(90, 0, 0)
+    ),
+    m_flame(
+        extrude2d([
+            (side * 0.072, 0.542), (side * 0.146, 0.506), (side * 0.178, 0.592), (side * 0.148, 0.674), (side * 0.072, 0.642)
+        ], -0.026, 0.026) | rot(90, 0, 0)
+    ),
+    m_flame(
+        sweep([(-0.024, -0.011), (0.024, -0.011), (0.000, 0.015)],
+              [(side * 0.276, 0, 0.495), (side * 0.314, -0.006, 0.625), (side * 0.244, 0, 0.858)], scale_end=0.10)
+    )
+]
+
+_axe = union(
+    [
+        m_leather(cyl(0.022, 0.90, segs=6) | move(0, 0, 0.25)),
+        m_gold(cyl(0.036, 0.062, segs=6) | move(0, 0, -0.228)),
+        m_flame(sweep([(-0.022, -0.011), (0.022, -0.011), (0, 0.014)], [(0, 0, -0.248), (0.048, -0.018, -0.348)], scale_end=0.10)),
+        m_gunmetal(extrude2d([(-0.068, -0.042), (0.068, -0.042), (0.068, 0.042), (-0.068, 0.042)], 0.486, 0.700)),
+        m_steel(extrude2d([(-0.042, 0.722), (0.000, 0.878), (0.042, 0.722)], -0.009, 0.009) | rot(90, 0, 0)),
+        m_flame(sweep([(-0.020, -0.010), (0.020, -0.010), (0, 0.012)], [(0, 0, 0.780), (-0.008, 0.008, 0.935)], scale_end=0.08))
+    ] + make_blade_lod1(-1) + make_blade_lod1(1)
+) | rot(10, 22, -26) | move(0.37, -0.15, 0.80)
+
+berserker_lod1 = union(
+    make_leg_lod1(-1) + make_leg_lod1(1) + [
+        _torso, _skirt, _belt
+    ] + make_lapel_lod1(-1) + make_lapel_lod1(1) + [
+        _head, _hair, _hood_dome, _hood_outer_arch, _hood_amber_lip, _hood_gold_rim, _hood_tail,
+        _cape, _cape_hem, _cape_collar
+    ] + _arm_l + _arm_r + [_axe]
+) | decimate(ratio=0.31) | align_z0(0.0) | pivot((0, 0, 0))

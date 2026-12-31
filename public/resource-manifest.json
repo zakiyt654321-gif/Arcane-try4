@@ -1,7 +1,7 @@
 {
-  "version": "ar-pack-348c5995226e",
-  "totalBytes": 4547848,
-  "entryCount": 28,
+  "version": "ar-pack-10d2f034b6dc",
+  "totalBytes": 5742432,
+  "entryCount": 34,
   "entries": [
     {
       "id": "assets/Image/Beserker_Portrait.webp",
@@ -202,6 +202,48 @@
       "category": "model",
       "bytes": 62588,
       "hash": "cea6e7c5915661d1"
+    },
+    {
+      "id": "assets/models/characters/berserker.glb",
+      "url": "./assets/models/characters/berserker.glb",
+      "category": "model",
+      "bytes": 317960,
+      "hash": "7b98fcc1e5aa5f17"
+    },
+    {
+      "id": "assets/models/characters/berserker_lod1.glb",
+      "url": "./assets/models/characters/berserker_lod1.glb",
+      "category": "model",
+      "bytes": 66372,
+      "hash": "e73e70b48fcbb4bf"
+    },
+    {
+      "id": "assets/models/characters/shadow.glb",
+      "url": "./assets/models/characters/shadow.glb",
+      "category": "model",
+      "bytes": 344152,
+      "hash": "1df15963513d5245"
+    },
+    {
+      "id": "assets/models/characters/shadow_lod1.glb",
+      "url": "./assets/models/characters/shadow_lod1.glb",
+      "category": "model",
+      "bytes": 69348,
+      "hash": "8eb22643907709a1"
+    },
+    {
+      "id": "assets/models/characters/tidecaller.glb",
+      "url": "./assets/models/characters/tidecaller.glb",
+      "category": "model",
+      "bytes": 326380,
+      "hash": "60eb4a6c51454d6f"
+    },
+    {
+      "id": "assets/models/characters/tidecaller_lod1.glb",
+      "url": "./assets/models/characters/tidecaller_lod1.glb",
+      "category": "model",
+      "bytes": 70372,
+      "hash": "5816a646ef5fb246"
     }
   ]
 }
