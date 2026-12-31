@@ -1,16 +1,15 @@
 // ============================================================================
-// ARCANE ROYALE — PART 1: MOONLIT BIOME GROUND SHADER & INSTANCED FLORA SYSTEM
+// ARCANE ROYALE — SUNLIT HIGHLAND BIOME GROUND & CLEAN FLORA SYSTEM (WORLD 1+3)
 // ============================================================================
-// Vibrant moonlit fantasy terrain with:
+// Sun-bleached ivory flagstones, desaturated olive highland grass, and subtle
+// oxidized verdigris-copper inlays with:
 //   - Single-pass branchless GLSL 4-biome splat shader (highp world UVs/noise,
-//     mediump color/lighting, High-only dual-scale anti-tiling, fake moonlit
-//     bevel normal relief, breathing cyan Tidal & molten Obsidian veins).
-//   - Layered 3D beveled slate avenue curbs (replaces flat beige strips).
-//   - Camera-centered deterministic GPU-instanced dressing pools:
-//       • Swaying moonlit grass tufts (opaque geometry, vertex uTime sway)
-//       • Glowing crystal flora clusters (opaque prisms + additive halo shell)
-//       • Luminous Grove mushrooms (opaque stem + glowing cap)
-//       • Broken marble rubble & mossy pebbles (opaque faceted stone chunks)
+//     mediump color/lighting, High-only dual-scale anti-tiling).
+//   - Calmed larger flagstone UVs + razor-thin pale-azure/white-gold safe arc.
+//   - Subtle outer horizon-haze transition past the 520u vision radius.
+//   - Sunlit carved ivory & oxidized-copper avenue curbs (0 neon clutter).
+//   - Natural swaying olive highland grass tufts ONLY in grass-dominant zones
+//     (zero neon crystal spikes, glowing mushrooms, or pebble smudges).
 //   - Zero buffer churn: rebuilds instanceMatrix ONLY on spatial cell crossing.
 //   - Zero per-frame allocations & full dispose() VRAM hygiene.
 // ============================================================================
@@ -47,29 +46,29 @@ export function getDressingCapsForQuality(
   if (q === 'low' || isSoftwareGl) {
     return {
       gridRadiusCells: 4,
-      grassMax: 160,
-      crystalMax: 52,
-      mushroomMax: 32,
-      rubbleMax: 110,
+      grassMax: 120,
+      crystalMax: 0,
+      mushroomMax: 0,
+      rubbleMax: 0,
       dualScale: false,
     };
   }
   if (q === 'medium' || isMobile) {
     return {
       gridRadiusCells: 5,
-      grassMax: 280,
-      crystalMax: 84,
-      mushroomMax: 56,
-      rubbleMax: 180,
+      grassMax: 210,
+      crystalMax: 0,
+      mushroomMax: 0,
+      rubbleMax: 0,
       dualScale: false,
     };
   }
   return {
     gridRadiusCells: 6,
-    grassMax: 420,
-    crystalMax: 120,
-    mushroomMax: 84,
-    rubbleMax: 240,
+    grassMax: 320,
+    crystalMax: 0,
+    mushroomMax: 0,
+    rubbleMax: 0,
     dualScale: true,
   };
 }
@@ -432,6 +431,10 @@ function createGroundShaderMaterial(
       return col;
     }
 
+    P_MED vec3 srgbToLin(P_MED vec3 c) {
+      return pow(max(c, vec3(0.0)), vec3(2.2));
+    }
+
     void main() {
       P_HI vec2 npos = vWorldXZ / max(uArenaSize, vec2(1.0));
       P_HI vec2 centered = npos - 0.5;
@@ -455,91 +458,105 @@ function createGroundShaderMaterial(
       wObsidian /= wSum;
       wTidal /= wSum;
 
-      // Crisp world-space tiling UVs (1 tile = ~20-23m in 3D = razor-sharp stone & moss!)
-      P_HI vec2 uvC = vWorldXZ * 0.044;
-      P_HI vec2 uvG = vWorldXZ * 0.052;
-      P_HI vec2 uvO = vWorldXZ * 0.044;
-      P_HI vec2 uvT = vWorldXZ * 0.044;
+      // Calmed, larger world-space tiling UVs (~1.65x larger flagstones than old grid)
+      P_HI vec2 uvC = vWorldXZ * 0.0265;
+      P_HI vec2 uvG = vWorldXZ * 0.0320;
+      P_HI vec2 uvO = vWorldXZ * 0.0275;
+      P_HI vec2 uvT = vWorldXZ * 0.0275;
 
-      P_MED vec3 cCit = sampleTile(uCitadelTex, uvC);
-      P_MED vec3 cGro = sampleTile(uGroveTex, uvG);
-      P_MED vec3 cObs = sampleTile(uObsidianTex, uvO);
-      P_MED vec3 cTid = sampleTile(uTidalTex, uvT);
+      P_MED vec3 sCit = sampleTile(uCitadelTex, uvC);
+      P_MED vec3 sGro = sampleTile(uGroveTex, uvG);
+      P_MED vec3 sObs = sampleTile(uObsidianTex, uvO);
+      P_MED vec3 sTid = sampleTile(uTidalTex, uvT);
 
-      // Moonlit artistic color grading per biome (vibrant nocturnal fantasy, zero washed-out lime!)
-      cCit *= vec3(1.08, 1.12, 1.38);
-      cGro *= vec3(0.92, 1.06, 1.08);
-      cObs *= vec3(1.04, 0.88, 1.12);
-      cTid *= vec3(0.84, 1.04, 1.24);
+      // Extract luminance/stone mortar structure from unmodified .webp tiles (already linear under SRGBColorSpace)
+      // and retint cleanly in linear space to World 1+3 Sunlit Fantasy Highland + Ivory/Verdigris Temple
+      P_MED float lCit = pow(clamp(dot(sCit, vec3(0.299, 0.587, 0.114)), 0.0, 1.0), 0.52);
+      P_MED float lGro = pow(clamp(dot(sGro, vec3(0.299, 0.587, 0.114)), 0.0, 1.0), 0.55);
+      P_MED float lObs = pow(clamp(dot(sObs, vec3(0.299, 0.587, 0.114)), 0.0, 1.0), 0.52);
+      P_MED float lTid = pow(clamp(dot(sTid, vec3(0.299, 0.587, 0.114)), 0.0, 1.0), 0.52);
 
-      // Macro moonlight dapple noise breaks up repetition at every quality tier
+      // Warm ivory limestone flagstones (#DDD3BE) with olive-moss mortar crevices
+      P_MED float citStone = smoothstep(0.16, 0.62, lCit);
+      P_MED vec3 cCit = mix(srgbToLin(vec3(0.39, 0.42, 0.24)), srgbToLin(vec3(0.84, 0.78, 0.65)), citStone);
+      cCit *= (0.86 + 0.22 * smoothstep(0.28, 0.88, lCit));
+
+      // Rich olive highland grass (#7D8E54) with sunlit meadow variation
       P_HI float macro = noise2D(vWorldXZ * 0.022);
-      P_HI float fine = noise2D(vWorldXZ * 0.14);
-      P_MED float dapple = 0.86 + 0.30 * macro;
+      P_HI float fine = noise2D(vWorldXZ * 0.11);
+      P_MED float groBlade = smoothstep(0.14, 0.58, lGro);
+      P_MED vec3 cGro = mix(srgbToLin(vec3(0.29, 0.37, 0.18)), srgbToLin(vec3(0.54, 0.62, 0.33)), groBlade * 0.76 + fine * 0.24);
 
-      // Branchless biome mix
+      // Warm sun-baked highland travertine/sandstone (replaces dark Obsidian forge)
+      P_MED float obsStone = smoothstep(0.16, 0.60, lObs);
+      P_MED vec3 cObs = mix(srgbToLin(vec3(0.37, 0.33, 0.25)), srgbToLin(vec3(0.75, 0.66, 0.52)), obsStone);
+
+      // Sun-bleached marble + muted oxidized verdigris-copper (#5F8D86) accents
+      P_MED float tidStone = smoothstep(0.16, 0.60, lTid);
+      P_MED vec3 cTid = mix(srgbToLin(vec3(0.30, 0.47, 0.44)), srgbToLin(vec3(0.76, 0.78, 0.69)), tidStone);
+
+      // Branchless biome mix + subtle sunlit grass seam tufts in Citadel flagstones
       P_MED vec3 baseCol = cCit * wCitadel + cGro * wGrove + cObs * wObsidian + cTid * wTidal;
+      P_MED float mossPatch = smoothstep(0.56, 0.80, macro) * (1.0 - smoothstep(0.22, 0.50, lCit)) * wCitadel;
+      baseCol = mix(baseCol, srgbToLin(vec3(0.45, 0.53, 0.28)), mossPatch * 0.64);
+
+      // Subtle stone tile block contrast + sunlit cloud-dapple variation (zero flat milkiness)
+      P_MED float dapple = 0.88 + 0.18 * macro + 0.08 * (fine - 0.5);
       baseCol *= dapple;
 
-      // Soft pulsing emissive veins in Obsidian magma & Tidal cyan stone cracks
-      P_MED float pulse = 0.72 + 0.28 * sin(uTime * 2.1 + macro * 5.0);
-      P_MED float magmaMask = smoothstep(0.32, 0.62, cObs.r - cObs.b * 0.85) * wObsidian;
-      P_MED float tidalGlowMask = smoothstep(0.18, 0.46, cTid.g + cTid.b - cTid.r * 1.45) * wTidal;
-      P_MED float runeMask = smoothstep(0.10, 0.34, (cCit.b + cCit.r * 0.55) - cCit.g * 1.12) * wCitadel;
+      // Crisp carved sun-warmed stone highlight
+      P_HI float fineDir = noise2D(vWorldXZ * 0.11 + vec2(0.32, 0.24));
+      P_MED float bevelSlope = clamp((fine - fineDir) * 1.2 + 0.5, 0.0, 1.0);
+      baseCol += srgbToLin(vec3(0.26, 0.23, 0.16)) * smoothstep(0.32, 0.74, citStone * wCitadel + obsStone * wObsidian) * bevelSlope * 0.42;
 
-      baseCol += vec3(0.98, 0.36, 0.08) * magmaMask * (0.56 * pulse);
-      baseCol += vec3(0.10, 0.78, 0.98) * tidalGlowMask * (0.48 * pulse);
-      baseCol += vec3(0.52, 0.32, 1.0) * runeMask * (0.48 * (0.78 + 0.22 * sin(uTime * 1.6)));
-
-      // Subtle silvered bevel sheen + directional moonlight normal relief from noise & luminance
-      P_HI float fineDir = noise2D(vWorldXZ * 0.14 + vec2(0.35, 0.26));
-      P_MED float bevelSlope = clamp((fine - fineDir) * 1.45 + 0.15, 0.0, 1.0);
-      P_MED float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
-      P_MED vec3 moonSpec = vec3(0.46, 0.64, 1.0) * smoothstep(0.14, 0.58, lum) * (0.14 + 0.14 * bevelSlope);
-      baseCol += moonSpec * (0.85 + 0.15 * fine);
-
-      // Carved glowing moonlit spawn sanctuary inlay (branchless!)
+      // Sunlit Sanctuary Courtyard Medallion & Oxidized-Copper Greek-Key Trim (branchless!)
       P_HI vec2 wc = vWorldXZ - uArenaSize * 0.5;
       P_HI float rSpawn = length(wc);
-      P_HI float ringCyan = 1.0 - smoothstep(0.22, 0.65, abs(rSpawn - 14.2));
-      P_HI float ringInner = 1.0 - smoothstep(0.12, 0.36, abs(rSpawn - 4.7));
-      P_HI float ringGold = 1.0 - smoothstep(0.22, 0.62, abs(rSpawn - 8.6));
-      P_HI float ringOuter = 1.0 - smoothstep(0.32, 0.96, abs(rSpawn - 107.0));
-      P_MED float sanctCenter = 1.0 - smoothstep(7.8, 8.6, rSpawn);
+      P_HI float ringVerdigrisOuter = 1.0 - smoothstep(0.24, 0.58, abs(rSpawn - 13.8));
+      P_HI float ringVerdigrisInner = 1.0 - smoothstep(0.18, 0.44, abs(rSpawn - 8.5));
+      P_HI float ringBronzeCenter = 1.0 - smoothstep(0.14, 0.36, abs(rSpawn - 4.7));
+      P_HI float ringOuterBorder = 1.0 - smoothstep(0.36, 0.92, abs(rSpawn - 107.0));
+      P_MED float sanctCenter = 1.0 - smoothstep(7.9, 8.6, rSpawn);
 
-      // Refined dark slate compass floor with delicate glowing cyan arcane runic spokes
-      P_HI float ang = atan(wc.y, wc.x);
-      P_HI float spoke = smoothstep(0.976, 0.997, abs(cos(ang * 4.0))) * step(1.5, rSpawn) * (1.0 - smoothstep(7.5, 8.2, rSpawn));
-      P_HI float centerStar = (1.0 - smoothstep(0.65, 1.45, rSpawn));
-      baseCol = mix(baseCol, vec3(0.05, 0.08, 0.19), sanctCenter * 0.80);
-      baseCol += vec3(0.14, 0.82, 1.0) * (ringCyan * 0.78 + ringInner * 0.42 + spoke * 0.70 + centerStar * 0.52) * (0.86 + 0.14 * sin(uTime * 2.2));
-      baseCol += vec3(0.96, 0.76, 0.30) * (ringGold * 0.92 + ringOuter * 0.60);
+      P_MED vec3 verdigris = srgbToLin(vec3(0.34, 0.54, 0.51));
+      P_MED vec3 antiqueBronze = srgbToLin(vec3(0.65, 0.52, 0.30));
+      P_MED vec3 ivoryStone = srgbToLin(vec3(0.86, 0.80, 0.68));
 
-      // Subtle flagstone cardinal avenues leading N/S/E/W toward the 4 Citadel Jump Pads
-      P_HI float onEW = (1.0 - smoothstep(4.2, 4.9, abs(wc.y))) * step(abs(wc.x), 110.0);
-      P_HI float onNS = (1.0 - smoothstep(4.2, 4.9, abs(wc.x))) * step(abs(wc.y), 110.0);
+      // Subtle carved ivory compass plaza at spawn
+      baseCol = mix(baseCol, ivoryStone * (0.90 + 0.12 * fine), sanctCenter * 0.62);
+      baseCol = mix(baseCol, verdigris, (ringVerdigrisOuter * 0.75 + ringVerdigrisInner * 0.72 + ringOuterBorder * 0.52));
+      baseCol = mix(baseCol, antiqueBronze, ringBronzeCenter * 0.68);
+
+      // Flagstone cardinal avenues leading N/S/E/W framed with subtle oxidized-copper trim lines
+      P_HI float onEW = (1.0 - smoothstep(4.1, 4.7, abs(wc.y))) * step(abs(wc.x), 110.0);
+      P_HI float onNS = (1.0 - smoothstep(4.1, 4.7, abs(wc.x))) * step(abs(wc.y), 110.0);
       P_HI float onAve = max(onEW, onNS) * (1.0 - sanctCenter);
-      P_MED vec3 aveSlate = cCit * vec3(1.18, 1.22, 1.46) + vec3(0.03, 0.05, 0.10);
-      baseCol = mix(baseCol, aveSlate, onAve * 0.72);
-      // Glowing cyan inlay line running straight up the center of each avenue
-      P_HI float centerLine = max(
-        (1.0 - smoothstep(0.12, 0.38, abs(wc.y))) * step(14.3, abs(wc.x)) * step(abs(wc.x), 106.5),
-        (1.0 - smoothstep(0.12, 0.38, abs(wc.x))) * step(14.3, abs(wc.y)) * step(abs(wc.y), 106.5)
-      );
-      baseCol += vec3(0.18, 0.82, 1.0) * centerLine * (0.48 + 0.16 * sin(uTime * 2.4 - rSpawn * 0.12));
+      P_MED vec3 aveIvory = mix(srgbToLin(vec3(0.66, 0.62, 0.50)), srgbToLin(vec3(0.86, 0.81, 0.69)), citStone);
+      baseCol = mix(baseCol, aveIvory, onAve * 0.84);
 
-      // Crisp 520u fog vision boundary & safe-zone ring directly in terrain shader (zero extra DCs!)
+      // Subtle Greek-key-inspired segmented verdigris border strip along avenue edges
+      P_HI float ewBorder = (1.0 - smoothstep(0.14, 0.34, abs(abs(wc.y) - 3.65))) * step(13.8, abs(wc.x)) * step(abs(wc.x), 107.0);
+      P_HI float nsBorder = (1.0 - smoothstep(0.14, 0.34, abs(abs(wc.x) - 3.65))) * step(13.8, abs(wc.y)) * step(abs(wc.y), 107.0);
+      P_HI float keyDashEW = step(0.32, fract(wc.x * 0.82));
+      P_HI float keyDashNS = step(0.32, fract(wc.y * 0.82));
+      P_MED float copperTrim = max(ewBorder * (0.48 + 0.52 * keyDashEW), nsBorder * (0.48 + 0.52 * keyDashNS));
+      baseCol = mix(baseCol, verdigris * 0.85, copperTrim * 0.82);
+
+      // Subtle outer fog-of-war transition past 520u vision radius (soft daylight haze, zero purple ring!)
       P_HI float dVision = length(vWorldXZ - uPlayerVision.xy);
-      P_HI float visionRing = (1.0 - smoothstep(0.14, 0.48, abs(dVision - uPlayerVision.z))) * step(1.0, uPlayerVision.z);
-      baseCol += vec3(0.45, 0.38, 0.96) * visionRing * 0.36;
+      P_MED float outsideVision = smoothstep(uPlayerVision.z - 2.0, uPlayerVision.z + 18.0, dVision) * step(1.0, uPlayerVision.z);
+      baseCol = mix(baseCol, mix(baseCol, uFogColor, 0.30), outsideVision * 0.52);
 
+      // Razor-thin luminous white-gold / pale-azure safe-zone arc line (zero thick neon stripe!)
       P_HI float dSafe = length(vWorldXZ - uSafeZoneXYZR.xy);
-      P_HI float safeRing = (1.0 - smoothstep(0.18, 0.56, abs(dSafe - uSafeZoneXYZR.z))) * uSafeZoneXYZR.w;
-      baseCol += vec3(0.22, 0.74, 0.97) * safeRing * 0.72;
+      P_HI float safeLineCore = (1.0 - smoothstep(0.05, 0.16, abs(dSafe - uSafeZoneXYZR.z))) * uSafeZoneXYZR.w;
+      P_HI float safeLineGlow = (1.0 - smoothstep(0.12, 0.44, abs(dSafe - uSafeZoneXYZR.z))) * uSafeZoneXYZR.w;
+      baseCol += srgbToLin(vec3(0.68, 0.90, 1.0)) * safeLineGlow * 0.42;
+      baseCol = mix(baseCol, srgbToLin(vec3(0.98, 0.98, 0.94)), clamp(safeLineCore * 0.94, 0.0, 0.96));
 
-      // Exponential distance fog matching the moonlit twilight sky
-      P_HI float fDist = length(uCameraPos - vec3(vWorldXZ.x, 0.0, vWorldXZ.y));
-      P_MED float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * fDist * fDist);
+      // Clean linear sky-blue horizon fog measured in horizontal XZ distance from active focus
+      // so the arena stays crisp & vibrant even while diving from high altitude during drop!
+      P_MED float fogFactor = smoothstep(64.0, 215.0, dVision);
       baseCol = mix(baseCol, uFogColor, clamp(fogFactor, 0.0, 1.0));
 
       gl_FragColor = vec4(baseCol, 1.0);
@@ -556,8 +573,8 @@ function createGroundShaderMaterial(
       uTidalTex: { value: textures.tidal },
       uArenaSize: { value: new THREE.Vector2(arenaW * GROUND_WORLD_SCALE, arenaH * GROUND_WORLD_SCALE) },
       uTime: { value: 0 },
-      uFogColor: { value: new THREE.Color(0x09122b) },
-      uFogDensity: { value: 0.0028 },
+      uFogColor: { value: new THREE.Color(0xc2dbee) },
+      uFogDensity: { value: 0.0012 },
       uCameraPos: { value: new THREE.Vector3(500, 50, 500) },
       uPlayerVision: { value: new THREE.Vector3(500, 500, 26) },
       uSafeZoneXYZR: { value: new THREE.Vector4(500, 500, 400, 0) },
@@ -571,14 +588,14 @@ function createGroundShaderMaterial(
 }
 
 /**
- * Custom lightweight vertex-sway opaque grass material driven solely by uTime.
+ * Custom lightweight vertex-sway opaque highland grass material driven solely by uTime.
  */
 function createSwayGrassMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uFogColor: { value: new THREE.Color(0x09122b) },
-      uFogDensity: { value: 0.0028 },
+      uFogColor: { value: new THREE.Color(0xc2dbee) },
+      uFogDensity: { value: 0.0012 },
       uCameraPos: { value: new THREE.Vector3(500, 50, 500) },
     },
     vertexShader: /* glsl */ `
@@ -599,7 +616,7 @@ function createSwayGrassMaterial(): THREE.ShaderMaterial {
           vec4 iWorld = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
           phase = iWorld.x * 0.17 + iWorld.z * 0.23;
         #endif
-        float sway = sin(uTime * 2.1 + phase) * 0.18 * vHeight * vHeight;
+        float sway = sin(uTime * 1.9 + phase) * 0.14 * vHeight * vHeight;
         localPos.x += sway;
         localPos.z += sway * 0.55;
         vec4 worldPos = modelMatrix * instanceMatrix * vec4(localPos, 1.0);
@@ -621,10 +638,10 @@ function createSwayGrassMaterial(): THREE.ShaderMaterial {
       varying float vFogDist;
       varying float vHeight;
       void main() {
-        G_MED vec3 col = vColor * (0.64 + 0.68 * vHeight);
-        // Moonlight silver-teal tip catch
-        col += vec3(0.08, 0.24, 0.34) * smoothstep(0.55, 1.0, vHeight);
-        G_MED float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDist * vFogDist);
+        G_MED vec3 col = vColor * (0.72 + 0.42 * vHeight);
+        // Warm sunlit blade tip catch
+        col += vec3(0.10, 0.11, 0.03) * smoothstep(0.50, 1.0, vHeight);
+        G_MED float fogFactor = smoothstep(68.0, 210.0, vFogDist);
         col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -773,10 +790,10 @@ export class MoonlitGroundSystem {
   }
 
   private initTexturesAndShader(): void {
-    const cit = createFallbackTileTexture('#242942', '#121524', '#7c5cbf')!;
-    const gro = createFallbackTileTexture('#1b4036', '#0f241f', '#38bdf8')!;
-    const obs = createFallbackTileTexture('#2a1f2e', '#160d18', '#f97316')!;
-    const tid = createFallbackTileTexture('#19384f', '#0d2030', '#22d3ee')!;
+    const cit = createFallbackTileTexture('#ddd3be', '#9f977b', '#5f8d86')!;
+    const gro = createFallbackTileTexture('#7d8e54', '#5c6b3d', '#94a664')!;
+    const obs = createFallbackTileTexture('#c1b298', '#8e7e64', '#5f8d86')!;
+    const tid = createFallbackTileTexture('#c4ccc2', '#6c8d86', '#5f8d86')!;
     this.groundTextures = {
       citadel: this.configureFloorTexture(cit),
       grove: this.configureFloorTexture(gro),
@@ -979,7 +996,7 @@ export class MoonlitGroundSystem {
             this._quat.setFromEuler(this._euler);
             this._mat4.compose(this._pos, this._quat, this._scale);
             batch.setMatrixAt(slot, this._mat4);
-            this._col.setHex(s % 2 === 0 ? 0x4b5c82 : 0x2f3b57);
+            this._col.setHex(s % 2 === 0 ? 0xddd3be : 0xc8bc9f);
             batch.setColorAt(slot, this._col);
             batch.setVisibleAt(slot, true);
             this.batchCurbSlots.push(slot);
@@ -989,16 +1006,6 @@ export class MoonlitGroundSystem {
       }
 
       this.batchDressingSlots = [];
-      this._mat4.identity();
-      this._col.setHex(0xffffff);
-      for (let i = 0; i < maxDress; i++) {
-        const slot = batch.addInstance(this.batchGeoRubbleId);
-        batch.setMatrixAt(slot, this._mat4);
-        batch.setColorAt(slot, this._col);
-        batch.setVisibleAt(slot, false);
-        this.batchDressingSlots.push(slot);
-      }
-
       this.opaqueBatchMesh = batch;
       this.opaqueBatchMat = mat;
       this.activeCounts.curbs = idx;
@@ -1010,9 +1017,9 @@ export class MoonlitGroundSystem {
     const geo = new THREE.BoxGeometry(0.68, 0.18, 1.0);
     geo.translate(0, 0.09, 0);
     const mat = new THREE.MeshStandardMaterial({
-      color: 0x3b4868,
-      roughness: 0.72,
-      metalness: 0.22,
+      color: 0xd9cfb8,
+      roughness: 0.78,
+      metalness: 0.08,
     });
     const mesh = new THREE.InstancedMesh(geo, mat, maxCurbs);
     mesh.name = 'MoonlitAvenueCurbs';
@@ -1039,7 +1046,7 @@ export class MoonlitGroundSystem {
           this._quat.setFromEuler(this._euler);
           this._mat4.compose(this._pos, this._quat, this._scale);
           mesh.setMatrixAt(idx, this._mat4);
-          this._col.setHex(s % 2 === 0 ? 0x4b5c82 : 0x2f3b57);
+          this._col.setHex(s % 2 === 0 ? 0xddd3be : 0xc8bc9f);
           mesh.setColorAt(idx, this._col);
           idx++;
         }
@@ -1054,7 +1061,7 @@ export class MoonlitGroundSystem {
   }
 
   private buildDressingPools(): void {
-    // 1. Opaque swaying moonlit grass tufts
+    // Sunlit olive highland grass tufts ONLY (zero neon crystals, glowing mushrooms, or rubble smudges)
     const grassGeo = buildGrassTuftGeometry();
     this.grassMat = createSwayGrassMaterial();
     this.grassMesh = new THREE.InstancedMesh(grassGeo, this.grassMat, this.caps.grassMax);
@@ -1063,74 +1070,6 @@ export class MoonlitGroundSystem {
     this.grassMesh.frustumCulled = false;
     this.grassMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.group.add(this.grassMesh);
-
-    // 2. Soft additive glow halo for crystal flora
-    const glowGeo = new THREE.IcosahedronGeometry(0.68, 1);
-    glowGeo.scale(1.0, 1.15, 1.0);
-    glowGeo.translate(0, 0.72, 0);
-    this.crystalGlowMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.085,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    this.crystalGlowMesh = new THREE.InstancedMesh(glowGeo, this.crystalGlowMat, this.caps.crystalMax);
-    this.crystalGlowMesh.name = 'MoonlitCrystalHalos';
-    this.crystalGlowMesh.count = 0;
-    this.crystalGlowMesh.frustumCulled = false;
-    this.crystalGlowMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.group.add(this.crystalGlowMesh);
-
-    if (this.opaqueBatchMesh) {
-      return;
-    }
-
-    // Fallback separate InstancedMeshes when multi-draw batching is unavailable
-    const crystalGeo = buildCrystalClusterGeometry();
-    this.crystalMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.22,
-      metalness: 0.24,
-      emissive: 0x0b2545,
-      emissiveIntensity: 0.56,
-    });
-    this.crystalMesh = new THREE.InstancedMesh(crystalGeo, this.crystalMat, this.caps.crystalMax);
-    this.crystalMesh.name = 'MoonlitCrystals';
-    this.crystalMesh.count = 0;
-    this.crystalMesh.frustumCulled = false;
-    this.crystalMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.group.add(this.crystalMesh);
-
-    const mushGeo = buildMushroomGeometry();
-    this.mushroomMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.42,
-      metalness: 0.06,
-      emissive: 0x162447,
-      emissiveIntensity: 0.42,
-    });
-    this.mushroomMesh = new THREE.InstancedMesh(mushGeo, this.mushroomMat, this.caps.mushroomMax);
-    this.mushroomMesh.name = 'MoonlitMushrooms';
-    this.mushroomMesh.count = 0;
-    this.mushroomMesh.frustumCulled = false;
-    this.mushroomMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.group.add(this.mushroomMesh);
-
-    const rubbleGeo = buildRubbleGeometry();
-    this.rubbleMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.86,
-      metalness: 0.06,
-      flatShading: true,
-    });
-    this.rubbleMesh = new THREE.InstancedMesh(rubbleGeo, this.rubbleMat, this.caps.rubbleMax);
-    this.rubbleMesh.name = 'MoonlitRubble';
-    this.rubbleMesh.count = 0;
-    this.rubbleMesh.frustumCulled = false;
-    this.rubbleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.group.add(this.rubbleMesh);
   }
 
   /**
@@ -1162,12 +1101,7 @@ export class MoonlitGroundSystem {
   private rebuildDressingForCell(centerCellX: number, centerCellY: number): void {
     this.rebuildCount++;
     let gIdx = 0;
-    let cIdx = 0;
-    let mIdx = 0;
-    let rIdx = 0;
-    let bIdx = 0;
     const rad = this.caps.gridRadiusCells;
-    const useBatch = Boolean(this.opaqueBatchMesh);
 
     for (let dy = -rad; dy <= rad; dy++) {
       for (let dx = -rad; dx <= rad; dx++) {
@@ -1185,154 +1119,44 @@ export class MoonlitGroundSystem {
           if (isDressingExcluded(wx, wy, this.arenaW, this.arenaH)) continue;
 
           const bw = evaluateBiomeWeights(wx, wy, this.arenaW, this.arenaH);
+          // Only place grass tufts in grass-dominant zones (avoid stone courtyard center!)
+          if (bw.citadel > 0.65) continue;
+
           const pick = hash2D(cx * 3 + s, cy * 7 - s, 9.7);
-          const yaw = hash2D(cx + s, cy + s, 4.2) * Math.PI * 2;
-          const scaleVar = 0.78 + hash2D(cx - s, cy + s * 2, 6.5) * 0.85;
-
-          const px = wx * GROUND_WORLD_SCALE;
-          const pz = wy * GROUND_WORLD_SCALE;
-
-          // Crystal flora
-          const crystalChance = bw.citadel * 0.24 + bw.tidal * 0.30 + bw.obsidian * 0.18 + bw.grove * 0.14;
-          if (
-            pick < crystalChance &&
-            cIdx < this.caps.crystalMax &&
-            this.crystalGlowMesh &&
-            (useBatch ? bIdx < this.batchDressingSlots.length : Boolean(this.crystalMesh))
-          ) {
-            const cScale = 0.85 + scaleVar * 0.65;
-            this._pos.set(px, 0, pz);
-            this._euler.set(0, yaw, 0);
-            this._quat.setFromEuler(this._euler);
-            this._scale.set(cScale, cScale * (0.9 + rx * 0.35), cScale);
-            this._mat4.compose(this._pos, this._quat, this._scale);
-
-            if (bw.obsidian > 0.45) this._col.setHex(pick < 0.08 ? 0xea580c : 0x9333ea);
-            else if (bw.citadel > 0.45) this._col.setHex(ry > 0.5 ? 0x0ea5e9 : 0x9333ea);
-            else if (bw.grove > 0.45) this._col.setHex(ry > 0.5 ? 0x0d9488 : 0x6366f1);
-            else this._col.setHex(0x0284c7);
-
-            if (this.opaqueBatchMesh) {
-              const slot = this.batchDressingSlots[bIdx++];
-              this.opaqueBatchMesh.setGeometryIdAt(slot, this.batchGeoCrystalId);
-              this.opaqueBatchMesh.setMatrixAt(slot, this._mat4);
-              this.opaqueBatchMesh.setColorAt(slot, this._col);
-              this.opaqueBatchMesh.setVisibleAt(slot, true);
-            } else if (this.crystalMesh) {
-              this.crystalMesh.setMatrixAt(cIdx, this._mat4);
-              this.crystalMesh.setColorAt(cIdx, this._col);
-            }
-            this.crystalGlowMesh.setMatrixAt(cIdx, this._mat4);
-            this.crystalGlowMesh.setColorAt(cIdx, this._col);
-            cIdx++;
-            continue;
-          }
-
-          // Swaying moonlit grass tufts
-          const grassChance = crystalChance + bw.grove * 0.52 + bw.citadel * 0.28 + bw.tidal * 0.26;
+          const grassChance = bw.grove * 0.62 + bw.tidal * 0.24 + bw.obsidian * 0.16 + bw.citadel * 0.10;
           if (pick < grassChance && gIdx < this.caps.grassMax && this.grassMesh) {
-            this._pos.set(px, 0, pz);
+            const yaw = hash2D(cx + s, cy + s, 4.2) * Math.PI * 2;
+            const scaleVar = 0.72 + hash2D(cx - s, cy + s * 2, 6.5) * 0.72;
+            this._pos.set(wx * GROUND_WORLD_SCALE, 0, wy * GROUND_WORLD_SCALE);
             this._euler.set(0, yaw, 0);
             this._quat.setFromEuler(this._euler);
-            this._scale.set(scaleVar * 1.15, scaleVar * 1.1, scaleVar * 1.15);
+            this._scale.set(scaleVar * 1.12, scaleVar * 0.92, scaleVar * 1.12);
             this._mat4.compose(this._pos, this._quat, this._scale);
             this.grassMesh.setMatrixAt(gIdx, this._mat4);
 
-            if (bw.grove > 0.45) this._col.setHex(rx > 0.5 ? 0x166552 : 0x1c7d65);
-            else if (bw.tidal > 0.45) this._col.setHex(0x1b6673);
-            else this._col.setHex(0x284e63);
+            if (bw.grove > 0.45) this._col.setHex(rx > 0.5 ? 0x6f8245 : 0x7d8e54);
+            else if (bw.tidal > 0.45) this._col.setHex(0x6c865b);
+            else this._col.setHex(0x889152);
 
             this.grassMesh.setColorAt(gIdx, this._col);
             gIdx++;
-            continue;
-          }
-
-          // Luminous Grove mushrooms
-          const mushChance = grassChance + bw.grove * 0.16 + bw.citadel * 0.08 + bw.tidal * 0.08;
-          if (
-            pick < mushChance &&
-            mIdx < this.caps.mushroomMax &&
-            (useBatch ? bIdx < this.batchDressingSlots.length : Boolean(this.mushroomMesh))
-          ) {
-            const ms = 0.8 + scaleVar * 0.65;
-            this._pos.set(px, 0, pz);
-            this._euler.set(0, yaw, 0);
-            this._quat.setFromEuler(this._euler);
-            this._scale.set(ms, ms, ms);
-            this._mat4.compose(this._pos, this._quat, this._scale);
-            this._col.setHex(rx > 0.55 ? 0x06b6d4 : 0x8b5cf6);
-
-            if (this.opaqueBatchMesh) {
-              const slot = this.batchDressingSlots[bIdx++];
-              this.opaqueBatchMesh.setGeometryIdAt(slot, this.batchGeoMushroomId);
-              this.opaqueBatchMesh.setMatrixAt(slot, this._mat4);
-              this.opaqueBatchMesh.setColorAt(slot, this._col);
-              this.opaqueBatchMesh.setVisibleAt(slot, true);
-            } else if (this.mushroomMesh) {
-              this.mushroomMesh.setMatrixAt(mIdx, this._mat4);
-              this.mushroomMesh.setColorAt(mIdx, this._col);
-            }
-            mIdx++;
-            continue;
-          }
-
-          // Broken marble rubble & mossy pebbles
-          if (
-            rIdx < this.caps.rubbleMax &&
-            (useBatch ? bIdx < this.batchDressingSlots.length : Boolean(this.rubbleMesh))
-          ) {
-            this._pos.set(px, 0, pz);
-            this._euler.set(0, yaw, 0);
-            this._quat.setFromEuler(this._euler);
-            const rs = 0.72 + scaleVar * 0.6;
-            this._scale.set(rs, rs * 0.9, rs);
-            this._mat4.compose(this._pos, this._quat, this._scale);
-
-            if (bw.obsidian > 0.45) this._col.setHex(0x3d3145);
-            else if (bw.citadel > 0.45) this._col.setHex(0x525d7a);
-            else if (bw.grove > 0.45) this._col.setHex(0x475e5a);
-            else this._col.setHex(0x3c5870);
-
-            if (this.opaqueBatchMesh) {
-              const slot = this.batchDressingSlots[bIdx++];
-              this.opaqueBatchMesh.setGeometryIdAt(slot, this.batchGeoRubbleId);
-              this.opaqueBatchMesh.setMatrixAt(slot, this._mat4);
-              this.opaqueBatchMesh.setColorAt(slot, this._col);
-              this.opaqueBatchMesh.setVisibleAt(slot, true);
-            } else if (this.rubbleMesh) {
-              this.rubbleMesh.setMatrixAt(rIdx, this._mat4);
-              this.rubbleMesh.setColorAt(rIdx, this._col);
-            }
-            rIdx++;
           }
         }
       }
     }
 
-    if (this.opaqueBatchMesh) {
-      for (let i = bIdx; i < this.batchDressingSlots.length; i++) {
-        this.opaqueBatchMesh.setVisibleAt(this.batchDressingSlots[i], false);
+    if (this.grassMesh) {
+      this.grassMesh.count = gIdx;
+      if (gIdx > 0) {
+        this.grassMesh.instanceMatrix.needsUpdate = true;
+        if (this.grassMesh.instanceColor) this.grassMesh.instanceColor.needsUpdate = true;
       }
     }
 
-    const commit = (mesh: THREE.InstancedMesh | null, count: number) => {
-      if (!mesh) return;
-      mesh.count = count;
-      if (count > 0) {
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      }
-    };
-    commit(this.grassMesh, gIdx);
-    commit(this.crystalMesh, cIdx);
-    commit(this.crystalGlowMesh, cIdx);
-    commit(this.mushroomMesh, mIdx);
-    commit(this.rubbleMesh, rIdx);
-
     this.activeCounts.grass = gIdx;
-    this.activeCounts.crystal = cIdx;
-    this.activeCounts.mushroom = mIdx;
-    this.activeCounts.rubble = rIdx;
+    this.activeCounts.crystal = 0;
+    this.activeCounts.mushroom = 0;
+    this.activeCounts.rubble = 0;
   }
 
   public dispose(): void {

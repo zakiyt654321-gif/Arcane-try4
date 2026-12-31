@@ -1,0 +1,68 @@
+GOAL:
+Execute a complete, unified visual, camera, HUD, and performance overhaul of Arcane Royale (`Arcane-try4`, Three.js WebGL2):
+1. Replace the dark sci-fi purple arena with a **Sunlit Fantasy Highland + Sun-Bleached Ivory & Oxidized-Copper Temple** world (World 1+3).
+2. Drop the 3D camera to a **31° low-brawler 3D angle** with pillar/wall occlusion fade, upright grounded champion billboarding, and exact `y = 0` aim raycasting.
+3. Rebuild the in-match HUD into **5 completely independent, decoupled modules** (NOT stitched together) using the locked visual mix:
+   - Movement Joystick + Loot + Action Buttons: **Minimalist Ghost style** (translucent thin-ring white controls, crimson-tinted `SWORD` core, zero heavy dark circles).
+   - Minimap: **Compact Octagonal Minimap** (top-left, `ARCANE CITADEL` label).
+   - Vitality (HP / MP / Stamina): **Bottom-Center Console Dock** (compact active hero mini-portrait + clean horizontal HP, MP, and Stamina bars).
+   - Top Status & Utility Controls (`STORM`, `ELIMS / ALIVE`, `Auto`, `Map`, `Ping`, `Pause`): **Antique Ivory & Oxidized-Copper/Brass** banners and slim icon buttons.
+4. Diagnose and eliminate the Portrait `28 FPS` (`S:32`) frame-time bottleneck, and apply the final 5 Lobby polish fixes.
+
+STRICT PROTECTION RULES (ZERO EXCEPTIONS):
+1. Protected Files: NEVER modify, overwrite, or delete `.github/workflows/deploy.yml`, `public/google13f3d000d1f9c862.html`, or `vite.config.ts` (`base: './'`).
+2. Untouched Champion Assets: Keep all 6 original character PNGs in `assets/Image/` exact and case-sensitive (`Beserker_Portrait.png`, `Beserker_Sprite.png`, `Tidecaller_Portrait.png`, `Tidecaller_Sprite.png`, `Shadow_Portrait.png`, `Shadow_Sprite.png`). Always spell "The Berserker" properly in UI text.
+3. Preserve All Core 3D & Gameplay Systems: Keep Three.js WebGL2, all 9 Sculta `.glb` props (`pillar`, `wall`, `obelisk`, `chest`, `barrel`, `boulder`, `tree`, `dead_tree`, `bush`), `MAX_DYNAMIC_LIGHTS = 3` TOTAL, `.webp` ground tiles, IndexedDB Resource Pack (`public/resource-manifest.json`), Zero-GC snapshot & replay ring buffers, Firebase Auth/Firestore/RTDB sync, squad rooms, `520u` fog-of-war vision cap, equal visible arena area across Portrait and Landscape, true world-coordinate hitboxes, `360px` portrait `#gameover-screen` vertical stacking, and Lobby-only `Credits` button completely intact.
+4. Zero New Image Assets & Mobile Performance Lock: Do NOT add new WebP/PNG UI files or external npm packages. ZERO stacked `backdrop-filter: blur()` on HUD/Lobby buttons.
+
+SURGICAL IMPLEMENTATION SPECS:
+First inspect `src/game/threeRenderer.ts`, `src/game/threeRenderer.test.ts`, ground/biome/scatter/zone-ring builders, the `S / D / H` telemetry counters, `index.html`, and the Lobby + HUD CSS/TS controllers.
+
+1. World 1+3 Visual Overhaul (Sunlit Highland + Ivory & Oxidized-Copper Temple):
+   - **Lighting & Sky (Strict `MAX_DYNAMIC_LIGHTS = 3`):**
+     - Replace the dark purple void backdrop with a bright sunlit sky-blue horizon (`#B8D4E8` / `#C7DFEE`) and matching `THREE.Fog` starting beyond the `520u` combat zone so distant pillars soften cleanly into daylight mist.
+     - Set a bright `HemisphereLight` (warm sunlit sky `#EAF4FF` + muted olive/sandstone ground bounce `#6E7358`) and one angled shadow-casting `DirectionalLight` (warm morning/afternoon sun `#FFF4DC` at ~45° azimuth) with a tight shadow frustum following the player so every Sculta pillar, wall, chest, barrel, and tree casts crisp cool-teal/slate directional shadows.
+   - **Calm Stylized Ground (No Noise, No Sci-Fi):**
+     - Increase ground tile UV scale (~1.6x–1.8x) and retint the Three.js ground material albedo (do NOT edit `.webp` files on disk) to calm sunlit warm-ivory flagstones (`#DDD3BE`) meeting desaturated olive-green highland grass (`#7D8E54`) with subtle muted verdigris-copper (`#5F8D86`) accent lines/inlays — zero loud purple bricks.
+   - **Delete Garbage Scatter & Fix Rings:**
+     - Completely remove all glowing hot-pink/cyan crystal spikes, flat grey pebble smudges, and random grass tufts poking out of stone.
+     - Replace the thick blurry beige stripe with a razor-thin, crisp translucent white-gold / pale-azure safe-zone arc line on the ground.
+     - Replace the loud permanent pale-purple vision circle with a subtle, clean outer fog-of-war transition at `520u`.
+
+2. True 31° Low-Brawler 3D Camera + Upright Grounded Champion Sprites:
+   - Lower camera pitch to **31°** above the ground plane (`PerspectiveCamera` FOV `45°–48°`) with subtle damped look-ahead so Sculta pillars, walls, and trees show full upright front faces and strong 3D parallax.
+   - **Wall/Pillar Occlusion Fade:** When a tall Sculta `pillar`, `wall`, `obelisk`, or `tree` sits directly between the 31° camera and the player, smoothly fade its opacity (or dither/ghost it) so your champion is never hidden behind cover.
+   - **Equal Area & Exact Raycast:** Recalculate Portrait and Landscape camera distance from the 31° pitch + FOV to preserve equal visible arena area, verify pointer/touch aim raycasts onto exact `y = 0` world coordinates, and update `src/game/threeRenderer.test.ts` to validate the 31° math.
+   - **Hero Sprite Grounding:** Keep all 3 champion sprites upright (cylindrical billboarding tilted at most ~8°–10° toward camera), scale them up ~20–25%, tint them subtly with the warm directional sunlight, and anchor their boots directly onto `y = 0` with a crisp dark directional shadow + thin subtle ember/cyan/violet ring beneath their feet.
+
+3. Decoupled 5-Module In-Match HUD (Zero Stitched Clusters):
+   Ensure each of the 5 HUD modules is its own independent DOM container (works cleanly with custom HUD Editor positioning in both Portrait and Landscape, `>= 44px` touch targets):
+   - **Module 1 — Movement + Loot (Style #1 Ghost):**
+     - Bottom-left: minimalist translucent thin-ring white joystick (`rgba(255, 255, 255, 0.14)` fill, `1.5px` `rgba(255, 255, 255, 0.55)` stroke) with a small matching ghost `+ LOOT` pill tucked directly above the joystick in BOTH Portrait and Landscape.
+   - **Module 2 — Action Buttons (Style #1 Ghost):**
+     - Bottom-right: airy semi-transparent frosted-white ghost circular buttons (`rgba(20, 24, 30, 0.28)` / `rgba(255, 255, 255, 0.16)` with crisp `1.5px` white border, NO `backdrop-filter: blur()`, NO glossy candy gradients) in a tight ergonomic thumb arc. Give the primary `SWORD` button a warm translucent crimson core (`rgba(185, 28, 28, 0.62)`) and crisp white SVG icons + labels for `BULLET`, `SPELL`, `SPRINT`, `ART`, and `DASH` with clean cooldown sweep and `:active` `scale(0.94)`.
+   - **Module 3 — Minimap (Style #4 Octagonal):**
+     - Top-left: crisp compact **octagonal** (`clip-path: polygon(...)`) minimap framed in antique dark-bronze (`#8C734B`) with `ARCANE CITADEL` neatly centered directly below it.
+   - **Module 4 — Vitality Dock (Style #4 Bottom-Center):**
+     - Bottom-center (sitting cleanly between the joystick and action cluster; scaled compactly in `360px` Portrait so it never collides with thumbs): slim dark-bronze-trimmed horizontal bar with the active champion's circular mini-portrait on the left edge, clean single-color crimson `HP 140/140` bar, sky-blue `MP 108/108` bar, and thin gold `STAMINA 100` line.
+   - **Module 5 — Top Status & Utility Controls (Style #3 Antique Ivory & Brass):**
+     - Top-center: slim carved-ivory diamond-ended crest banner (`#EFE6D5` fill, `1px` `#8C734B` bronze border, `#1F1B16` dark-espresso text) displaying `STORM P1: SAFE (41s)`.
+     - Top-right: compact antique-ivory & brass `ELIMS: 0 | ALIVE: 50` badge + slim ivory icon buttons for `Auto`, `Map`, `Ping`, `Chat`, and `Pause`. Tuck the `FPS · 3D · DC` debug readout smaller and unobtrusive below the top-right badge (or toggleable in Settings).
+
+4. Fix Portrait `28 FPS` (`S:32`) Bottleneck & Final 5 Lobby Polish Fixes:
+   - **Portrait `S:32` Fix:** Diagnose why `S` spikes from `12` in landscape to `32` in portrait while idle at `DC:16` (inspect `BatchedMesh` CPU overhead vs `InstancedMesh`/merged static geometry, shadow-map updates, and Portrait DPR). Cap mobile `Auto` DPR cleanly at `Math.min(window.devicePixelRatio, 1.5)` (dropping to `1.0` if rolling FPS < 48) so Portrait targets smooth 50–60 FPS.
+   - **5 Quick Lobby Fixes:**
+     1. Lock `#lobby-screen` to `100dvh` (with `100vh` fallback) + `safe-area-inset` so `SQUAD + PLAY` and the full bottom nav dock (`HEROES | SHOP | UPGRADES | SOCIAL | ACCOUNT`) are 100% visible with zero bottom clipping.
+     2. Anchor left/right side rails higher (below top header) and cap their Landscape width to `116px`.
+     3. Replace the floating `90°` red L-brackets on the hero card with matching `45°` diagonal chamfer accents and fill the champion portrait cleanly to the bottom fade.
+     4. Vertically center the `<` and `>` carousel arrows beside the hero portrait card, and fix Landscape `ARCANEHERO` so `LVL 1 · 0/100 XP` never truncates.
+     5. Tone down the active Fullscreen toggle to a subtle gold border + tinted dark fill so solid gold stays exclusive to `PLAY`.
+
+VERIFICATION GATE (MANDATORY):
+1. Visually inspect BOTH **`360×780` portrait** and **`1440×900` / `800×360` landscape** for:
+   - Sunlit Highland + Ivory/Copper Temple world at `31°` camera with tall pillar front faces, occlusion fade when behind pillars, crisp directional shadows, zero purple sci-fi bricks/neon crystals, and razor-thin safe-zone line.
+   - All 5 decoupled HUD modules cleanly separated with zero overlap in Portrait and Landscape (Ghost joystick+loot & action buttons, Octagonal minimap, Bottom-center vitality dock, Ivory/Brass top status & utility row).
+   - Lobby bottom nav 100% unclipped and Landscape `LVL 1 · 0/100 XP` intact.
+2. Run `npm run lint` (`tsc --noEmit`), `npm run build`, and `npx tsx --test src/game/threeRenderer.test.ts src/game/resourcePack.test.ts` until 100% pass with zero errors.
+3. Confirm protected files (`.github/workflows/deploy.yml`, `vite.config.ts`, `public/google13f3d000d1f9c862.html`, and all 6 champion PNGs) are completely untouched.
+4. Report: (a) root cause & fix for Portrait `S:32` (`28 FPS`), (b) 31° camera + occlusion fade & World 1+3 changes, (c) decoupled 5-module HUD & Lobby polish summary, and (d) exact lint/build/test output.

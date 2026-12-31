@@ -74,9 +74,11 @@ describe('moonlitGround quality caps & cell-crossing rebuilds', () => {
     assert.equal(high.dualScale, true);
 
     assert.ok(low.grassMax < med.grassMax && med.grassMax < high.grassMax);
-    assert.ok(low.crystalMax < med.crystalMax && med.crystalMax < high.crystalMax);
-    assert.ok(low.mushroomMax < med.mushroomMax && med.mushroomMax < high.mushroomMax);
-    assert.ok(low.rubbleMax < med.rubbleMax && med.rubbleMax < high.rubbleMax);
+    assert.equal(low.crystalMax, 0);
+    assert.equal(med.crystalMax, 0);
+    assert.equal(high.crystalMax, 0);
+    assert.equal(low.mushroomMax, 0);
+    assert.equal(low.rubbleMax, 0);
   });
 
   it('computes spatial cell coordinates cleanly across cell boundaries', () => {
@@ -88,7 +90,7 @@ describe('moonlitGround quality caps & cell-crossing rebuilds', () => {
     assert.equal(c0.cellY, c2.cellY);
   });
 
-  it('rebuilds instanced dressing strictly on cell crossing, disables frustum culling, uses opaque geometry, and disposes cleanly', () => {
+  it('rebuilds instanced grass strictly on cell crossing, disables frustum culling, uses opaque geometry, and disposes cleanly', () => {
     const parent = new THREE.Group();
     const sys = new MoonlitGroundSystem(parent, {
       arenaW: 20000,
@@ -99,47 +101,41 @@ describe('moonlitGround quality caps & cell-crossing rebuilds', () => {
       maxAnisotropy: 4,
     });
 
-    const camPos = new THREE.Vector3(500, 50, 560);
-    // First frame builds once
-    sys.update(10000, 10000, camPos, 1.5, false);
+    const camPos = new THREE.Vector3(175, 50, 175);
+    // First frame builds once (in Whispering Grove grass biome so grass > 0)
+    sys.update(3500, 3500, camPos, 1.5, false);
     assert.equal(sys.getRebuildCount(), 1);
     const counts = sys.getActiveCounts();
-    assert.ok(counts.grass > 0, `expected grass > 0, got ${counts.grass}`);
-    assert.ok(counts.crystal > 0, `expected crystal > 0, got ${counts.crystal}`);
-    assert.ok(counts.rubble > 0, `expected rubble > 0, got ${counts.rubble}`);
+    assert.ok(counts.grass > 0, `expected grass > 0 in Grove, got ${counts.grass}`);
+    assert.equal(counts.crystal, 0, 'crystal spikes removed in World 1+3');
+    assert.equal(counts.mushroom, 0, 'glowing mushrooms removed in World 1+3');
+    assert.equal(counts.rubble, 0, 'pebble smudges removed in World 1+3');
     assert.equal(counts.curbs, 80);
 
     // Same cell motion must NOT rebuild buffers
-    sys.update(10025, 10018, camPos, 2.5, false);
+    sys.update(3525, 3518, camPos, 2.5, false);
     assert.equal(sys.getRebuildCount(), 1);
 
     // Crossing into a new cell triggers exactly one rebuild
-    sys.update(10000 + DRESSING_CELL_WORLD * 1.5, 10000, camPos, 3.0, false);
+    sys.update(3500 + DRESSING_CELL_WORLD * 1.5, 3500, camPos, 3.0, false);
     assert.equal(sys.getRebuildCount(), 2);
 
-    // Verify all InstancedMesh pools have frustumCulled = false and opaque materials except additive crystal glow
+    // Verify all InstancedMesh pools have frustumCulled = false and opaque materials (no additive halo overdraw)
     const instanced: THREE.InstancedMesh[] = [];
     parent.traverse((obj) => {
       if ((obj as THREE.InstancedMesh).isInstancedMesh) {
         instanced.push(obj as THREE.InstancedMesh);
       }
     });
-    assert.equal(instanced.length, 6, 'expected curbs + grass + crystal + crystalGlow + mushroom + rubble');
-    let additiveGlowCount = 0;
+    assert.equal(instanced.length, 2, 'expected curbs + clean olive grass only');
     for (const m of instanced) {
       assert.equal(m.frustumCulled, false, 'camera-centered InstancedMesh must disable frustumCulled');
-      const mat = m.material as THREE.Material & { transparent?: boolean; blending?: number; depthWrite?: boolean };
-      if (mat.blending === THREE.AdditiveBlending) {
-        additiveGlowCount++;
-        assert.equal(mat.depthWrite, false);
-      } else {
-        assert.ok(!mat.transparent, 'opaque dressing geometry must not use alpha blending overdraw');
-      }
+      const mat = m.material as THREE.Material & { transparent?: boolean };
+      assert.ok(!mat.transparent, 'opaque dressing geometry must not use alpha blending overdraw');
     }
-    assert.equal(additiveGlowCount, 1);
 
     // Verify Reduced Motion freezes uTime cleanly
-    sys.update(10000 + DRESSING_CELL_WORLD * 1.5, 10000, camPos, 99.0, true);
+    sys.update(3500 + DRESSING_CELL_WORLD * 1.5, 3500, camPos, 99.0, true);
     let terrainMat: THREE.ShaderMaterial | null = null;
     parent.traverse((obj) => {
       if (obj.name === 'moonlit_terrain_mesh') {
@@ -155,7 +151,7 @@ describe('moonlitGround quality caps & cell-crossing rebuilds', () => {
     assert.equal(parent.children.length, 0);
   });
 
-  it('batches curbs, crystals, mushrooms, and rubble into ONE BatchedMesh when supportsMultiDraw is true and updates vision/safe-zone uniforms', () => {
+  it('batches curbs into ONE BatchedMesh when supportsMultiDraw is true and updates vision/safe-zone uniforms', () => {
     const parent = new THREE.Group();
     const sys = new MoonlitGroundSystem(parent, {
       arenaW: 20000,
@@ -182,8 +178,8 @@ describe('moonlitGround quality caps & cell-crossing rebuilds', () => {
       }
     });
 
-    assert.equal(batchCount, 1, 'curbs+crystals+mushrooms+rubble must collapse into 1 BatchedMesh');
-    assert.equal(instCount, 2, 'only grass + crystal halo InstancedMeshes remain separate');
+    assert.equal(batchCount, 1, 'curbs collapse into 1 BatchedMesh');
+    assert.equal(instCount, 1, 'only clean olive grass InstancedMesh remains separate');
     assert.ok(terrainMat);
     const uniforms = (terrainMat as THREE.ShaderMaterial).uniforms;
     assert.equal(uniforms.uPlayerVision.value.z, 520 * 0.05);

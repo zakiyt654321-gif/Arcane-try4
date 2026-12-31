@@ -23,8 +23,8 @@ import {
 } from './lootVisuals.ts';
 
 export const WORLD_TO_3D_SCALE = 0.05; // 100 world units = 5 Three.js meters
-export const CAMERA_PITCH_RAD = 0.66; // ~37.8° heroic 3D action-RPG pitch
-export const CAMERA_FOV_DEG = 45;
+export const CAMERA_PITCH_RAD = (31 * Math.PI) / 180; // 31° low-brawler 3D action camera (~0.541 rad)
+export const CAMERA_FOV_DEG = 46;
 export const ISLAND_WORLD_DEFAULT = 20000;
 export const ISLAND_SKIRT_DEPTH = 36;
 export const FOG_VISION_RADIUS = 520;
@@ -345,6 +345,8 @@ const _v3A = new THREE.Vector3();
 const _v3B = new THREE.Vector3();
 const _camRight = new THREE.Vector3(1, 0, 0);
 const _camUp = new THREE.Vector3(0, 1, 0);
+const _spriteUp = new THREE.Vector3(0, 1, 0);
+const _worldUp = new THREE.Vector3(0, 1, 0);
 const _quat = new THREE.Quaternion();
 const _euler = new THREE.Euler();
 const _color = new THREE.Color();
@@ -463,7 +465,7 @@ export function compute3DCameraPose(
   camX: number,
   camY: number,
   zoom: number,
-  _viewportWidth: number,
+  viewportWidth: number,
   viewportHeight: number,
   options?: {
     scale?: number;
@@ -477,10 +479,13 @@ export function compute3DCameraPose(
   const fovDeg = options?.fovDeg ?? CAMERA_FOV_DEG;
   const pitchRad = options?.pitchRad ?? CAMERA_PITCH_RAD;
   const safeZoom = Math.max(0.28, Math.min(3.5, Number.isFinite(zoom) && zoom > 0 ? zoom : 1));
+  const safeW = Math.max(240, Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 1280);
   const safeH = Math.max(240, Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 720);
   const fovRad = (fovDeg * Math.PI) / 180;
-  const desiredWorldSpan = (safeH * s) / safeZoom;
-  const distance = Math.max(46, Math.min(185, (desiredWorldSpan / (2 * Math.tan(fovRad * 0.5))) * 1.38));
+  // Equal visible arena area across Portrait and Landscape using geometric mean dimension
+  const eqDim = Math.sqrt(safeW * safeH);
+  const desiredWorldSpan = (eqDim * s) / safeZoom;
+  const distance = Math.max(36, Math.min(165, (desiredWorldSpan / (2 * Math.tan(fovRad * 0.5))) * 0.94));
 
   const targetX = (camX + (options?.shakeX || 0)) * s;
   const targetY = 0;
@@ -725,10 +730,17 @@ function hashSeeded(x: number, y: number): number {
   return s - Math.floor(s);
 }
 
+// Shared uniforms for zero-DC shader-based pillar/wall/obelisk/tree occlusion fade
+const _sharedOccUniforms = {
+  uOccCamPos: { value: new THREE.Vector3(500, 30, 540) },
+  uOccPlayerPos: { value: new THREE.Vector3(500, 2.2, 500) },
+  uOccEnabled: { value: 1.0 },
+};
+
 function createPropStandardMaterial(
-  roughness = 0.68,
-  metalness = 0.14,
-  envMapIntensity = 0.72
+  roughness = 0.72,
+  metalness = 0.08,
+  envMapIntensity = 0.28
 ): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -737,22 +749,64 @@ function createPropStandardMaterial(
     metalness,
     envMapIntensity,
   });
-  mat.customProgramCacheKey = () => 'arcane-prop-vcol-emissive-v2';
+  mat.customProgramCacheKey = () => 'arcane-prop-sunlit-occ-v3';
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uOccCamPos = _sharedOccUniforms.uOccCamPos;
+    shader.uniforms.uOccPlayerPos = _sharedOccUniforms.uOccPlayerPos;
+    shader.uniforms.uOccEnabled = _sharedOccUniforms.uOccEnabled;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float aEmissive;\nvarying float vPropEmissive;'
+        '#include <common>\nattribute float aEmissive;\nvarying float vPropEmissive;\nvarying vec3 vPropWorldPos;'
       )
       .replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\nvPropEmissive = aEmissive;'
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        vec4 _wpOcc = vec4(transformed, 1.0);
+        #ifdef USE_BATCHING
+          _wpOcc = batchingMatrix * _wpOcc;
+        #endif
+        #ifdef USE_INSTANCING
+          _wpOcc = instanceMatrix * _wpOcc;
+        #endif
+        vPropWorldPos = (modelMatrix * _wpOcc).xyz;`
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vPropEmissive;')
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform vec3 uOccCamPos;
+        uniform vec3 uOccPlayerPos;
+        uniform float uOccEnabled;
+        varying float vPropEmissive;
+        varying vec3 vPropWorldPos;`
+      )
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+        if (uOccEnabled > 0.5 && vPropWorldPos.y > 1.35) {
+          vec3 _seg = uOccPlayerPos - uOccCamPos;
+          float _segLenSq = max(0.001, dot(_seg, _seg));
+          float _tOcc = dot(vPropWorldPos - uOccCamPos, _seg) / _segLenSq;
+          if (_tOcc > 0.08 && _tOcc < 0.94) {
+            vec3 _closest = uOccCamPos + _seg * _tOcc;
+            float _dRay = length(vPropWorldPos.xz - _closest.xz);
+            float _fadeRad = mix(4.2, 3.1, _tOcc);
+            if (_dRay < _fadeRad) {
+              float _keep = smoothstep(0.6, _fadeRad, _dRay) * 0.72 + 0.18;
+              float _dither = fract(sin(dot(floor(gl_FragCoord.xy * 0.5), vec2(12.9898, 78.233))) * 43758.5453);
+              if (_dither > _keep) discard;
+            }
+          }
+        }`
+      )
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance += vColor.rgb * vPropEmissive * 1.05;\n#endif'
+        '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance += vColor.rgb * vPropEmissive * 0.35;\n#endif'
       );
   };
   return mat;
@@ -866,14 +920,14 @@ function buildFallbackMergedProp(key: ScultaPropKey): {
   geometry: THREE.BufferGeometry;
   material: THREE.MeshStandardMaterial;
 } {
-  const stoneColor = new THREE.Color(0x9aa6c0);
-  const darkColor = new THREE.Color(0x333c52);
-  const slateColor = new THREE.Color(0x5b6782);
-  const goldColor = new THREE.Color(0xe6b547);
-  const glowColor = new THREE.Color(0x38e4ff);
-  const violetColor = new THREE.Color(0xb76eff);
-  const amberColor = new THREE.Color(0xffc247);
-  const woodColor = new THREE.Color(0x7a4828);
+  const stoneColor = new THREE.Color(0xddd3be);
+  const darkColor = new THREE.Color(0x9a907d);
+  const slateColor = new THREE.Color(0xc4b9a3);
+  const goldColor = new THREE.Color(0xb89658);
+  const glowColor = new THREE.Color(0x5f8d86);
+  const violetColor = new THREE.Color(0x7fb4b0);
+  const amberColor = new THREE.Color(0xd99b44);
+  const woodColor = new THREE.Color(0x8c6239);
 
   const makeBox = (
     w: number,
@@ -1202,19 +1256,22 @@ export function extractNormalizedGlbMergedProp(
     if (std && std.isMeshStandardMaterial) {
       if (std.color) {
         col.copy(std.color);
-        // Re-grade bright daylight greens into deep moonlit emerald-pine
-        if (col.g > col.r * 1.18 && col.g > col.b * 1.05) {
-          col.multiply(new THREE.Color(0.42, 0.58, 0.68));
-          roughness = Math.max(std.roughness ?? 0.78, 0.82);
+        // Re-grade foliage greens to sunlit highland olive/cypress pine (World 1+3)
+        if (col.g > col.r * 1.12 && col.g > col.b * 1.04) {
+          col.multiply(new THREE.Color(0.84, 0.96, 0.72));
+          roughness = Math.max(std.roughness ?? 0.80, 0.84);
         } else {
-          roughness = std.roughness ?? 0.72;
+          // Gently warm neutral stones toward sun-bleached ivory limestone
+          col.lerp(new THREE.Color(0xddd3be), 0.24);
+          roughness = Math.max(0.68, std.roughness ?? 0.78);
         }
       }
-      metalness = std.metalness ?? 0.08;
-      envMapIntensity = metalness > 0.4 ? 1.18 : 0.62;
+      metalness = Math.min(0.45, std.metalness ?? 0.08);
+      envMapIntensity = metalness > 0.35 ? 0.75 : 0.48;
       if (std.emissive && (std.emissive.r + std.emissive.g + std.emissive.b) > 0.05) {
-        emissiveWeight = Math.max(0.75, Math.min(1.2, std.emissiveIntensity || 0.9));
-        col.copy(std.emissive);
+        // Soften neon emissives into restrained sunlit verdigris/bronze accents
+        emissiveWeight = Math.min(0.32, (std.emissiveIntensity || 0.3) * 0.4);
+        col.copy(std.emissive).lerp(new THREE.Color(0x6ea099), 0.55);
       }
     }
 
@@ -1235,11 +1292,11 @@ export function extractNormalizedGlbMergedProp(
     crystalGeo.translate(0, topY + 1.45, 0);
     pieces.push({
       geometry: crystalGeo,
-      color: new THREE.Color(0x38e4ff),
+      color: new THREE.Color(0x7ec8e3),
       emissiveWeight: 1.0,
-      roughness: 0.18,
-      metalness: 0.05,
-      envMapIntensity: 0.9,
+      roughness: 0.22,
+      metalness: 0.08,
+      envMapIntensity: 0.75,
     });
   }
 
@@ -1900,6 +1957,11 @@ export class ThreeWorldRenderer {
   private particleMesh: THREE.InstancedMesh | null = null;
   private contactShadowMesh: THREE.InstancedMesh | null = null;
   private contactShadowStretchAttr: THREE.InstancedBufferAttribute | null = null;
+  private shadowCatcherMesh: THREE.Mesh | null = null;
+  private sunLight: THREE.DirectionalLight | null = null;
+  private dynamicDprMult = 1.0;
+  private smoothCamLookX = 10000;
+  private smoothCamLookY = 10000;
   private contactShadowCount = 0;
 
   // Dirty-cell static prop & baked contact-shadow matrix cache (skips ~95% static matrix builds)
@@ -2121,16 +2183,18 @@ export class ThreeWorldRenderer {
     const h = Math.max(1, options?.height || window.innerHeight || 720);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.16;
+    renderer.toneMappingExposure = 0.94;
     renderer.setPixelRatio(getThreeTargetDpr(this.currentQuality, window.devicePixelRatio || 1, this.isSoftwareGl));
     renderer.setSize(w, h, false);
-    renderer.shadowMap.enabled = false; // Baked contact shadows preserve crisp 60 FPS with zero shadow-pass DC
+    // Crisp sunlit directional shadows on real GPUs (1 tight frustum following player, 0 shadows on software GL)
+    renderer.shadowMap.enabled = !this.isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.supportsMultiDraw = Boolean(renderer.extensions.has('WEBGL_multi_draw'));
     this.renderer = renderer;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070f24);
-    scene.fog = new THREE.FogExp2(0x070f24, 0.0024);
+    scene.background = new THREE.Color(0xc2dbee);
+    scene.fog = new THREE.Fog(0xc2dbee, 98, 260);
     this.scene = scene;
 
     try {
@@ -2144,17 +2208,31 @@ export class ThreeWorldRenderer {
       // Optional IBL
     }
 
-    // Max 3 Moonlit Scene Lights: deep nocturnal fill + silvery-cyan moonlight key + sculpted arcane amethyst rim
-    const hemi = new THREE.HemisphereLight(0x6ea0f7, 0x140e29, 0.78);
+    // World 1+3 Sunlit Highland Lighting: calibrated warm sun + crisp olive/sky contrast
+    const hemi = new THREE.HemisphereLight(0xd8ecff, 0x545d3b, 0.68);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xe6f0ff, 1.92);
-    keyLight.position.set(145, 195, 110);
-    scene.add(keyLight);
+    const sunLight = new THREE.DirectionalLight(0xffedc2, 1.56);
+    sunLight.position.set(538, 62, 526);
+    if (!this.isSoftwareGl) {
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 160;
+      sunLight.shadow.camera.left = -40;
+      sunLight.shadow.camera.right = 40;
+      sunLight.shadow.camera.top = 40;
+      sunLight.shadow.camera.bottom = -40;
+      sunLight.shadow.bias = -0.0005;
+      sunLight.shadow.normalBias = 0.025;
+    }
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+    this.sunLight = sunLight;
 
-    const rimLight = new THREE.DirectionalLight(0x9c72ff, 1.18);
-    rimLight.position.set(-155, 85, -140);
-    scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(0x88b2dc, 0.30);
+    fillLight.position.set(-140, 80, -135);
+    scene.add(fillLight);
 
     // Single Global Dynamic Light Pool: strictly MAX_DYNAMIC_LIGHTS (3) PointLights total (shared by braziers + bursts)
     this.pooledPointLights = [];
@@ -2262,6 +2340,16 @@ export class ThreeWorldRenderer {
     return { ok: true };
   }
 
+  public setDynamicDprScale(scale: number): void {
+    const next = Math.max(0.65, Math.min(1.0, Number.isFinite(scale) ? scale : 1.0));
+    if (Math.abs(next - this.dynamicDprMult) < 0.04) return;
+    this.dynamicDprMult = next;
+    if (!this.renderer) return;
+    const base = getThreeTargetDpr(this.currentQuality, window.devicePixelRatio || 1, this.isSoftwareGl);
+    const clamped = this.isSoftwareGl ? 1 : Math.max(1.0, Math.min(1.5, base * this.dynamicDprMult));
+    this.renderer.setPixelRatio(clamped);
+  }
+
   public resize(width: number, height: number, quality?: string): void {
     if (!this.renderer || !this.camera) return;
     const w = Math.max(1, Math.round(width));
@@ -2270,7 +2358,9 @@ export class ThreeWorldRenderer {
     this.lastViewW = -1;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(getThreeTargetDpr(this.currentQuality, window.devicePixelRatio || 1, this.isSoftwareGl));
+    const base = getThreeTargetDpr(this.currentQuality, window.devicePixelRatio || 1, this.isSoftwareGl);
+    const clamped = this.isSoftwareGl ? 1 : Math.max(1.0, Math.min(1.5, base * this.dynamicDprMult));
+    this.renderer.setPixelRatio(clamped);
     this.renderer.setSize(w, h, false);
   }
 
@@ -2334,14 +2424,27 @@ export class ThreeWorldRenderer {
       supportsMultiDraw: this.supportsMultiDraw,
     });
 
-    // Full 3D Carved Arcane Sanctuary Dais at Spawn (merged single mesh = 1 DC in Citadel, 0 DC elsewhere!)
+    // Lightweight shadow-catcher plane receiving crisp directional sun shadows over custom GLSL terrain (1 DC)
+    if (!this.isSoftwareGl) {
+      const scGeo = new THREE.PlaneGeometry(110, 110);
+      scGeo.rotateX(-Math.PI / 2);
+      const scMat = new THREE.ShadowMaterial({ color: 0x354656, opacity: 0.34, depthWrite: false });
+      const scMesh = new THREE.Mesh(scGeo, scMat);
+      scMesh.name = 'SunShadowCatcher';
+      scMesh.position.set(cx, 0.018, cz);
+      scMesh.receiveShadow = true;
+      parent.add(scMesh);
+      this.shadowCatcherMesh = scMesh;
+    }
+
+    // Full 3D Carved Sunlit Sanctuary Dais at Spawn (ivory limestone + antique bronze + verdigris)
     const daisPieces: PropSubPiece[] = [];
-    const darkSlate = new THREE.Color(0x28324e);
-    const bevelStone = new THREE.Color(0x4b5b82);
-    const brassTrim = new THREE.Color(0xd4a442);
-    const cyanRune = new THREE.Color(0x22d3ee);
-    const violetCrystal = new THREE.Color(0xa855f7);
-    const amberFlame = new THREE.Color(0xfbbf24);
+    const darkSlate = new THREE.Color(0x9e937d);
+    const bevelStone = new THREE.Color(0xddd3be);
+    const brassTrim = new THREE.Color(0xb89658);
+    const cyanRune = new THREE.Color(0x5f8d86);
+    const violetCrystal = new THREE.Color(0x7fb4b0);
+    const amberFlame = new THREE.Color(0xd99b44);
 
     const addDaisPiece = (
       geo: THREE.BufferGeometry,
@@ -2518,17 +2621,19 @@ export class ThreeWorldRenderer {
     const mergedDais = mergePropPiecesIntoSingleMesh(daisPieces);
     const daisMesh = new THREE.Mesh(mergedDais.geometry, mergedDais.material);
     daisMesh.name = 'ArcaneSanctuaryDais';
+    daisMesh.castShadow = !this.isSoftwareGl;
+    daisMesh.receiveShadow = !this.isSoftwareGl;
     daisMesh.geometry.computeBoundingSphere();
     daisMesh.geometry.computeBoundingBox();
     parent.add(daisMesh);
     this.sanctuaryDaisMesh = daisMesh;
 
-    // Floating rocky cliff slab underneath the arena
+    // Warm sunlit highland limestone cliff slab underneath the arena
     const cliffGeo = new THREE.BoxGeometry(w + 6, ISLAND_SKIRT_DEPTH, d + 6);
     const cliffMat = new THREE.MeshStandardMaterial({
-      color: 0x1d263b,
+      color: 0x9b927f,
       roughness: 0.94,
-      metalness: 0.06,
+      metalness: 0.04,
       flatShading: true,
     });
     const cliffMesh = new THREE.Mesh(cliffGeo, cliffMat);
@@ -2537,7 +2642,7 @@ export class ThreeWorldRenderer {
     parent.add(cliffMesh);
     this.islandCliffMesh = cliffMesh;
 
-    // Glowing arcane cyan island perimeter rail
+    // Subtle sunlit sandstone/pale-azure island perimeter hairline
     const pts = [
       new THREE.Vector3(0.4, 0.35, 0.4),
       new THREE.Vector3(w - 0.4, 0.35, 0.4),
@@ -2545,7 +2650,7 @@ export class ThreeWorldRenderer {
       new THREE.Vector3(0.4, 0.35, d - 0.4),
     ];
     const borderGeo = new THREE.BufferGeometry().setFromPoints(pts);
-    const borderMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 });
+    const borderMat = new THREE.LineBasicMaterial({ color: 0xa8cde0, transparent: true, opacity: 0.45 });
     const borderLoop = new THREE.LineLoop(borderGeo, borderMat);
     borderLoop.name = 'IslandBorderWard';
     parent.add(borderLoop);
@@ -2556,9 +2661,9 @@ export class ThreeWorldRenderer {
     const w = aw * WORLD_TO_3D_SCALE;
     const d = ah * WORLD_TO_3D_SCALE;
     const cloudMat = new THREE.MeshBasicMaterial({
-      color: 0xdbeafe,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.58,
       depthWrite: false,
     });
     const puffGeo = new THREE.IcosahedronGeometry(1, 0);
@@ -2571,7 +2676,7 @@ export class ThreeWorldRenderer {
     for (let i = 0; i < POOL_CAPS.clouds; i++) {
       const cx = hashSeeded(i + 1, 7) * (w + 320) - 160;
       const cz = hashSeeded(i + 3, 19) * (d + 320) - 160;
-      const cy = -28 - hashSeeded(i + 5, 31) * 44;
+      const cy = 22 + hashSeeded(i + 5, 31) * 32;
       const s = 18 + hashSeeded(i + 11, 41) * 32;
       const sx = s * 1.9;
       const sy = s * 0.42;
@@ -2627,10 +2732,10 @@ export class ThreeWorldRenderer {
           float waveB = sin(vUv.x * 140.0 - uTime * 1.2 + vUv.y * 18.0);
           float streak = smoothstep(0.38, 0.96, 0.5 + 0.5 * (waveA * 0.65 + waveB * 0.35));
           float pulseBand = 0.5 + 0.5 * sin(vUv.y * 26.0 - uTime * 3.1);
-          vec3 deepViolet = vec3(0.45, 0.14, 0.88);
-          vec3 brightArcane = vec3(0.84, 0.48, 1.0);
-          vec3 col = mix(deepViolet, brightArcane, streak * 0.65 + baseRim * 0.45 + pulseBand * 0.18);
-          float alpha = (vertFade * (0.34 + streak * 0.52) + baseRim * 0.55) * uOpacity;
+          vec3 mistAzure = vec3(0.68, 0.86, 0.96);
+          vec3 whiteGold = vec3(0.96, 0.97, 0.92);
+          vec3 col = mix(mistAzure, whiteGold, streak * 0.45 + baseRim * 0.65 + pulseBand * 0.12);
+          float alpha = (vertFade * (0.12 + streak * 0.18) + baseRim * 0.38) * uOpacity;
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(col, alpha);
         }
@@ -2638,7 +2743,6 @@ export class ThreeWorldRenderer {
       transparent: true,
       side: THREE.DoubleSide,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
     });
     const wallMesh = new THREE.Mesh(wallGeo, wallMat);
     wallMesh.name = 'StormWall';
@@ -2661,6 +2765,7 @@ export class ThreeWorldRenderer {
     inst.name = `Prop_${key}`;
     inst.count = 0;
     inst.frustumCulled = false;
+    inst.castShadow = !this.isSoftwareGl;
     inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     parent.add(inst);
     return { key, loadedFromGlb, mesh: inst, maxCount, count: 0 };
@@ -2680,11 +2785,12 @@ export class ThreeWorldRenderer {
       const maxSlots = 1000;
       const reservedPerProp = 3600;
       const totalVerts = SCULTA_PROP_KEYS.length * reservedPerProp;
-      const batchMat = createPropStandardMaterial(0.68, 0.14, 0.72);
+      const batchMat = createPropStandardMaterial(0.74, 0.08, 0.52);
       const batch = new THREE.BatchedMesh(maxSlots, totalVerts, 0, batchMat);
       batch.name = 'ScultaPropsBatched';
       batch.frustumCulled = false;
-      batch.perObjectFrustumCulled = true;
+      batch.perObjectFrustumCulled = !this.isMobile;
+      batch.castShadow = !this.isSoftwareGl;
       batch.sortObjects = false;
 
       this.propBatchGeoIds = {};
@@ -3001,20 +3107,24 @@ export class ThreeWorldRenderer {
         varying vec2 vStretch;
         void main() {
           // Base ambient occlusion directly beneath prop/fighter center
-          vec2 dBase = (vUv - vec2(0.32, 0.50)) * vec2(2.85, 2.25);
+          vec2 dBase = (vUv - vec2(0.32, 0.50)) * vec2(3.1, 2.5);
           float rBase = dot(dBase, dBase);
-          float ao = exp(-rBase * 2.55) * 0.78;
+          float ao = exp(-rBase * 3.1) * 0.52;
 
-          // Directional soft moonlit drop shadow cast away from key light (+X local quad)
+          // Soft directional drop shadow tail fading cleanly to zero before quad borders
           float tailScale = max(1.0, vStretch.x);
-          vec2 tailCenter = vec2(0.32 + 0.19 * tailScale, 0.50);
-          vec2 dTail = (vUv - tailCenter) * vec2(1.65 / tailScale, 2.35);
+          vec2 tailCenter = vec2(0.32 + 0.16 * tailScale, 0.50);
+          vec2 dTail = (vUv - tailCenter) * vec2(2.0 / tailScale, 2.8);
           float rTail = dot(dTail, dTail);
-          float dirShadow = exp(-rTail * 2.3) * 0.44;
+          float dirShadow = exp(-rTail * 3.0) * 0.30;
 
-          float alpha = clamp(ao + dirShadow * (1.0 - ao * 0.55), 0.0, 0.84) * vStretch.y;
-          if (alpha < 0.015) discard;
-          gl_FragColor = vec4(0.018, 0.032, 0.092, alpha);
+          // Hard-free elliptical edge mask guarantees ZERO boxy quad edges!
+          vec2 edgeDist = abs(vUv - vec2(0.5)) * 2.0;
+          float edgeMask = (1.0 - smoothstep(0.62, 0.98, edgeDist.x)) * (1.0 - smoothstep(0.55, 0.96, edgeDist.y));
+
+          float alpha = clamp(ao + dirShadow * (1.0 - ao * 0.5), 0.0, 0.46) * edgeMask * vStretch.y;
+          if (alpha < 0.012) discard;
+          gl_FragColor = vec4(0.14, 0.19, 0.22, alpha);
         }
       `,
       transparent: true,
@@ -3029,8 +3139,8 @@ export class ThreeWorldRenderer {
   }
 
   private initFighterPools(parent: THREE.Group): void {
-    // 1. Unified Champion Instanced Sprite Billboards (strictly 1 draw call across ALL 50 fighters!)
-    const geo = new THREE.PlaneGeometry(4.3, 4.3);
+    // 1. Unified Upright Grounded Champion Instanced Sprite Billboards (+22% scale, boots at y=0, max ~9° tilt)
+    const geo = new THREE.PlaneGeometry(5.25, 5.25);
     const uvArray = new Float32Array(POOL_CAPS.fighters * 4);
     const tintArray = new Float32Array(POOL_CAPS.fighters * 4);
     const heroIdxArray = new Float32Array(POOL_CAPS.fighters);
@@ -3067,16 +3177,16 @@ export class ThreeWorldRenderer {
         varying vec4 vTintAlpha;
         varying float vHeroIdx;
         void main() {
-          vec3 instCenter = vec3(instanceMatrix[3].xyz);
+          vec3 instBase = vec3(instanceMatrix[3].xyz);
           float sx = length(vec3(instanceMatrix[0].xyz));
           float sy = length(vec3(instanceMatrix[1].xyz));
           float lx = position.x * sx;
-          float ly = (position.y + 1.85) * sy;
+          float ly = (position.y + 2.48) * sy;
           float ct = cos(aTilt);
           float st = sin(aTilt);
           float rx = lx * ct - ly * st;
-          float ry = lx * st + ly * ct - 1.85 * sy;
-          vec3 worldPos = instCenter + uCamRight * rx + uCamUp * ry;
+          float ry = lx * st + ly * ct;
+          vec3 worldPos = instBase + uCamRight * rx + uCamUp * ry;
           gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
           vUv = vec2(mix(aUvRect.x, aUvRect.z, uv.x), mix(aUvRect.y, aUvRect.w, uv.y));
           vTintAlpha = aTintAlpha;
@@ -3096,7 +3206,9 @@ export class ThreeWorldRenderer {
           else if (vHeroIdx < 1.5) texel = texture2D(uTex1, vUv);
           else texel = texture2D(uTex2, vUv);
           if (texel.a < 0.24) discard;
-          gl_FragColor = vec4(texel.rgb * vTintAlpha.rgb, texel.a * vTintAlpha.a);
+          // Subtle warm daylight integration tint matching sunlit highland key light
+          vec3 sunlit = texel.rgb * vTintAlpha.rgb * vec3(1.06, 1.03, 0.96);
+          gl_FragColor = vec4(sunlit, texel.a * vTintAlpha.a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }
@@ -3462,7 +3574,17 @@ export class ThreeWorldRenderer {
     const vh = Math.max(1, snap.viewportHeight || window.innerHeight || 720);
     const t = snap.time || 0;
 
-    // 1. Update camera pose + full-bleed portrait focal offset (zero projection churn)
+    // Damped subtle look-ahead smoothing so camera glides cleanly without jitter
+    const snapDist = Math.hypot(snap.cameraX - this.smoothCamLookX, snap.cameraY - this.smoothCamLookY);
+    if (snapDist > 900 || !Number.isFinite(this.smoothCamLookX)) {
+      this.smoothCamLookX = snap.cameraX;
+      this.smoothCamLookY = snap.cameraY;
+    } else {
+      this.smoothCamLookX += (snap.cameraX - this.smoothCamLookX) * 0.28;
+      this.smoothCamLookY += (snap.cameraY - this.smoothCamLookY) * 0.28;
+    }
+
+    // 1. Update 31° camera pose + full-bleed portrait focal offset (zero projection churn)
     const pose = compute3DCameraPose(snap.cameraX, snap.cameraY, snap.cameraZoom, vw, vh, {
       shakeX: snap.reducedMotion ? 0 : snap.shakeX,
       shakeY: snap.reducedMotion ? 0 : snap.shakeY,
@@ -3485,9 +3607,33 @@ export class ThreeWorldRenderer {
     this.camera.lookAt(pose.targetX, pose.targetY, pose.targetZ);
     this.camera.updateMatrixWorld();
 
-    // Extract camera Right/Up vectors for instanced billboards & HP bars
+    // Update tight directional shadow frustum & shadow-catcher plane centered on active target
+    if (this.sunLight) {
+      this.sunLight.target.position.set(pose.targetX, 0, pose.targetZ);
+      this.sunLight.position.set(pose.targetX + 38, 62, pose.targetZ + 26);
+      this.sunLight.target.updateMatrixWorld();
+    }
+    if (this.shadowCatcherMesh) {
+      this.shadowCatcherMesh.position.set(pose.targetX, 0.018, pose.targetZ);
+    }
+
+    // Update shared occlusion-fade ray uniforms (camera -> active player torso)
+    _sharedOccUniforms.uOccCamPos.value.copy(this.camera.position);
+    if (snap.player?.alive) {
+      _sharedOccUniforms.uOccPlayerPos.value.set(
+        snap.player.x * WORLD_TO_3D_SCALE,
+        Math.max(0, snap.player.z || 0) * WORLD_TO_3D_SCALE + 2.4,
+        snap.player.y * WORLD_TO_3D_SCALE
+      );
+      _sharedOccUniforms.uOccEnabled.value = 1.0;
+    } else {
+      _sharedOccUniforms.uOccEnabled.value = 0.0;
+    }
+
+    // Extract camera Right/Up vectors + upright cylindrical sprite Up vector (max ~9° tilt!)
     _camRight.setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
     _camUp.setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
+    _spriteUp.copy(_worldUp).lerp(_camUp, 0.16).normalize();
 
     if (this.moonlitGround) {
       this.moonlitGround.update(snap.cameraX, snap.cameraY, this.camera.position, t, Boolean(snap.reducedMotion));
@@ -3677,11 +3823,11 @@ export class ThreeWorldRenderer {
       }
     }
 
-    // 6. Unified Champion Billboards + Auras + Bounty Crowns + Unified HP/Shield Bars
+    // 6. Unified Upright Champion Billboards + Auras + Bounty Crowns + Unified HP/Shield Bars
     if (this.fighterPool) {
       this.fighterPool.count = 0;
       this.fighterPool.material.uniforms.uCamRight.value.copy(_camRight);
-      this.fighterPool.material.uniforms.uCamUp.value.copy(_camUp);
+      this.fighterPool.material.uniforms.uCamUp.value.copy(_spriteUp);
     }
     if (this.fighterBarMat) {
       this.fighterBarMat.uniforms.uCamRight.value.copy(_camRight);
@@ -3728,9 +3874,9 @@ export class ThreeWorldRenderer {
         _fighterAnimOut
       );
 
-      // Unified sprite instance (idle breathing, stride bob + lean, dash stretch, attack snap, hit recoil)
+      // Boots anchored directly at ground plane y=0 (+22% larger upright hero!)
       const slotIdx = this.fighterPool.count++;
-      _v3A.set(p3.x, 2.05 + p3.y + fAnim.bobY, p3.z);
+      _v3A.set(p3.x, p3.y + fAnim.bobY, p3.z);
       _quat.identity();
       _scale.set(fAnim.scaleX, fAnim.scaleY, 1);
       _mat4.compose(_v3A, _quat, _scale);
@@ -3745,31 +3891,34 @@ export class ThreeWorldRenderer {
       this.fighterPool.heroIdxAttr.setX(slotIdx, heroIdx);
       this.fighterPool.tiltAttr.setX(slotIdx, fAnim.tiltZ);
 
-      // Shared directional drop shadow + base AO under fighter
+      // Shared directional drop shadow + base AO under fighter boots
       const sScale = Math.max(0.45, 1 - p3.y * 0.075);
-      this.pushGroundContactShadow(e.x, e.y, 3.2 * sScale, 2.7 * sScale, 1.45, Math.max(0.45, 1 - p3.y * 0.06));
+      this.pushGroundContactShadow(e.x, e.y, 3.6 * sScale, 3.0 * sScale, 1.55, Math.max(0.45, 1 - p3.y * 0.06));
 
-      // Foot glow aura ring (including low-HP urgent crimson pulse for player!)
+      // Subtle class-tinted foot ring (ember / cyan / violet) for hero clarity
       if (this.fighterAuraMesh && (e.isPlayer || e.isSquadMate || e.shieldActive || e.ultReady || fAnim.isLowHp)) {
-        _v3A.set(p3.x, 0.09, p3.z);
-        _euler.set(0, snap.reducedMotion ? 0 : t * (e.ultReady ? 1.8 : 0.9), 0);
+        _v3A.set(p3.x, 0.08, p3.z);
+        _euler.set(0, snap.reducedMotion ? 0 : t * (e.ultReady ? 1.8 : 0.7), 0);
         _quat.setFromEuler(_euler);
-        _scale.set(fAnim.auraPulse, 1, fAnim.auraPulse);
+        _scale.set(fAnim.auraPulse * 1.05, 1, fAnim.auraPulse * 1.05);
         _mat4.compose(_v3A, _quat, _scale);
         this.fighterAuraMesh.setMatrixAt(auraCount, _mat4);
         if (fAnim.isLowHp && e.isPlayer) _color.setHex(0xef4444);
         else if (e.shieldActive) _color.setHex(0x38bdf8);
         else if (e.ultReady) _color.setHex(0xfbbf24);
         else if (e.isSquadMate) _color.setHex(0x34d399);
-        else if (fAnim.isLowHp) _color.setHex(0xf87171);
-        else _color.setHex(0x38bdf8);
+        else if (e.isPlayer) {
+          if (rawKey === 'BERSERKER') _color.setHex(0xef4444);
+          else if (rawKey === 'TIDECALLER') _color.setHex(0x38bdf8);
+          else _color.setHex(0xa855f7);
+        } else _color.setHex(0xf87171);
         this.fighterAuraMesh.setColorAt(auraCount, _color);
         auraCount++;
       }
 
       // Bounty crown
       if (this.fighterCrownMesh && e.hasBounty && crownCount < POOL_CAPS.crowns) {
-        const cy = 5.3 + p3.y + (snap.reducedMotion ? 0 : Math.sin(t * 4) * 0.14);
+        const cy = 6.2 + p3.y + (snap.reducedMotion ? 0 : Math.sin(t * 4) * 0.14);
         _v3A.set(p3.x, cy, p3.z);
         _euler.set(0, t * 2.1 + i, 0);
         _quat.setFromEuler(_euler);
@@ -3778,9 +3927,9 @@ export class ThreeWorldRenderer {
         this.fighterCrownMesh.setMatrixAt(crownCount++, _mat4);
       }
 
-      // Unified HP + Shield Bar
+      // Unified HP + Shield Bar (above taller upright sprite)
       if (this.fighterBarMesh && this.fighterBarDataAttr) {
-        _v3A.set(p3.x, 4.72 + p3.y, p3.z);
+        _v3A.set(p3.x, 5.55 + p3.y, p3.z);
         _quat.identity();
         _scale.set(1, 1, 1);
         _mat4.compose(_v3A, _quat, _scale);
@@ -4083,6 +4232,8 @@ export class ThreeWorldRenderer {
     this.fighterBarDataAttr = null;
     this.cloudBaseOffsets = [];
     this.cloudsMesh = null;
+    this.shadowCatcherMesh = null;
+    this.sunLight = null;
     this.sanctuaryDaisMesh = null;
     this.islandCliffMesh = null;
     this.borderWardMesh = null;

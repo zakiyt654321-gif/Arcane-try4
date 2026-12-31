@@ -57,7 +57,7 @@ describe('threeRenderer pure math helpers', () => {
     assert.equal(getThreeTargetDpr('low', 2, false), 1);
   });
 
-  it('computes 3D isometric camera pose aligned with ~44 degree pitch', () => {
+  it('computes 3D low-brawler camera pose aligned with 31° pitch and equal visible area', () => {
     const pose = compute3DCameraPose(10000, 10000, 1.0, 1440, 900);
     assert.equal(pose.targetX, 10000 * WORLD_TO_3D_SCALE);
     assert.equal(pose.targetY, 0);
@@ -66,6 +66,12 @@ describe('threeRenderer pure math helpers', () => {
     assert.ok(pose.posZ > pose.targetZ);
     const pitch = Math.atan2(pose.posY - pose.targetY, pose.posZ - pose.targetZ);
     assert.ok(Math.abs(pitch - CAMERA_PITCH_RAD) < 0.001);
+    assert.ok(Math.abs((CAMERA_PITCH_RAD * 180) / Math.PI - 31) < 0.01);
+
+    // Equal area check: same pixel area in portrait vs landscape yields identical camera distance
+    const land = compute3DCameraPose(10000, 10000, 1.0, 900, 450);
+    const port = compute3DCameraPose(10000, 10000, 1.0, 450, 900);
+    assert.ok(Math.abs(land.distance - port.distance) < 0.01);
 
     // Zooming in reduces camera distance
     const zoomedIn = compute3DCameraPose(10000, 10000, 1.5, 1440, 900);
