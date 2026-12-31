@@ -470,6 +470,14 @@ function buildDefaultUserDoc(uid, displayName, authProvider, friendCode, seedLoc
   );
 }
 
+export function isEmbeddedAndroidWebView() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = String(navigator.userAgent || '');
+  const isAndroidWv = /\bAndroid\b/i.test(ua) && (/\bwv\)/i.test(ua) || /; wv\b/i.test(ua) || /Version\/\d+\.\d+/i.test(ua));
+  const isCapacitorNative = Boolean(window.Capacitor?.isNativePlatform?.());
+  return Boolean(isAndroidWv || /ArcaneRoyaleAPK/i.test(ua) || (isCapacitorNative && /\bAndroid\b/i.test(ua)));
+}
+
 export function formatFriendlyAuthError(err) {
   const rawCode = String(err?.code || '').trim();
   const code = rawCode.toLowerCase();
@@ -515,6 +523,15 @@ export function formatFriendlyAuthError(err) {
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return withCode(
       'Google Sign-In popup was closed before completing. Tap Google Sign-In again to retry.'
+    );
+  }
+  if (
+    code === 'auth/disallowed-useragent' ||
+    msg.toLowerCase().includes('disallowed_useragent') ||
+    code === 'auth/web-storage-unsupported'
+  ) {
+    return withCode(
+      'Google Sign-In is blocked inside embedded Android WebViews (disallowed_useragent). Please sign in with Email/Password or Play as Guest.'
     );
   }
   if (code === 'auth/popup-blocked') {
@@ -1482,9 +1499,25 @@ class AuthServiceImpl {
             this._saveSandboxAccount(uid, nativeRes.email || null, null, profile);
             return { ok: true, nativeApk: true, state: this.getState() };
           }
-          const cancelErr = { code: 'auth/popup-closed-by-user', message: nativeRes?.error || 'Google Sign-In cancelled.' };
-          logAuthError('signInWithGoogle(native)', cancelErr);
-          return { ok: false, code: 'auth/popup-closed-by-user', error: formatFriendlyAuthError(cancelErr) };
+          if (nativeRes && nativeRes.fallbackWeb) {
+            if (isEmbeddedAndroidWebView()) {
+              const wvErr = {
+                code: 'auth/disallowed-useragent',
+                message: 'Google Sign-In is blocked inside embedded Android WebViews (disallowed_useragent).',
+              };
+              const code = logAuthError('signInWithGoogle(webview)', wvErr);
+              const friendly = formatFriendlyAuthError(wvErr);
+              this.lastAuthErrorCode = code;
+              this.lastAuthError = friendly;
+              this._emit();
+              return { ok: false, code, error: friendly };
+            }
+            // No native plugin on standard web — fall through to popup/redirect flow below.
+          } else {
+            const cancelErr = { code: 'auth/popup-closed-by-user', message: nativeRes?.error || 'Google Sign-In cancelled.' };
+            logAuthError('signInWithGoogle(native)', cancelErr);
+            return { ok: false, code: 'auth/popup-closed-by-user', error: formatFriendlyAuthError(cancelErr) };
+          }
         } catch (err) {
           const code = logAuthError('signInWithGoogle(native)', err);
           this.lastAuthErrorCode = code;
@@ -1492,6 +1525,20 @@ class AuthServiceImpl {
           this._emit();
           return { ok: false, code, error: this.lastAuthError };
         }
+      }
+
+      // 1b. Bare embedded Android WebView check (no native Google plugin attached)
+      if (isEmbeddedAndroidWebView()) {
+        const wvErr = {
+          code: 'auth/disallowed-useragent',
+          message: 'Google Sign-In is blocked inside embedded Android WebViews (disallowed_useragent).',
+        };
+        const code = logAuthError('signInWithGoogle(webview)', wvErr);
+        const friendly = formatFriendlyAuthError(wvErr);
+        this.lastAuthErrorCode = code;
+        this.lastAuthError = friendly;
+        this._emit();
+        return { ok: false, code, error: friendly };
       }
 
       // 2. Live Web & Mobile Chrome: try signInWithPopup first, then auto-fallback to signInWithRedirect
